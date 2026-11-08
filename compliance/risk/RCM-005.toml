@@ -1,0 +1,9 @@
+id = "RCM-005"
+kind = "rcm"
+title = "Single normalisation with range checks"
+status = "draft"
+implementation = "implemented"
+text = "Scores are normalised to 0-100 in one function, and a score outside the classifier scale stops ingest."
+
+[links]
+implemented-by = ["SRS-ING-002"]

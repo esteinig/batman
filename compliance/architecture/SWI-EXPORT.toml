@@ -1,0 +1,10 @@
+id = "SWI-EXPORT"
+kind = "swi"
+title = "ROBIN Python exporter"
+status = "draft"
+lifecycle = "planned"
+safety_class = "B"
+text = """
+tools/robin_export.py: pickled CNV and fusion data to JSON, run in the robin conda environment (roadmap phase 4). Separate language and toolchain.
+"""
+paths = []

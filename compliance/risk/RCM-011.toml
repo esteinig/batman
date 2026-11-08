@@ -1,0 +1,9 @@
+id = "RCM-011"
+kind = "rcm"
+title = "Stable reads"
+status = "draft"
+implementation = "implemented"
+text = "A file is used only if size and modification time are unchanged across the read; it is hashed at read."
+
+[links]
+implemented-by = ["SRS-ING-005"]

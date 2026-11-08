@@ -1,0 +1,9 @@
+id = "RCM-012"
+kind = "rcm"
+title = "Wrap, never truncate"
+status = "draft"
+implementation = "planned"
+text = "Templates wrap long names; text-extraction tests on long-name fixtures."
+
+[links]
+implemented-by = []

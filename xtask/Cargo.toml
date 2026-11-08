@@ -1,0 +1,12 @@
+[package]
+name = "xtask"
+description = "Developer and CI automation for batman (not shipped)."
+version = "0.0.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]

@@ -1,0 +1,12 @@
+id = "SRS-CFG-001"
+kind = "srs"
+title = "Validate rules.toml"
+status = "draft"
+text = """
+`rules.toml` is parsed strictly (unknown keys are errors) and validated: every classifier present, thresholds within 0–100 with high not below medium, `panel_bed_sha256` a SHA-256, time points valid. A draft version, an empty `approved_by` and placeholder data gates are warnings, or errors with `config-check --require-approved`.
+"""
+source = ["Plan §6.2", "Plan §9.2"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-DECIDE", "SWI-CLI"]

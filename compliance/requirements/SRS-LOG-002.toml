@@ -1,0 +1,12 @@
+id = "SRS-LOG-002"
+kind = "srs"
+title = "Optional log file"
+status = "draft"
+text = """
+`--log-file PATH` also appends log messages, at `--log-file-level` (default debug), to `PATH`, creating parent directories.
+"""
+source = ["Plan §7.2"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-CLI"]

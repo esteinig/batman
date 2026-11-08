@@ -1,0 +1,10 @@
+id = "SWI-REPORT"
+kind = "swi"
+title = "Report model and rendering"
+status = "draft"
+lifecycle = "planned"
+safety_class = "B"
+text = """
+Report model, section registry, lifecycle state machine, Typst rendering and templates (roadmap phases 2 and 3). A wrong patient or time point on the page is a serious hazard.
+"""
+paths = []

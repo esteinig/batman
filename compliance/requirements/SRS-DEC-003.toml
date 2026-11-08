@@ -1,0 +1,12 @@
+id = "SRS-DEC-003"
+kind = "srs"
+title = "Stability rule per classifier"
+status = "draft"
+text = """
+A classifier result is stable when its streak has at least `min_stable_updates` updates and lasts at least `min_stable_minutes`.
+"""
+source = ["Plan §6.1"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-DECIDE"]

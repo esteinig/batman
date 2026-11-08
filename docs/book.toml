@@ -1,0 +1,15 @@
+[book]
+title = "batman"
+authors = ["esteinig"]
+description = "Clinical reporting for ROBIN nanopore methylation classification of CNS tumours"
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/esteinig/batman"
+edit-url-template = "https://github.com/esteinig/batman/edit/dev/docs/{path}"
+site-url = "/batman/"

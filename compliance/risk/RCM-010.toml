@@ -1,0 +1,9 @@
+id = "RCM-010"
+kind = "rcm"
+title = "Asset hash verification"
+status = "draft"
+implementation = "planned"
+text = "SHA-256 of each asset is checked against ROBIN resources/assets.json; a mismatch stops a non-draft render."
+
+[links]
+implemented-by = []

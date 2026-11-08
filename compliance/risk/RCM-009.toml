@@ -1,0 +1,9 @@
+id = "RCM-009"
+kind = "rcm"
+title = "Strict format parsing with fixtures"
+status = "draft"
+implementation = "partial"
+text = "Missing columns, non-numeric values and duplicate timestamps stop ingest; fixture tests pin each format. Printing the ROBIN version follows in phase 2."
+
+[links]
+implemented-by = ["SRS-ING-001"]

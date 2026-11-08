@@ -1,0 +1,10 @@
+id = "HAZ-010"
+kind = "haz"
+title = "Model files differ from release"
+status = "draft"
+text = "Cause: Corrupt or replaced ROBIN assets."
+source = ["Plan §10"]
+
+[links]
+leads-to = ["HS-010"]
+affects = ["SWI-INGEST"]

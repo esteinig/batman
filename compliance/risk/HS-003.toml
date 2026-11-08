@@ -1,0 +1,12 @@
+id = "HS-003"
+kind = "hs"
+title = "A clinician acts on an outdated or mislabelled result"
+status = "draft"
+harm = "Delayed or wrong intraoperative decision"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "serious"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-003"]

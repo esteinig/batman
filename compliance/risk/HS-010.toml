@@ -1,0 +1,12 @@
+id = "HS-010"
+kind = "hs"
+title = "Classifiers run on unvalidated models"
+status = "draft"
+harm = "Wrong call"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "critical"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-010"]

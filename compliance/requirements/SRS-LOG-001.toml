@@ -1,0 +1,12 @@
+id = "SRS-LOG-001"
+kind = "srs"
+title = "Console logging on standard error"
+status = "draft"
+text = """
+Console log messages go to standard error at info level by default, adjusted with `-v` and `-q`.
+"""
+source = ["Plan §7.2"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-CLI"]

@@ -1,0 +1,12 @@
+id = "SRS-RPL-001"
+kind = "srs"
+title = "Replay a finished run at fixed time points"
+status = "draft"
+text = """
+`replay` snapshots and decides a finished run at each given time point and writes one CSV row per time point with the integrated state and, per classifier, top class, score, tier, CpG count, stability and first reportable time.
+"""
+source = ["Plan §7.5", "Plan §11.3"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-DECIDE"]

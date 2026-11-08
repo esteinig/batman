@@ -1,0 +1,12 @@
+id = "HS-006"
+kind = "hs"
+title = "Classifiers appear to agree or disagree wrongly"
+status = "draft"
+harm = "Wrong or missed call"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "critical"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-006"]

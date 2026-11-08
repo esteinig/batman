@@ -1,0 +1,12 @@
+id = "HS-013"
+kind = "hs"
+title = "A call state is misread"
+status = "draft"
+harm = "Wrong interpretation"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "serious"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-013"]

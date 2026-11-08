@@ -1,0 +1,9 @@
+id = "RCM-016"
+kind = "rcm"
+title = "Content identity and manifests"
+status = "draft"
+implementation = "partial"
+text = "Snapshots are write-once, read-only and carry a content ID checked on read. Report manifests and batman verify follow in phase 3."
+
+[links]
+implemented-by = ["SRS-SNP-004"]

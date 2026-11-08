@@ -1,0 +1,12 @@
+id = "SRS-SNP-003"
+kind = "srs"
+title = "Stability streak per classifier"
+status = "draft"
+text = """
+For each classifier the snapshot records the stability streak: the number of consecutive updates, ending at the latest, with the same top class, and its duration. Equal top scores are resolved by label order.
+"""
+source = ["Plan §6.1"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-INGEST"]

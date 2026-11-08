@@ -1,0 +1,12 @@
+id = "HS-002"
+kind = "hs"
+title = "A result is attributed to another patient"
+status = "draft"
+harm = "Wrong diagnosis for two patients"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "catastrophic"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-002"]

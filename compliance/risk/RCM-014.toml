@@ -1,0 +1,9 @@
+id = "RCM-014"
+kind = "rcm"
+title = "UTC storage, zoned display"
+status = "draft"
+implementation = "partial"
+text = "Times without a UTC offset are rejected and all times are stored in UTC; local display with zone and DST fixture tests follow in phase 2."
+
+[links]
+implemented-by = ["SRS-ING-003"]

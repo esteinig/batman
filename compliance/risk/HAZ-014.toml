@@ -1,0 +1,10 @@
+id = "HAZ-014"
+kind = "haz"
+title = "Time zone or DST error"
+status = "draft"
+text = "Cause: Local times computed wrongly."
+source = ["Plan §10"]
+
+[links]
+leads-to = ["HS-014"]
+affects = ["SWI-INGEST", "SWI-REPORT"]

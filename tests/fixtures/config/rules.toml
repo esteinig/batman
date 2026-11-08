@@ -1,0 +1,43 @@
+# Test fixture rules: synthetic values for tests/fixtures/robin, not validated thresholds.
+version = "2026.1-draft"
+approved_by = ""
+auto_tier = true
+expected_panel = "rCNS2"
+panel_bed_sha256 = "b3a70fb69f575e9cdfff29d979a50228ffb0062f58fddb17f5ba2aec2dcaa1ce"
+
+[timepoints]
+provisional = ["1h", "2h", "4h"]
+interim = ["8h"]
+final = "24h"
+
+[classifier.sturgeon]
+tier_high = 95.0
+tier_medium = 80.0
+min_probes = 5000
+min_stable_updates = 3
+min_stable_minutes = 15
+
+[classifier.nanodx]
+tier_high = 50.0
+tier_medium = 25.0
+min_probes = 5000
+min_stable_updates = 3
+min_stable_minutes = 15
+
+[classifier.pannanodx]
+tier_high = 50.0
+tier_medium = 25.0
+min_probes = 5000
+min_stable_updates = 3
+min_stable_minutes = 15
+
+[classifier.random_forest]
+tier_high = 85.0
+tier_medium = 65.0
+min_stable_updates = 2
+min_stable_minutes = 30
+
+[integrate]
+concordant_min_high = 2
+level = "family"
+discordant_if_high_in_other_family = true

@@ -1,0 +1,10 @@
+id = "HAZ-006"
+kind = "haz"
+title = "Label mapping error"
+status = "draft"
+text = "Cause: Wrong family for a raw label."
+source = ["Plan §10"]
+
+[links]
+leads-to = ["HS-006"]
+affects = ["SWI-DECIDE"]

@@ -1,0 +1,12 @@
+id = "SRS-SNP-001"
+kind = "srs"
+title = "Time points and data cut-off"
+status = "draft"
+text = """
+Time points are given as `<n>h`, `<n>m` or `<n>h<n>m` (1 minute to 7 days). The data cut-off is T0 plus the time point; T0 can be overridden with `--t0`. A cut-off later than the current time is refused.
+"""
+source = ["Plan §3.2 rule 2", "Plan §5.4"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-INGEST"]

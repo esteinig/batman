@@ -1,0 +1,9 @@
+id = "RCM-007"
+kind = "rcm"
+title = "Rules approval and strict parsing"
+status = "draft"
+implementation = "partial"
+text = "rules.toml is parsed strictly and validated; draft or unapproved rules are flagged and the proposal records approval, version and hash. Blocking non-draft reports follows with rendering."
+
+[links]
+implemented-by = ["SRS-CFG-001"]

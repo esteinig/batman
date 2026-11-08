@@ -1,0 +1,70 @@
+# medtrace: IEC 62304 traceability for batman.
+#
+# The register is one TOML file per item under compliance/ (see compliance/README.md). Code is
+# tagged `/// Implements: <SRS>`, tests `/// Verifies: <SRS>`. `cargo xtask trace` runs medtrace
+# when it is on PATH (or MEDTRACE points at it) and otherwise the built-in checks of
+# xtask/src/trace.rs, which follow this file.
+
+scheme = "iec62304-ed1"
+
+[project]
+name = "batman"
+prefix = "BAT"
+description = "Clinical reporting for ROBIN nanopore methylation classification of CNS tumours"
+repository = "https://github.com/esteinig/batman"
+register = "compliance"
+
+[scan]
+language = "rust"
+paths = ["src", "tests"]
+exclude = ["tests/fixtures"]
+implements = "Implements:"
+verifies = "Verifies:"
+test_markers = ["#[test]"]
+
+[check]
+untagged_tests = "error"
+unknown_ids = "error"
+unverified_requirements = "error"
+unimplemented_requirements = "error"
+unallocated_requirements = "error"
+uncovered_sources = "error"
+
+[results]
+# nextest JUnit reports, written by `cargo xtask test`.
+junit = ["target/nextest/unit/junit.xml", "target/nextest/integration/junit.xml"]
+matrix = "target/traceability.md"
+
+[soup]
+lockfile = "Cargo.lock"
+toolchain = "rust-toolchain.toml"
+dir = "compliance/soup"
+
+# ISO 14971 risk matrix. Severity and probability levels are ordered low to high; the lab's risk
+# management plan may replace them. A cell is the acceptability of that combination.
+[risk]
+severity = ["negligible", "minor", "moderate", "serious", "critical", "catastrophic"]
+probability = ["improbable", "remote", "occasional", "probable", "frequent"]
+
+[risk.acceptability]
+improbable = ["acceptable", "acceptable", "acceptable", "acceptable", "alarp", "alarp"]
+remote = ["acceptable", "acceptable", "acceptable", "alarp", "alarp", "unacceptable"]
+occasional = ["acceptable", "acceptable", "alarp", "alarp", "unacceptable", "unacceptable"]
+probable = ["acceptable", "alarp", "alarp", "unacceptable", "unacceptable", "unacceptable"]
+frequent = ["alarp", "alarp", "unacceptable", "unacceptable", "unacceptable", "unacceptable"]
+
+[gate.pr]
+# Pull requests: the checks above, every tagged test passed.
+require_test_results = true
+
+[gate.release]
+# Releases into main: additionally every register item approved and every SOUP item reviewed.
+require_approved = true
+require_soup_reviewed = true
+
+[ai]
+# AI-assisted drafting (`medtrace ai ...`) is off; proposals always need a named human to
+# accept them.
+enabled = false
+provider = ""
+model = ""

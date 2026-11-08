@@ -1,0 +1,46 @@
+name: Set up medtrace
+description: >-
+  Installs a pinned medtrace release binary, verified against the release's SHA256SUMS, and
+  puts it on PATH. Used by the CI, Docs and Release workflows.
+
+inputs:
+  version:
+    description: medtrace release to install (without the leading v)
+    default: "0.6.0"
+  repository:
+    description: OWNER/REPO that publishes the medtrace releases
+    default: esteinig/medtrace
+  token:
+    description: Token that can read the release (needed if the medtrace repository is private)
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Download, verify and install medtrace
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        VERSION: ${{ inputs.version }}
+        REPO: ${{ inputs.repository }}
+      run: |
+        set -euo pipefail
+        case "${RUNNER_OS}-${RUNNER_ARCH}" in
+          Linux-X64)   target=x86_64-unknown-linux-gnu ;;
+          Linux-ARM64) target=aarch64-unknown-linux-gnu ;;
+          macOS-X64)   target=x86_64-apple-darwin ;;
+          macOS-ARM64) target=aarch64-apple-darwin ;;
+          Windows-X64) target=x86_64-pc-windows-msvc ;;
+          *) echo "::error::no medtrace build for ${RUNNER_OS}-${RUNNER_ARCH}"; exit 1 ;;
+        esac
+        name="medtrace-v${VERSION}-${target}"
+        ext=tar.gz; [ "$RUNNER_OS" = Windows ] && ext=zip
+        dir="$RUNNER_TEMP/medtrace"
+        mkdir -p "$dir/bin"
+        cd "$dir"
+        gh release download "v${VERSION}" --repo "$REPO" --pattern "${name}.${ext}" --pattern SHA256SUMS
+        grep " ${name}.${ext}\$" SHA256SUMS | sha256sum --check --strict
+        if [ "$ext" = zip ]; then 7z x -bd "${name}.zip" >/dev/null; else tar -xzf "${name}.tar.gz"; fi
+        cp "${name}"/medtrace* bin/
+        echo "$dir/bin" >> "$GITHUB_PATH"
+        "$dir/bin/medtrace" --version

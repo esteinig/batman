@@ -1,0 +1,12 @@
+id = "SRS-DEC-004"
+kind = "srs"
+title = "Harmonise labels to WHO CNS5"
+status = "draft"
+text = """
+Top classes are harmonised to WHO CNS5 family and type through `labels.csv`. A label that is not in the map does not contribute to the integrated result and produces a warning.
+"""
+source = ["Plan §6.1", "Plan §10 (label mapping)"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-DECIDE"]

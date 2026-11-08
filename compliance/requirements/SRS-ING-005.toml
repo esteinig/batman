@@ -1,0 +1,12 @@
+id = "SRS-ING-005"
+kind = "srs"
+title = "Stable, hashed reads of every input"
+status = "draft"
+text = """
+Every input file is read whole; its size and modification time must be unchanged across the read, otherwise the read is retried and then refused. Path, size, modification time and SHA-256 of every input are recorded in the snapshot.
+"""
+source = ["Plan §4.5", "Plan §10 (partial input)"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-INGEST"]

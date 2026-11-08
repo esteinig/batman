@@ -1,0 +1,12 @@
+id = "SRS-DEC-007"
+kind = "srs"
+title = "Time to first reportable call"
+status = "draft"
+text = """
+For each classifier the proposal records the first update at which it passed the data gate with a high, stable top class.
+"""
+source = ["Plan §6.3"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-DECIDE"]

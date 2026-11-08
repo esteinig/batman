@@ -1,0 +1,12 @@
+id = "HS-012"
+kind = "hs"
+title = "The class name on the report is incomplete"
+status = "draft"
+harm = "Misread diagnosis"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "serious"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-012"]

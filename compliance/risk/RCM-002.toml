@@ -1,0 +1,9 @@
+id = "RCM-002"
+kind = "rcm"
+title = "Specimen ID cross-check"
+status = "draft"
+implementation = "planned"
+text = "The specimen ID in the request must match the ROBIN sample ID (or a mapping recorded in the request); a mismatch stops rendering."
+
+[links]
+implemented-by = []

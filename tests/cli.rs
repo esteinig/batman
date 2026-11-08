@@ -1,0 +1,420 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Integration tests: run the built `batman` binary on the synthetic ROBIN fixtures in
+//! `tests/fixtures` (no real patient data).
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use assert_cmd::Command;
+use predicates::prelude::*;
+
+#[allow(
+    clippy::unwrap_used,
+    reason = "test helper: a missing binary must fail the test"
+)]
+fn bin() -> Command {
+    Command::cargo_bin("batman").unwrap()
+}
+
+fn fixture(rel: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures")
+        .join(rel)
+}
+
+fn sample() -> PathBuf {
+    fixture("robin/TEST001")
+}
+fn rules() -> PathBuf {
+    fixture("config/rules.toml")
+}
+fn labels() -> PathBuf {
+    fixture("config/labels.csv")
+}
+fn bed() -> PathBuf {
+    fixture("robin/resources/rCNS2_panel_name_uniq.bed")
+}
+
+fn snapshot(dir: &Path, at: &str) -> PathBuf {
+    let out = dir.join(format!("snap_{at}.json"));
+    bin()
+        .arg("snapshot")
+        .arg(sample())
+        .args(["--at", at, "--rules"])
+        .arg(rules())
+        .arg("--panel-bed")
+        .arg(bed())
+        .arg("-o")
+        .arg(&out)
+        .assert()
+        .success();
+    out
+}
+
+#[allow(
+    clippy::unwrap_used,
+    reason = "test helper: invalid JSON must fail the test"
+)]
+fn decide(snapshot: &Path, rules: &Path) -> serde_json::Value {
+    let out = bin()
+        .arg("decide")
+        .arg("--snapshot")
+        .arg(snapshot)
+        .arg("--rules")
+        .arg(rules)
+        .arg("--labels")
+        .arg(labels())
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    serde_json::from_slice(&out).unwrap()
+}
+
+/// Verifies: SRS-CLI-001
+#[test]
+fn help_and_version_are_available() {
+    bin()
+        .arg("--help")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Usage:"))
+        .stdout(predicate::str::contains("snapshot"))
+        .stdout(predicate::str::contains("replay"));
+    bin()
+        .arg("--version")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(env!("CARGO_PKG_VERSION")));
+}
+
+/// Verifies: SRS-CLI-002
+#[test]
+fn errors_go_to_stderr_with_distinct_exit_codes() {
+    let dir = tempfile::tempdir().unwrap();
+    bin()
+        .arg("snapshot")
+        .arg(dir.path().join("NOSUCHSAMPLE"))
+        .args(["--at", "2h", "--rules"])
+        .arg(rules())
+        .arg("--panel-bed")
+        .arg(bed())
+        .arg("-o")
+        .arg(dir.path().join("s.json"))
+        .assert()
+        .code(3)
+        .stdout("")
+        .stderr(predicate::str::contains("required input not found"));
+    bin().args(["snapshot"]).assert().code(2);
+}
+
+/// Verifies: SRS-LOG-001
+#[test]
+fn verbose_logs_to_stderr_not_stdout() {
+    bin()
+        .args(["-v", "config-check", "--rules"])
+        .arg(rules())
+        .arg("--labels")
+        .arg(labels())
+        .arg("--sample")
+        .arg(sample())
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("0 error(s)"))
+        .stdout(predicate::str::contains("[DEBUG]").not())
+        .stderr(predicate::str::contains(
+            "[DEBUG] TEST001: Sturgeon has 29 updates",
+        ));
+}
+
+/// Verifies: SRS-LOG-002
+#[test]
+fn log_file_receives_messages_at_its_own_level() {
+    let dir = tempfile::tempdir().unwrap();
+    let log = dir.path().join("logs/run.log");
+    bin()
+        .args(["-qqq", "config-check", "--rules"])
+        .arg(rules())
+        .arg("--labels")
+        .arg(labels())
+        .arg("--sample")
+        .arg(sample())
+        .arg("--log-file")
+        .arg(&log)
+        .assert()
+        .success()
+        .stderr("");
+    let written = fs::read_to_string(&log).unwrap();
+    assert!(written.contains("DEBUG"), "log file was {written:?}");
+    assert!(
+        written.contains("Sturgeon has 29 updates"),
+        "log file was {written:?}"
+    );
+}
+
+/// Verifies: SRS-ING-001, SRS-ING-003, SRS-SNP-001, SRS-SNP-002, SRS-SNP-004
+#[test]
+fn snapshot_freezes_the_sample_at_the_cutoff() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = snapshot(dir.path(), "2h");
+    assert!(fs::metadata(&path).unwrap().permissions().readonly());
+    let snap: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(snap["schema"], "batman.snapshot/1");
+    assert_eq!(snap["sample_id"], "TEST001");
+    assert_eq!(snap["t0"], "2026-11-03T12:31:02Z");
+    assert_eq!(snap["t0_source"], "master_csv");
+    assert_eq!(snap["timepoint"], "2h");
+    assert_eq!(snap["cutoff"], "2026-11-03T14:31:02Z");
+    let sturgeon = &snap["classifiers"]["sturgeon"];
+    assert_eq!(sturgeon["status"], "ok");
+    assert_eq!(sturgeon["result_time"], "2026-11-03T14:31:02Z");
+    assert_eq!(sturgeon["number_probes"], 7200);
+    assert_eq!(sturgeon["top_class"], "GBM_IDHwt");
+    // nanodx_scores.csv is lower case in the fixture: found case-insensitively.
+    assert_eq!(snap["classifiers"]["nanodx"]["status"], "ok");
+    let inputs = snap["provenance"]["inputs"].as_array().unwrap();
+    assert_eq!(inputs.len(), 5);
+    assert!(
+        inputs
+            .iter()
+            .all(|i| i["sha256"].as_str().unwrap().len() == 64)
+    );
+    assert!(snap["snapshot_id"].as_str().unwrap().starts_with("SNP-"));
+
+    // Same inputs, same content ID.
+    let again = snapshot(dir.path(), "2h0m");
+    let again: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(again).unwrap()).unwrap();
+    assert_eq!(snap["snapshot_id"], again["snapshot_id"]);
+}
+
+/// Verifies: SRS-SNP-004
+#[test]
+fn snapshots_are_never_overwritten_and_edits_are_detected() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = snapshot(dir.path(), "2h");
+    bin()
+        .arg("snapshot")
+        .arg(sample())
+        .args(["--at", "4h", "--rules"])
+        .arg(rules())
+        .arg("--panel-bed")
+        .arg(bed())
+        .arg("-o")
+        .arg(&path)
+        .assert()
+        .code(4)
+        .stderr(predicate::str::contains("already exists"));
+
+    let text = fs::read_to_string(&path)
+        .unwrap()
+        .replace("\"number_probes\": 7200", "\"number_probes\": 72000");
+    let edited = dir.path().join("edited.json");
+    fs::write(&edited, text).unwrap();
+    bin()
+        .arg("decide")
+        .arg("--snapshot")
+        .arg(&edited)
+        .arg("--rules")
+        .arg(rules())
+        .arg("--labels")
+        .arg(labels())
+        .assert()
+        .code(3)
+        .stderr(predicate::str::contains("does not match its content"));
+}
+
+/// Verifies: SRS-SNP-001
+#[test]
+fn a_cutoff_in_the_future_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    bin()
+        .arg("snapshot")
+        .arg(sample())
+        .args(["--at", "1h", "--t0", "2099-01-01T00:00:00Z", "--rules"])
+        .arg(rules())
+        .arg("--panel-bed")
+        .arg(bed())
+        .arg("-o")
+        .arg(dir.path().join("s.json"))
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("in the future"));
+}
+
+/// Verifies: SRS-ING-004
+#[test]
+fn runs_on_other_panels_are_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    bin()
+        .arg("snapshot")
+        .arg(fixture("robin/WRONGPANEL"))
+        .args(["--at", "2h", "--rules"])
+        .arg(rules())
+        .arg("--panel-bed")
+        .arg(bed())
+        .arg("-o")
+        .arg(dir.path().join("s.json"))
+        .assert()
+        .code(4)
+        .stderr(predicate::str::contains("analysis_panel is \"AML\""));
+    assert!(!dir.path().join("s.json").exists());
+}
+
+/// Verifies: SRS-ING-004
+#[test]
+fn a_changed_panel_bed_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let edited = dir.path().join("rCNS2_panel_name_uniq.bed");
+    let mut bed_text = fs::read_to_string(bed()).unwrap();
+    bed_text.push_str("chr2\t1\t2\tEXTRA\n");
+    fs::write(&edited, bed_text).unwrap();
+    bin()
+        .arg("snapshot")
+        .arg(sample())
+        .args(["--at", "2h", "--rules"])
+        .arg(rules())
+        .arg("--panel-bed")
+        .arg(&edited)
+        .arg("-o")
+        .arg(dir.path().join("s.json"))
+        .assert()
+        .code(4)
+        .stderr(predicate::str::contains("panel check failed"));
+}
+
+/// Verifies: SRS-DEC-001, SRS-DEC-002, SRS-DEC-003, SRS-DEC-004, SRS-DEC-005, SRS-DEC-007
+#[test]
+fn decide_proposes_a_concordant_call_at_2h() {
+    let dir = tempfile::tempdir().unwrap();
+    let result = decide(&snapshot(dir.path(), "2h"), &rules());
+    let integrated = &result["integrated"];
+    assert_eq!(integrated["state"], "concordant");
+    assert_eq!(integrated["family"], "Adult-type diffuse glioma");
+    assert_eq!(integrated["cns5_type"], "Glioblastoma, IDH-wildtype");
+    assert_eq!(
+        integrated["supporting"],
+        serde_json::json!(["sturgeon", "nanodx"])
+    );
+    let rf = &result["classifiers"]["random_forest"];
+    assert_eq!(rf["tier"], "high");
+    assert_eq!(rf["stable"], false, "3 updates over 20 min < 30 min");
+    let sturgeon = &result["classifiers"]["sturgeon"];
+    assert_eq!(sturgeon["gate"]["passed"], true);
+    assert_eq!(
+        sturgeon["label"]["cns5_family"],
+        "Adult-type diffuse glioma"
+    );
+    assert_eq!(sturgeon["first_reportable"], "2026-11-03T14:31:02Z");
+    assert_eq!(result["rules_approved"], false);
+    assert_eq!(result["auto_tier"], true);
+}
+
+/// Verifies: SRS-DEC-006
+#[test]
+fn auto_tier_off_is_carried_into_the_proposal() {
+    let dir = tempfile::tempdir().unwrap();
+    let snap = snapshot(dir.path(), "2h");
+    let manual = dir.path().join("rules_manual.toml");
+    let text = fs::read_to_string(rules())
+        .unwrap()
+        .replace("auto_tier = true", "auto_tier = false");
+    fs::write(&manual, text).unwrap();
+    let result = decide(&snap, &manual);
+    assert_eq!(result["auto_tier"], false);
+    let warnings = result["warnings"].as_array().unwrap();
+    assert!(
+        warnings
+            .iter()
+            .any(|w| w.as_str().unwrap().contains("by hand"))
+    );
+    assert!(warnings.iter().any(|w| {
+        w.as_str()
+            .unwrap()
+            .contains("snapshot was taken with rules")
+    }));
+}
+
+/// Verifies: SRS-RPL-001, SRS-DEC-005
+#[test]
+fn replay_writes_calls_versus_time() {
+    let out = bin()
+        .arg("replay")
+        .arg(sample())
+        .args(["--at", "1h,2h,4h", "--rules"])
+        .arg(rules())
+        .arg("--labels")
+        .arg(labels())
+        .arg("--panel-bed")
+        .arg(bed())
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let mut reader = csv::Reader::from_reader(out.as_slice());
+    let headers = reader.headers().unwrap().clone();
+    let col = |name: &str| headers.iter().position(|h| h == name).unwrap();
+    let rows: Vec<csv::StringRecord> = reader.records().map(Result::unwrap).collect();
+    let cell = |row: usize, name: &str| rows[row].get(col(name)).unwrap().to_owned();
+    assert_eq!(rows.len(), 3);
+    assert_eq!(cell(0, "timepoint"), "1h");
+    assert_eq!(cell(0, "state"), "insufficient_data");
+    assert_eq!(cell(0, "family"), "");
+    assert_eq!(cell(1, "state"), "concordant");
+    assert_eq!(cell(1, "supporting"), "sturgeon;nanodx");
+    assert_eq!(cell(2, "state"), "concordant");
+    assert_eq!(cell(2, "supporting"), "sturgeon;nanodx;random_forest");
+    assert_eq!(cell(2, "sturgeon_number_probes"), "14400");
+}
+
+/// Verifies: SRS-CFG-001
+#[test]
+fn config_check_reports_unusable_and_unapproved_rules() {
+    bin()
+        .args(["config-check", "--rules"])
+        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("config/examples/rules.toml"))
+        .arg("--labels")
+        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("config/examples/labels.csv"))
+        .assert()
+        .code(3)
+        .stdout(predicate::str::contains("is not a SHA-256"))
+        .stdout(predicate::str::contains("min_probes = 0 is a placeholder"));
+    bin()
+        .args(["config-check", "--require-approved", "--rules"])
+        .arg(rules())
+        .arg("--labels")
+        .arg(labels())
+        .assert()
+        .code(3)
+        .stdout(predicate::str::contains("error: ").and(predicate::str::contains("not approved")));
+}
+
+/// Verifies: SRS-CFG-002
+#[test]
+fn config_check_finds_unmapped_labels_in_samples() {
+    let dir = tempfile::tempdir().unwrap();
+    let partial = dir.path().join("labels.csv");
+    let mut text = fs::read_to_string(labels())
+        .unwrap()
+        .lines()
+        .filter(|l| !l.starts_with("random_forest,MB,"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    text.push('\n');
+    fs::write(&partial, text).unwrap();
+    bin()
+        .args(["config-check", "--rules"])
+        .arg(rules())
+        .arg("--labels")
+        .arg(&partial)
+        .arg("--sample")
+        .arg(sample())
+        .assert()
+        .code(3)
+        .stdout(predicate::str::contains(
+            "Random forest class \"MB\" is not in labels.csv",
+        ));
+}

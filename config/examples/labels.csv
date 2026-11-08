@@ -1,0 +1,13 @@
+classifier,raw_label,cns5_family,cns5_type,display_name
+sturgeon,GBM_IDHwt,Adult-type diffuse glioma,"Glioblastoma, IDH-wildtype","Glioblastoma, IDH-wildtype"
+sturgeon,A_IDH,Adult-type diffuse glioma,"Astrocytoma, IDH-mutant","Astrocytoma, IDH-mutant"
+sturgeon,MB_SHH,Embryonal tumour,"Medulloblastoma, SHH-activated","Medulloblastoma, SHH-activated"
+nanodx,GBM_RTK_II,Adult-type diffuse glioma,"Glioblastoma, IDH-wildtype","Glioblastoma, IDH-wildtype, RTK II"
+nanodx,A_IDH,Adult-type diffuse glioma,"Astrocytoma, IDH-mutant","Astrocytoma, IDH-mutant"
+nanodx,MB_SHH,Embryonal tumour,"Medulloblastoma, SHH-activated","Medulloblastoma, SHH-activated"
+pannanodx,GBM,Adult-type diffuse glioma,"Glioblastoma, IDH-wildtype",Glioblastoma
+pannanodx,A_IDH,Adult-type diffuse glioma,"Astrocytoma, IDH-mutant","Astrocytoma, IDH-mutant"
+pannanodx,MB_SHH,Embryonal tumour,"Medulloblastoma, SHH-activated","Medulloblastoma, SHH-activated"
+random_forest,GBM,Adult-type diffuse glioma,"Glioblastoma, IDH-wildtype",Glioblastoma
+random_forest,A_IDH,Adult-type diffuse glioma,"Astrocytoma, IDH-mutant","Astrocytoma, IDH-mutant"
+random_forest,MB,Embryonal tumour,Medulloblastoma,Medulloblastoma

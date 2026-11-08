@@ -1,0 +1,9 @@
+id = "RCM-001"
+kind = "rcm"
+title = "Panel and panel BED check"
+status = "draft"
+implementation = "implemented"
+text = "analysis_panel must equal expected_panel (rCNS2) and the panel BED SHA-256 must match rules.toml; otherwise batman stops."
+
+[links]
+implemented-by = ["SRS-ING-004"]

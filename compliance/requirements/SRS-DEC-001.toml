@@ -1,0 +1,12 @@
+id = "SRS-DEC-001"
+kind = "srs"
+title = "Data gate per classifier"
+status = "draft"
+text = """
+A classifier result passes the data gate when its `number_probes` is at least `min_probes`; a classifier without a probe count passes only when `min_probes` is 0.
+"""
+source = ["Plan §6.1"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-DECIDE"]

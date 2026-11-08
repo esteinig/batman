@@ -1,0 +1,186 @@
+name: Release
+
+# Manual release from main: Actions, Release, Run workflow (branch: main).
+#
+# Nothing is pushed until every platform has built. The version commit and tag are pushed to
+# the protected `main` branch, so set a `RELEASE_TOKEN` secret (a fine-grained token or GitHub
+# App token of a ruleset bypass actor, with contents and pull-requests write). Without it the
+# workflow falls back to GITHUB_TOKEN, which works only if `main` is not protected. Opening the
+# back-merge pull request also needs "Allow GitHub Actions to create and approve pull requests"
+# (Settings, Actions, General) when GITHUB_TOKEN is used.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump (auto derives it from Conventional Commits)"
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  BIN: batman
+
+jobs:
+  ci:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  version:
+    name: Next version
+    needs: ci
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    env:
+      BUMP: ${{ inputs.bump }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: taiki-e/install-action@f7e5d7c961414b23f5b25b2da9294395d08513ad # v2.87.26
+        with:
+          tool: cocogitto@7.0.0
+      - id: next
+        run: |
+          if [ "$BUMP" = auto ]; then V=$(cog bump --auto --dry-run); else V=$(cog bump "--$BUMP" --dry-run); fi
+          if ! echo "$V" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::nothing to release: no feat, fix, perf or breaking commits since the last tag"
+            exit 1
+          fi
+          echo "version=${V#v}" >> "$GITHUB_OUTPUT"
+          echo "Releasing v${V#v}" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build (${{ matrix.target }})
+    needs: version
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-24.04 }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-24.04-arm }
+          - { target: x86_64-apple-darwin, os: macos-15 }
+          - { target: aarch64-apple-darwin, os: macos-15 }
+          - { target: x86_64-pc-windows-msvc, os: windows-2025 }
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      TARGET: ${{ matrix.target }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0
+        with:
+          rustflags: ""
+      - run: rustup target add "$TARGET"
+      - name: Build with the release version
+        run: |
+          cargo xtask set-version "$VERSION"
+          cargo build --release --locked --target "$TARGET" --bin "$BIN"
+      - name: Package
+        run: |
+          name="$BIN-v$VERSION-$TARGET"
+          mkdir -p "dist/$name"
+          exe="target/$TARGET/release/$BIN"
+          [ -f "$exe.exe" ] && exe="$exe.exe"
+          cp "$exe" README.md LICENSE CHANGELOG.md "dist/$name/"
+          cd dist
+          if [ "$RUNNER_OS" = Windows ]; then 7z a -bd "$name.zip" "$name" >/dev/null; else tar -czf "$name.tar.gz" "$name"; fi
+          rm -rf "$name"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: Tag and publish
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      BUMP: ${{ inputs.bump }}
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+      - name: main has not moved since the release started
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0
+        with:
+          rustflags: ""
+      - uses: taiki-e/install-action@f7e5d7c961414b23f5b25b2da9294395d08513ad # v2.87.26
+        with:
+          tool: cocogitto@7.0.0,cargo-cyclonedx@0.5.9
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-results
+          path: ${{ runner.temp }}/test-results
+      - uses: ./.github/actions/setup-medtrace
+      - name: Release gate, baseline and lifecycle records (medtrace)
+        run: |
+          unit=$(find "$RUNNER_TEMP/test-results" -path '*nextest/unit/junit.xml' | head -n1)
+          integration=$(find "$RUNNER_TEMP/test-results" -path '*nextest/integration/junit.xml' | head -n1)
+          medtrace ingest --junit "$unit" --junit "$integration"
+          medtrace release prepare --version "$VERSION" --out "$RUNNER_TEMP/dist/records"
+      - name: Version commit, changelog and tag (pre-bump hook runs xtask set-version)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$BUMP" = auto ]; then cog bump --auto; else cog bump "--$BUMP"; fi
+          test "$(git describe --tags --exact-match)" = "v$VERSION"
+      - name: SBOM, traceability, release notes and checksums
+        run: |
+          DIST="$RUNNER_TEMP/dist"
+          cargo xtask sbom
+          cp target/sbom/*.cdx.json "$DIST/"
+          cp "$RUNNER_TEMP/test-results/target/traceability.md" "$DIST/traceability-v$VERSION.md"
+          cog changelog --at "v$VERSION" > "$RUNNER_TEMP/RELEASE_NOTES.md"
+          (cd "$DIST/records" && tar -czf "../records-v$VERSION.tar.gz" .) && rm -rf "$DIST/records"
+          (cd "$DIST" && sha256sum -- * > SHA256SUMS)
+      - name: Push the version commit and tag, publish the release
+        run: |
+          git push --atomic origin HEAD:main "v$VERSION"
+          gh release create "v$VERSION" "$RUNNER_TEMP"/dist/* --title "v$VERSION" \
+            --notes-file "$RUNNER_TEMP/RELEASE_NOTES.md" --verify-tag
+      - name: Open the back-merge pull request (main into dev)
+        run: |
+          gh pr create --base dev --head main \
+            --title "chore(release): merge v$VERSION back into dev" \
+            --body "Brings the version commit and CHANGELOG for v$VERSION back into dev. Merge with a merge commit." \
+            || echo "::warning::could not open the back-merge pull request; merge main into dev manually"
+
+  docs:
+    name: Publish documentation
+    needs: publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/docs.yml

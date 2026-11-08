@@ -1,0 +1,200 @@
+name: CI
+
+# Job names are required status checks in .github/rulesets/*.json; rename them together.
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  schedule:
+    - cron: "17 3 * * *" # nightly advisory scan (UTC)
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0
+        with:
+          rustflags: ""
+      - run: cargo xtask lint
+
+  msrv:
+    name: MSRV
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Library and binary build with rust-version from Cargo.toml
+        run: |
+          MSRV=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
+          rustup toolchain install "$MSRV" --profile minimal
+          cargo "+$MSRV" check --locked --lib --bins
+
+  tests:
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0
+        with:
+          rustflags: ""
+      - uses: taiki-e/install-action@f7e5d7c961414b23f5b25b2da9294395d08513ad # v2.87.26
+        with:
+          tool: cargo-nextest@0.9.148
+      - run: cargo xtask test unit
+      - run: cargo xtask test integration
+      - run: cargo xtask test doc
+      - run: cargo test --locked --package xtask
+      - name: Built-in traceability checks (register, tags, source coverage)
+        if: runner.os == 'Linux'
+        run: >-
+          cargo xtask trace --strict --builtin
+          --junit target/nextest/unit/junit.xml
+          --junit target/nextest/integration/junit.xml
+      - uses: ./.github/actions/setup-medtrace
+        if: runner.os == 'Linux'
+      - name: Traceability gate (pr; release gate for pull requests into main)
+        if: runner.os == 'Linux'
+        env:
+          RELEASE_GATE: ${{ github.base_ref == 'main' && '--release' || '' }}
+        run: >-
+          cargo xtask trace --strict $RELEASE_GATE
+          --junit target/nextest/unit/junit.xml
+          --junit target/nextest/integration/junit.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && runner.os == 'Linux'
+        with:
+          name: test-results
+          path: |
+            target/nextest/unit/junit.xml
+            target/nextest/integration/junit.xml
+            target/traceability.md
+          if-no-files-found: warn
+
+  traceability-report:
+    name: Traceability report
+    if: github.event_name == 'pull_request'
+    needs: tests
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-medtrace
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-results
+      - name: Annotate the pull request and post the impact comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          unit=$(find . -path '*nextest/unit/junit.xml' | head -n1)
+          integration=$(find . -path '*nextest/integration/junit.xml' | head -n1)
+          medtrace ingest --junit "$unit" --junit "$integration"
+          medtrace gh annotate
+          medtrace gh impact --base "$BASE_SHA" --pr "$PR_NUMBER"
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0
+        with:
+          rustflags: ""
+          components: llvm-tools-preview
+      - uses: taiki-e/install-action@f7e5d7c961414b23f5b25b2da9294395d08513ad # v2.87.26
+        with:
+          tool: cargo-nextest@0.9.148,cargo-llvm-cov@0.9.1
+      - run: cargo xtask coverage --fail-under 80
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: target/lcov.info
+
+  supply-chain:
+    name: Supply chain
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          command: check advisories bans licenses sources
+      - uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0
+        with:
+          rustflags: ""
+      - name: SOUP register in sync with Cargo.lock
+        run: cargo xtask soup --check
+
+  conventions:
+    name: Conventions
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    env:
+      BASE_REF: ${{ github.base_ref }}
+      HEAD_REF: ${{ github.head_ref }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0
+        with:
+          rustflags: ""
+      - uses: taiki-e/install-action@f7e5d7c961414b23f5b25b2da9294395d08513ad # v2.87.26
+        with:
+          tool: cocogitto@7.0.0
+      - name: Branch name and target follow the branching model
+        run: |
+          types='feat|fix|perf|refactor|style|test|docs|build|ci|chore|revert'
+          case "$BASE_REF" in
+            dev)  echo "$HEAD_REF" | grep -Eq "^(main|($types)/[a-z0-9][a-z0-9._-]*)$" || {
+                    echo "::error::branch '$HEAD_REF' must be <type>/<kebab-case> (types: $types)"; exit 1; } ;;
+            main) echo "$HEAD_REF" | grep -Eq '^(dev|hotfix/[a-z0-9][a-z0-9._-]*)$' || {
+                    echo "::error::only dev or hotfix/* may target main, not '$HEAD_REF'"; exit 1; } ;;
+            *)    echo "::error::pull requests target dev or main, not '$BASE_REF'"; exit 1 ;;
+          esac
+      - name: Pull request title is a Conventional Commit subject
+        run: cog verify "$PR_TITLE"
+      - name: Commits follow Conventional Commits
+        run: cog check "$BASE_SHA..$HEAD_SHA"
+      - name: Every commit has a Refs trailer
+        run: cargo xtask check-commits "$BASE_SHA..$HEAD_SHA"

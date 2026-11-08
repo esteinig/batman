@@ -1,0 +1,12 @@
+id = "SRS-DEC-002"
+kind = "srs"
+title = "Confidence tier per classifier"
+status = "draft"
+text = """
+The tier of a top score is high at or above `tier_high`, medium at or above `tier_medium`, otherwise low.
+"""
+source = ["Plan §6.1", "Plan §6.2"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-DECIDE"]

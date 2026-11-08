@@ -1,0 +1,12 @@
+id = "SRS-SNP-004"
+kind = "srs"
+title = "Write-once, content-identified snapshot files"
+status = "draft"
+text = """
+A snapshot is written as JSON with schema `batman.snapshot/1` and a content ID (`SNP-` and 16 hex digits of a SHA-256 over the content, excluding creation time). It is written once, read-only, never over an existing file, and reading it fails if the content no longer matches the ID.
+"""
+source = ["Plan §3.2 rule 1", "Plan §9.1"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-INGEST"]

@@ -1,0 +1,10 @@
+id = "SWI-INGEST"
+kind = "swi"
+title = "ROBIN input and snapshots"
+status = "draft"
+lifecycle = "active"
+safety_class = "B"
+text = """
+Reads ROBIN sample output and freezes it at a time point. Wrong data here leads to a wrong call; controlled by hashes, fixture tests and human review.
+"""
+paths = ["src/ingest/", "src/snapshot/", "src/model/mod.rs", "src/model/snapshot.rs", "src/model/provenance.rs"]

@@ -1,0 +1,12 @@
+id = "SRS-CFG-002"
+kind = "srs"
+title = "Validate labels.csv and label coverage"
+status = "draft"
+text = """
+`labels.csv` must have the columns `classifier,raw_label,cns5_family,cns5_type,display_name`, known classifiers, no empty fields and no duplicate labels. `config-check --sample DIR` reports every class column of the sample's score files that the map does not cover.
+"""
+source = ["Plan §5.3", "Plan §10 (label mapping)"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-DECIDE", "SWI-CLI"]

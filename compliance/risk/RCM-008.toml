@@ -1,0 +1,9 @@
+id = "RCM-008"
+kind = "rcm"
+title = "Human review and kill switch"
+status = "draft"
+implementation = "partial"
+text = "The engine only proposes; auto_tier = false suspends automated tiering. Recording proposed and reported tier and the override path follow in phase 3."
+
+[links]
+implemented-by = ["SRS-DEC-006"]

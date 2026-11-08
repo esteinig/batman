@@ -1,0 +1,9 @@
+id = "RCM-006"
+kind = "rcm"
+title = "Validated label map"
+status = "draft"
+implementation = "implemented"
+text = "Versioned, hashed labels.csv; duplicates and unknown classifiers rejected; unmapped labels do not contribute and are warned; config-check finds unmapped labels in samples. Raw label beside family on the report follows in phase 2."
+
+[links]
+implemented-by = ["SRS-DEC-004", "SRS-CFG-002"]

@@ -1,0 +1,10 @@
+id = "HAZ-003"
+kind = "haz"
+title = "Stale or wrong time point"
+status = "draft"
+text = "Cause: Snapshot from an older cut-off, or T0 misread."
+source = ["Plan §10"]
+
+[links]
+leads-to = ["HS-003"]
+affects = ["SWI-INGEST", "SWI-REPORT"]

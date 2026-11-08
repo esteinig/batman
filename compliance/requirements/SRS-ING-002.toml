@@ -1,0 +1,12 @@
+id = "SRS-ING-002"
+kind = "srs"
+title = "Normalise classifier scores to 0-100"
+status = "draft"
+text = """
+Scores are normalised to 0–100 in one place: Sturgeon, NanoDX and PanNanoDX scores (0–1) are multiplied by 100, random forest scores (0–100) are kept. A score that is not finite or is outside the classifier's scale is an error.
+"""
+source = ["Plan §5.1", "Plan §10 (score scale)"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-INGEST"]

@@ -1,0 +1,12 @@
+id = "SRS-SNP-002"
+kind = "srs"
+title = "As-of selection at the cut-off"
+status = "draft"
+text = """
+For each classifier the snapshot uses only updates at or before the cut-off: the latest such update gives the result, its lag to the cut-off and its CpG count. A classifier with no such update is `no_result`; one with no score file is `missing`.
+"""
+source = ["Plan §3.2 rule 1", "Plan §5.4"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-INGEST"]

@@ -1,0 +1,6 @@
+# Pinned development toolchain. The minimum supported Rust version (MSRV) is `rust-version`
+# in Cargo.toml and is checked separately in CI. Bump both through a PR.
+[toolchain]
+channel = "1.97.0"
+profile = "minimal"
+components = ["rustfmt", "clippy", "llvm-tools-preview"]

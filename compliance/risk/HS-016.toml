@@ -1,0 +1,12 @@
+id = "HS-016"
+kind = "hs"
+title = "A changed result is taken as the issued one"
+status = "draft"
+harm = "Wrong diagnosis"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "critical"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-016"]

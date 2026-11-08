@@ -1,0 +1,10 @@
+id = "SWI-AUDIT"
+kind = "swi"
+title = "Report store and integrity"
+status = "draft"
+lifecycle = "planned"
+safety_class = "B"
+text = """
+Append-only report store, manifest and verify (roadmap phase 3).
+"""
+paths = []

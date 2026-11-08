@@ -1,0 +1,26 @@
+# Testing and traceability
+
+| Command | Runs |
+|---|---|
+| `cargo xtask test unit` | Unit tests in `src/` (nextest profile `unit`) |
+| `cargo xtask test integration` | Integration tests in `tests/` (nextest profile `integration`) |
+| `cargo xtask test doc` | Documentation examples |
+| `cargo xtask test` | All of the above |
+| `cargo xtask coverage --fail-under 80` | Line coverage (cargo-llvm-cov) |
+| `cargo xtask trace --junit target/nextest/unit/junit.xml --junit target/nextest/integration/junit.xml --strict` | Traceability matrix in `target/traceability.md` |
+
+## Tagging tests
+
+Every test names the requirement(s) it verifies in a doc comment directly above it:
+
+```rust
+/// Verifies: SRS-CLI-001
+#[test]
+fn help_and_version_are_available() { /* ... */ }
+```
+
+Requirements are items of the medtrace register in `compliance/requirements/`, listed in
+[requirements.md](../requirements.md). `cargo xtask trace --strict`
+fails when a test has no tag, a tag names an unknown requirement, a requirement has no test, or
+a tagged test failed or did not run. CI runs it on every pull request and the release attaches
+the matrix.

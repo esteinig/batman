@@ -1,0 +1,9 @@
+id = "RCM-004"
+kind = "rcm"
+title = "Distinct no-call states"
+status = "draft"
+implementation = "partial"
+text = "Only concordant and single-classifier states name a class; discordant, indeterminate and insufficient-data states carry no class. Distinct headline box styles follow in phase 2."
+
+[links]
+implemented-by = ["SRS-DEC-005"]

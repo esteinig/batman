@@ -1,0 +1,12 @@
+id = "SRS-DEC-006"
+kind = "srs"
+title = "Suspend automated tiering"
+status = "draft"
+text = """
+With `auto_tier = false` the proposal is marked as needing a tier set by hand, with a warning.
+"""
+source = ["Plan §6.2", "ISO 15189 7.4.1.5"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-DECIDE"]

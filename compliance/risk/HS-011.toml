@@ -1,0 +1,12 @@
+id = "HS-011"
+kind = "hs"
+title = "A truncated file gives a wrong latest update"
+status = "draft"
+harm = "Wrong or stale call"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "serious"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-011"]

@@ -1,0 +1,12 @@
+id = "SRS-ING-004"
+kind = "srs"
+title = "Refuse runs on another panel or with a changed panel BED"
+status = "draft"
+text = """
+batman refuses to snapshot or decide a run whose `analysis_panel` differs from `expected_panel` in `rules.toml`, or whose panel BED SHA-256 differs from `panel_bed_sha256`.
+"""
+source = ["Plan §3.2 rule 7", "Plan §10"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-INGEST"]

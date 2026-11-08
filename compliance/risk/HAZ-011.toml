@@ -1,0 +1,10 @@
+id = "HAZ-011"
+kind = "haz"
+title = "Partially written input"
+status = "draft"
+text = "Cause: Reading while ROBIN writes."
+source = ["Plan §10"]
+
+[links]
+leads-to = ["HS-011"]
+affects = ["SWI-INGEST"]

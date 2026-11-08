@@ -1,0 +1,12 @@
+id = "HS-014"
+kind = "hs"
+title = "Times on the report are wrong"
+status = "draft"
+harm = "Wrong time point attributed"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "moderate"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-014"]

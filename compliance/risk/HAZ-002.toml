@@ -1,0 +1,10 @@
+id = "HAZ-002"
+kind = "haz"
+title = "Report for the wrong patient"
+status = "draft"
+text = "Cause: Request and run mismatched."
+source = ["Plan §10"]
+
+[links]
+leads-to = ["HS-002"]
+affects = ["SWI-REPORT"]

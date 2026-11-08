@@ -1,0 +1,12 @@
+id = "SRS-ING-003"
+kind = "srs"
+title = "Read run start and panel from master.csv"
+status = "draft"
+text = """
+batman reads `run_time` and `analysis_panel` from `master.csv`, stripping Python list brackets and quotes. T0 is the earliest `run_time`; a time without a UTC offset, or a missing value, is an error.
+"""
+source = ["Plan §3.1", "Plan §5.1"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-INGEST"]

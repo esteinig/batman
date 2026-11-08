@@ -1,0 +1,13 @@
+# Build, test and report outputs
+/target/
+lcov.info
+*.cdx.json
+junit*.xml
+**/*.rs.bk
+
+# Documentation book output
+/docs/book/
+
+# Local logs and configuration
+*.log
+.env

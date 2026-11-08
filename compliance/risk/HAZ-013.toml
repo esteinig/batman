@@ -1,0 +1,10 @@
+id = "HAZ-013"
+kind = "haz"
+title = "Meaning carried by colour only"
+status = "draft"
+text = "Cause: Colour-blind reader or greyscale print."
+source = ["Plan §10"]
+
+[links]
+leads-to = ["HS-013"]
+affects = ["SWI-REPORT"]

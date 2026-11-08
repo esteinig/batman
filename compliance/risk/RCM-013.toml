@@ -1,0 +1,9 @@
+id = "RCM-013"
+kind = "rcm"
+title = "Icons, text and line styles"
+status = "draft"
+implementation = "planned"
+text = "Every state has an icon, text and border style; greyscale print test."
+
+[links]
+implemented-by = []

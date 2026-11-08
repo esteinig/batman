@@ -1,0 +1,12 @@
+id = "SRS-CLI-002"
+kind = "srs"
+title = "Errors on standard error with distinct exit codes"
+status = "draft"
+text = """
+Errors are written to standard error and end the process with exit code 1 (file system), 2 (invalid command line), 3 (invalid input data or configuration) or 4 (a safety check refused the run).
+"""
+source = ["Plan §7.1 (5)"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-CLI"]

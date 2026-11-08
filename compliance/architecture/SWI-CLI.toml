@@ -1,0 +1,10 @@
+id = "SWI-CLI"
+kind = "swi"
+title = "Command line, logging and errors"
+status = "draft"
+lifecycle = "active"
+safety_class = "B"
+text = """
+Argument parsing, console and file logging, the error type and exit codes, command dispatch and config-check. Contains no result logic.
+"""
+paths = ["src/main.rs", "src/lib.rs", "src/cli.rs", "src/logging.rs", "src/error.rs", "src/check.rs"]

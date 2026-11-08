@@ -1,0 +1,72 @@
+[package]
+name = "batman"
+version = "0.0.0"
+description = "Clinical reporting for ROBIN nanopore methylation classification of CNS tumours"
+authors = ["esteinig"]
+edition = "2024"
+rust-version = "1.92"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/esteinig/batman"
+readme = "README.md"
+publish = false
+
+[lib]
+name = "batman"
+path = "src/lib.rs"
+
+[[bin]]
+name = "batman"
+path = "src/main.rs"
+
+[workspace]
+resolver = "3"
+members = [".", "xtask"]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+unreachable_pub = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+allow_attributes_without_reason = "deny"
+module_name_repetitions = "allow"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+
+[lints]
+workspace = true
+
+[dependencies]
+clap = { version = "4.6.7", features = ["derive", "wrap_help"] }
+csv = "1.4.0"
+fern = "0.7.1"
+hex = "0.4.3"
+humantime = "2.4.0"
+jiff = { version = "0.2.40", features = ["serde"] }
+log = "0.4.34"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+sha2 = "0.11.1"
+thiserror = "2.0.21"
+toml = "0.9.8"
+
+[dev-dependencies]
+assert_cmd = "2.2.2"
+predicates = "3.1.4"
+tempfile = "3.27.0"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+overflow-checks = true
+strip = "symbols"

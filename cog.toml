@@ -1,0 +1,39 @@
+#:schema https://docs.cocogitto.io/cog-schema.json
+# Cocogitto: Conventional Commits, semantic versioning, changelog and tags.
+# Reference: https://docs.cocogitto.io. Install the git hooks with `cog install-hook --all`.
+#
+# The Release workflow runs `cog bump` on `main`. The pre-bump hook sets the crate version; its
+# changes go into the version commit. The workflow pushes the commit and tag itself.
+
+tag_prefix = "v"
+branch_whitelist = ["main"]
+ignore_merge_commits = true
+
+pre_bump_hooks = ["cargo xtask set-version {{version}}"]
+post_bump_hooks = []
+
+[changelog]
+path = "CHANGELOG.md"
+template = "remote"
+remote = "github.com"
+owner = "esteinig"
+repository = "batman"
+authors = []
+
+[git_hooks.commit-msg]
+script = """#!/bin/sh
+set -e
+cog verify --file "$1"
+"""
+
+[git_hooks.pre-commit]
+script = """#!/bin/sh
+set -e
+cargo xtask lint
+"""
+
+[git_hooks.pre-push]
+script = """#!/bin/sh
+set -e
+cargo xtask test unit
+"""

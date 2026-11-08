@@ -1,0 +1,12 @@
+id = "HS-009"
+kind = "hs"
+title = "Files are misread after an upgrade"
+status = "draft"
+harm = "Wrong or missing results"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "serious"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-009"]

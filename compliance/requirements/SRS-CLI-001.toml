@@ -1,0 +1,12 @@
+id = "SRS-CLI-001"
+kind = "srs"
+title = "Help and version"
+status = "draft"
+text = """
+The tool provides `--help` and `--version`.
+"""
+source = ["Plan §7.5"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-CLI"]

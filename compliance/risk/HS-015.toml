@@ -1,0 +1,12 @@
+id = "HS-015"
+kind = "hs"
+title = "Patient data is disclosed"
+status = "draft"
+harm = "Privacy breach"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "serious"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-015"]

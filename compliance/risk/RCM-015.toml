@@ -1,0 +1,9 @@
+id = "RCM-015"
+kind = "rcm"
+title = "No PHI in logs or file names"
+status = "draft"
+implementation = "planned"
+text = "Logs name samples by ROBIN sample ID and reports by report ID only; v1 reads no patient data. A test over log output follows with request input in phase 2."
+
+[links]
+implemented-by = []

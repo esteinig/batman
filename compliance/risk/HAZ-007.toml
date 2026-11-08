@@ -1,0 +1,10 @@
+id = "HAZ-007"
+kind = "haz"
+title = "Unvalidated thresholds used clinically"
+status = "draft"
+text = "Cause: Draft rules used for a patient report."
+source = ["Plan §10"]
+
+[links]
+leads-to = ["HS-007"]
+affects = ["SWI-DECIDE"]

@@ -1,0 +1,12 @@
+id = "HS-007"
+kind = "hs"
+title = "Calls rest on thresholds that were never validated"
+status = "draft"
+harm = "Wrong call"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "critical"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-007"]

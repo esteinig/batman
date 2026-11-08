@@ -1,0 +1,59 @@
+# batman decision rules: EXAMPLE ONLY.
+#
+# Owned by the laboratory's validation lead. Every value below is a placeholder until it has
+# been set from the laboratory's validation (`batman replay`, plan §11.3). Tier defaults are
+# ROBIN's (src/robin/classification_config.py). `batman config-check` reports this file as
+# unusable until panel_bed_sha256 is set, and as draft-only until approved_by is set and the
+# version is no longer a draft.
+
+version = "2026.1-draft"
+approved_by = ""            # must be set for a non-draft report
+auto_tier = true            # false = reviewer must set the tier by hand (ISO 15189 7.4.1.5 suspend)
+expected_panel = "rCNS2"    # must equal analysis_panel in master.csv
+panel_bed_sha256 = "<sha256 of rCNS2_panel_name_uniq.bed in the deployed ROBIN>"
+
+[timepoints]
+provisional = ["1h", "2h", "4h"]
+interim     = ["8h"]
+final       = "24h"
+
+[classifier.sturgeon]
+tier_high = 95.0            # ROBIN default
+tier_medium = 80.0
+min_probes = 0              # PLACEHOLDER: set from validation
+min_stable_updates = 3
+min_stable_minutes = 15
+
+[classifier.nanodx]
+tier_high = 50.0
+tier_medium = 25.0
+min_probes = 0              # PLACEHOLDER
+min_stable_updates = 3
+min_stable_minutes = 15
+
+[classifier.pannanodx]
+tier_high = 50.0
+tier_medium = 25.0
+min_probes = 0              # PLACEHOLDER
+min_stable_updates = 3
+min_stable_minutes = 15
+
+[classifier.random_forest]
+tier_high = 85.0            # ROBIN default (ROBIN's own PDF falls back to 80/50 for RF)
+tier_medium = 65.0
+min_stable_updates = 2
+min_stable_minutes = 30
+
+[integrate]
+concordant_min_high = 2     # >= 2 classifiers high and stable, same family
+level = "family"            # compare at cns5_family
+discordant_if_high_in_other_family = true
+
+[mgmt]
+cutoff_pct = 25.0
+grey_zone_pct = 5.0         # +-5 % around the cutoff reported as "borderline"
+min_sites = 0               # PLACEHOLDER
+
+[cnv]
+max_bin_width = 10_000_000
+require_visual_review = true

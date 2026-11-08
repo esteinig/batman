@@ -1,0 +1,10 @@
+id = "HAZ-004"
+kind = "haz"
+title = "No-call read as a call"
+status = "draft"
+text = "Cause: A weak result shown like a confident one."
+source = ["Plan §10"]
+
+[links]
+leads-to = ["HS-004"]
+affects = ["SWI-DECIDE", "SWI-REPORT"]

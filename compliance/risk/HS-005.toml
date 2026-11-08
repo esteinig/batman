@@ -1,0 +1,12 @@
+id = "HS-005"
+kind = "hs"
+title = "A low score is read as high, or the reverse"
+status = "draft"
+harm = "Wrong tier and call"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "critical"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-005"]

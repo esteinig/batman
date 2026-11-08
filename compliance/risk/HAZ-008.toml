@@ -1,0 +1,10 @@
+id = "HAZ-008"
+kind = "haz"
+title = "Automated tier trusted blindly"
+status = "draft"
+text = "Cause: Decision engine wrong."
+source = ["Plan §10"]
+
+[links]
+leads-to = ["HS-008"]
+affects = ["SWI-DECIDE", "SWI-REPORT"]

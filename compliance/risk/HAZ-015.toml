@@ -1,0 +1,10 @@
+id = "HAZ-015"
+kind = "haz"
+title = "Personal data leakage"
+status = "draft"
+text = "Cause: Logs or file names carry patient identifiers."
+source = ["Plan §10"]
+
+[links]
+leads-to = ["HS-015"]
+affects = ["SWI-CLI", "SWI-REPORT"]
