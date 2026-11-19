@@ -2,6 +2,8 @@
 //! The final report's molecular findings (section 3), its integrated diagnosis and its
 //! agreement with the provisional reports of the same specimen, formatted for the templates.
 
+use std::fmt::Write as _;
+
 use serde::Serialize;
 
 use crate::audit::review::Reviewed;
@@ -9,6 +11,7 @@ use crate::decide::molecular::{
     CnvCall, CnvDecision, CoverageDecision, FusionCall, FusionDecision, MgmtDecision,
     MolecularDecision, RobinCheck,
 };
+use crate::model::rules::{MgmtRules, Region};
 use crate::model::snapshot::MolecularSnapshot;
 use crate::report::charts::{Threshold, Tick, thousands};
 use crate::report::headline::Headline;
@@ -42,6 +45,264 @@ pub struct MgmtBlock {
     pub rows: Vec<[String; 2]>,
     /// Gauge, when there is a result.
     pub gauge: Option<Gauge>,
+    /// The promoter CpG island CpG by CpG and strand by strand, when the rules set a region
+    /// and ROBIN kept the pileup.
+    pub lollipop: Option<Lollipop>,
+}
+
+/// One cytosine of the lollipop figure.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Pop {
+    /// Position of its CpG across the window, 0–1.
+    pub x: f64,
+    /// `+` (drawn above the axis) or `-` (below).
+    pub strand: String,
+    /// Methylated, 0–1: the stem length and the head's shade.
+    pub value: f64,
+    /// Fewer reads than `min_site_coverage`: drawn hollow.
+    pub low: bool,
+}
+
+/// A numbered CpG of the figure.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Mark {
+    /// Position across the window, 0–1.
+    pub x: f64,
+    /// Position of its number, spread so that numbers do not overlap, 0–1.
+    pub label_x: f64,
+    /// Number.
+    pub label: String,
+}
+
+/// Label positions for `xs` (0–1, any order): at least `gap` apart, each crowded group centred on
+/// its own CpGs, and kept inside 0–1.
+fn spread(xs: &[f64], gap: f64) -> Vec<f64> {
+    // Clusters of labels, each centred on the mean of its CpGs and `gap` apart within the
+    // cluster; neighbouring clusters merge while they overlap.
+    struct Cluster {
+        first: f64,
+        len: usize,
+        sum: f64,
+    }
+    let mut order: Vec<usize> = (0..xs.len()).collect();
+    order.sort_by(|a, b| xs[*a].total_cmp(&xs[*b]));
+    let mut clusters: Vec<Cluster> = Vec::new();
+    for &i in &order {
+        clusters.push(Cluster {
+            first: xs[i],
+            len: 1,
+            sum: xs[i],
+        });
+        while let [.., prev, last] = clusters.as_slice() {
+            #[expect(clippy::cast_precision_loss, reason = "a few labels")]
+            let prev_end = prev.first + gap * prev.len as f64;
+            if prev_end <= last.first {
+                break;
+            }
+            let (len, sum) = (prev.len + last.len, prev.sum + last.sum);
+            clusters.truncate(clusters.len() - 2);
+            #[expect(clippy::cast_precision_loss, reason = "a few labels")]
+            let first = sum / len as f64 - gap * (len - 1) as f64 / 2.0;
+            clusters.push(Cluster { first, len, sum });
+        }
+    }
+    let mut placed = vec![0.0; xs.len()];
+    let mut sorted = order.iter();
+    for c in &clusters {
+        for (k, i) in sorted.by_ref().take(c.len).enumerate() {
+            #[expect(clippy::cast_precision_loss, reason = "a few labels")]
+            let x = c.first + gap * k as f64;
+            placed[*i] = x.clamp(0.0, 1.0);
+        }
+    }
+    placed
+}
+
+/// Lollipop figure of the MGMT promoter CpG island.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Lollipop {
+    /// The window, e.g. `chr10:129,466,536–129,467,536`.
+    pub region: String,
+    /// One per cytosine with reads.
+    pub pops: Vec<Pop>,
+    /// Axis ticks, 0–1.
+    pub ticks: Vec<Tick>,
+    /// Numbered CpGs.
+    pub marks: Vec<Mark>,
+    /// Per strand and half of the window.
+    pub rows: Vec<[String; 3]>,
+    /// The numbered CpGs: number, position, + strand, − strand.
+    pub sites: Vec<[String; 4]>,
+    /// How to read it.
+    pub key: String,
+    /// Text alternative.
+    pub alt: String,
+}
+
+type Placed<'a> = (u64, &'a crate::ingest::robin::mgmt::MgmtSite);
+
+/// Axis ticks every 200 bp to 2 kb, depending on the window.
+fn ticks(region: &Region, x: impl Fn(u64) -> f64) -> Vec<Tick> {
+    let step: u64 = match region.bp() {
+        0..=1_500 => 200,
+        1_501..=4_000 => 500,
+        4_001..=10_000 => 1_000,
+        _ => 2_000,
+    };
+    let first = region.start.div_ceil(step) * step;
+    (first..=region.end)
+        .step_by(usize::try_from(step).unwrap_or(usize::MAX))
+        .map(|p| Tick {
+            value: x(p),
+            label: thousands(p),
+        })
+        .collect()
+}
+
+/// Per-strand means over the whole window and each half of it.
+fn halves(region: &Region, cpgs: &[Placed<'_>], min: u32) -> Vec<[String; 3]> {
+    let mid = region.start + region.bp() / 2;
+    let mut rows = vec![[
+        "Whole window".to_owned(),
+        strand_mean(cpgs, '+', min),
+        strand_mean(cpgs, '-', min),
+    ]];
+    for (a, b, name) in [
+        (region.start, mid - 1, "Lower half"),
+        (mid, region.end, "Upper half"),
+    ] {
+        let part: Vec<_> = cpgs
+            .iter()
+            .copied()
+            .filter(|(c, _)| (a..=b).contains(c))
+            .collect();
+        rows.push([
+            format!("{name} ({}–{})", thousands(a), thousands(b)),
+            strand_mean(&part, '+', min),
+            strand_mean(&part, '-', min),
+        ]);
+    }
+    rows
+}
+
+/// One strand of one numbered CpG, e.g. `82.0 % (14 reads)`.
+fn site_text(cpgs: &[Placed<'_>], cpg: u64, strand: char, min: u32) -> String {
+    cpgs.iter()
+        .find(|(c, s)| *c == cpg && s.strand == strand)
+        .map_or_else(
+            || "no reads".to_owned(),
+            |(_, s)| {
+                format!(
+                    "{} ({} read{}{})",
+                    pct(s.pct),
+                    s.coverage,
+                    if s.coverage == 1 { "" } else { "s" },
+                    if s.coverage < min { ", too few" } else { "" }
+                )
+            },
+        )
+}
+
+fn strand_mean(pops: &[Placed<'_>], strand: char, min: u32) -> String {
+    let v: Vec<f64> = pops
+        .iter()
+        .filter(|(_, s)| s.strand == strand && s.coverage >= min)
+        .map(|(_, s)| s.pct)
+        .collect();
+    if v.is_empty() {
+        return "no CpG with enough reads".to_owned();
+    }
+    #[expect(clippy::cast_precision_loss, reason = "a few hundred CpGs")]
+    let mean = v.iter().sum::<f64>() / v.len() as f64;
+    format!("{} mean over {} CpGs", pct(mean), v.len())
+}
+
+/// The lollipop figure of `m`'s pileup in `r.region`, if both are there.
+///
+/// Implements: SRS-RPT-012
+fn lollipop(m: &MolecularSnapshot, r: &MgmtRules) -> Option<Lollipop> {
+    let region = r.window()?;
+    let pileup = m.mgmt.as_ref()?.pileup.as_ref()?;
+    // Each cytosine at its CpG: the + strand C is the CpG's position, the − strand C one after.
+    let cpgs: Vec<Placed<'_>> = pileup
+        .rows
+        .iter()
+        .map(|s| (if s.strand == '-' { s.pos - 1 } else { s.pos }, s))
+        .filter(|(c, _)| region.contains(*c))
+        .collect();
+    let span = (region.bp() - 1).max(1);
+    #[expect(clippy::cast_precision_loss, reason = "positions within 20 kb")]
+    let x = |pos: u64| (pos - region.start) as f64 / span as f64;
+    let min = r.min_site_coverage;
+    let pops = cpgs
+        .iter()
+        .map(|(c, s)| Pop {
+            x: x(*c),
+            strand: s.strand.to_string(),
+            value: (s.pct / 100.0).clamp(0.0, 1.0),
+            low: s.coverage < min,
+        })
+        .collect::<Vec<_>>();
+    let ticks = ticks(&region, x);
+    let mark_x: Vec<f64> = r.sites.iter().map(|p| x(*p)).collect();
+    let marks = spread(&mark_x, 0.022)
+        .into_iter()
+        .zip(&mark_x)
+        .enumerate()
+        .map(|(i, (label_x, x))| Mark {
+            x: *x,
+            label_x,
+            label: (i + 1).to_string(),
+        })
+        .collect();
+    let rows = halves(&region, &cpgs, min);
+    let sites: Vec<[String; 4]> = r
+        .sites
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            [
+                (i + 1).to_string(),
+                thousands(*p),
+                site_text(&cpgs, *p, '+', min),
+                site_text(&cpgs, *p, '-', min),
+            ]
+        })
+        .collect();
+    let plus = cpgs.iter().filter(|(_, s)| s.strand == '+').count();
+    let minus = cpgs.len() - plus;
+    let region_text = format!(
+        "{}:{}–{}",
+        region.chrom,
+        thousands(region.start),
+        thousands(region.end)
+    );
+    Some(Lollipop {
+        key: format!(
+            "Each lollipop is one CpG: + strand above the axis, − strand below. Stem length and shade: % of reads methylated (5mC and 5hmC), 0–100 %. Hollow: fewer than {min} reads. Numbered: the CpGs set in [mgmt] sites. From ROBIN's pileup {}.",
+            pileup
+                .source
+                .path
+                .rsplit(['/', '\\'])
+                .next()
+                .unwrap_or_default()
+        ),
+        alt: format!(
+            "Lollipop chart of the MGMT promoter window {region_text}: {plus} CpGs with reads on the + strand ({}) and {minus} on the − strand ({}).{}",
+            rows[0][1],
+            rows[0][2],
+            sites.iter().fold(String::new(), |mut out, s| {
+                let _ = write!(out, " CpG {} at {}: + {}, − {}.", s[0], s[1], s[2], s[3]);
+                out
+            })
+        ),
+        region: region_text,
+        pops,
+        ticks,
+        marks,
+        rows,
+        sites,
+    })
 }
 
 /// A 0–100 % bar with the cut-off, the grey zone and the value.
@@ -344,9 +605,10 @@ fn mgmt_block(
             status: "Not available at the cut-off".into(),
             rows: Vec::new(),
             gauge: None,
+            lollipop: None,
         };
     };
-    let r = d.rules;
+    let r = &d.rules;
     let written = m
         .mgmt
         .as_ref()
@@ -420,6 +682,7 @@ fn mgmt_block(
         status: format!("{status} ({} mean methylation)", pct(d.average_pct)),
         rows,
         gauge: Some(gauge),
+        lollipop: lollipop(m, r),
     }
 }
 
@@ -726,10 +989,22 @@ fn robin_rows(r: Option<&RobinCheck>) -> Vec<[String; 2]> {
 #[cfg(test)]
 #[allow(clippy::unwrap_used, reason = "tests")]
 mod tests {
-    use super::{EarlierReport, agreement};
+    use super::{EarlierReport, agreement, spread};
     use crate::decide::integrate::IntegratedState;
     use crate::report::headline::{BoxStyle, Headline};
     use crate::report::status::ReportKind;
+
+    /// Verifies: SRS-RPT-012
+    #[test]
+    fn spread_keeps_lone_labels_and_centres_crowded_ones() {
+        let placed = spread(&[0.9, 0.5, 0.51, 0.1], 0.04);
+        assert!((placed[3] - 0.1).abs() < 1e-9);
+        assert!((placed[0] - 0.9).abs() < 1e-9);
+        assert!((placed[1] - 0.485).abs() < 1e-9);
+        assert!((placed[2] - 0.525).abs() < 1e-9);
+        let edge = spread(&[1.0, 1.0], 0.04);
+        assert!(edge.iter().all(|x| (0.0..=1.0).contains(x)));
+    }
 
     fn headline(is_call: bool, class: &str, family: Option<&str>) -> Headline {
         Headline {

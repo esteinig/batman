@@ -1,0 +1,12 @@
+id = "SRS-RPT-012"
+kind = "srs"
+title = "MGMT promoter CpG island figure"
+status = "draft"
+text = """
+When the snapshot has an MGMT pileup and `[mgmt] region` is set, section 3 shows a lollipop figure of the window: one lollipop per CpG with reads, + strand above the axis and − strand below, stem length and shade the percent methylated, hollow below `[mgmt] min_site_coverage` reads, positions on a genomic axis, and the CpGs in `[mgmt] sites` numbered. Below it a table gives the per-strand mean over the whole window and each half, and a second table each numbered CpG per strand with its reads. The figure has a text alternative. It is descriptive only: the MGMT status comes from SRS-DEC-008. A region that does not parse, is longer than 20 kb, or does not contain every numbered site is refused when the rules are loaded.
+"""
+source = ["User request: MGMT promoter lollipop figure", "Plan §3.1", "Plan §8.3"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

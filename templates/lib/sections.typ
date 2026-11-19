@@ -2,7 +2,7 @@
 // Sections of the CNS methylation report (plan §4.4), dispatched by the registry in the model.
 
 #import "/lib/callbox.typ": callbox
-#import "/lib/charts.typ": chart, mgmt-gauge, cnv-chart
+#import "/lib/charts.typ": chart, mgmt-gauge, mgmt-lollipop, cnv-chart
 #import "/lib/tables.typ": classifier-table, top5-table, pairs, files, head, plain
 
 #let title(s) = heading(level: 1)[#s.number #h(4pt) #s.title]
@@ -140,6 +140,27 @@
     #if m.mgmt.gauge != none { mgmt-gauge(m.mgmt.gauge) }
     #if m.mgmt.rows.len() > 0 { pairs(m.mgmt.rows) }
   ]
+  if m.mgmt.lollipop != none {
+    let l = m.mgmt.lollipop
+    block(breakable: false)[
+      #heading(level: 3)[Promoter CpG island by CpG and strand]
+      #mgmt-lollipop(l)
+      #table(
+        columns: (1fr, 1fr, 1fr),
+        ..plain,
+        head[Part of the window][\+ strand][− strand],
+        ..l.rows.flatten(),
+      )
+      #if l.sites.len() > 0 {
+        table(
+          columns: (1fr, 1fr, 1fr),
+          ..plain,
+          head[Numbered CpG][\+ strand][− strand],
+          ..l.sites.map(s => ([#s.at(0) at #s.at(1)], s.at(2), s.at(3))).flatten(),
+        )
+      }
+    ]
+  }
   heading(level: 2)[Copy number]
   block(breakable: false)[
     #text(weight: "bold")[Arm-level changes:] #m.cnv.events

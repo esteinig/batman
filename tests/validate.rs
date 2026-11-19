@@ -44,7 +44,7 @@ fn run(dir: &Path, name: &str, rows: Option<usize>) {
             text = text.lines().take(n + 1).collect::<Vec<_>>().join("\n") + "\n";
         }
         fs::write(&to, text).unwrap();
-        if file.ends_with("_mgmt.csv") || file.contains("coverage") {
+        if file.contains("_mgmt.") || file.contains("coverage") {
             fs::File::options()
                 .write(true)
                 .open(&to)

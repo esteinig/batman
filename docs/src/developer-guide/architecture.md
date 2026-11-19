@@ -51,7 +51,7 @@ These are the plan's principles (§7.1); each has a concrete form in the code.
  ROBIN sample dir ──▶ ingest::robin ──▶ RobinSample ─┐
    master.csv          (stable, hashed reads)        │
    *_scores.csv                                      │
-   *_mgmt.csv, *coverage*.csv                        │
+   *_mgmt.{csv,bed}, *coverage*.csv                  │
    batman_export.json ◀── tools/robin_export.py      │
      (run in ROBIN's Python: CNV*.npy, fusion *.pkl, │
       ROBIN version, assets.json hashes)             ├─▶ snapshot::freeze::build ──▶ Snapshot (JSON, read-only)
@@ -87,7 +87,7 @@ These are the plan's principles (§7.1); each has a concrete form in the code.
 | `model::{ClassifierId, rules, labels, snapshot, provenance}` | Data types and configuration loading | SWI-INGEST / SWI-DECIDE | Done |
 | `ingest::fsutil` | Case-insensitive lookup, stable reads with SHA-256, write-once read-only files | SWI-INGEST | Done |
 | `ingest::robin::{scores, master, panel}` | Classifier CSVs (scale normalisation), `master.csv`, panel check | SWI-INGEST | Done |
-| `ingest::robin::{mgmt, coverage}` | `<n>_mgmt.csv`/`final_mgmt.csv`, `target_coverage.csv` (or `bed_coverage_main.csv`), `coverage_main.csv` | SWI-INGEST | Done |
+| `ingest::robin::{mgmt, coverage}` | `<n>_mgmt.csv`/`final_mgmt.csv`, the per-cytosine `<n>_mgmt.bed` pileup, `target_coverage.csv` (or `bed_coverage_main.csv`), `coverage_main.csv` | SWI-INGEST | Done |
 | `ingest::robin::export` | The exporter's JSON (`batman.robin-export/1`), the built-in exporter and its SHA-256 | SWI-EXPORT | Done |
 | `snapshot::{timepoint, asof, freeze, molecular}` | Time points, as-of selection and streaks, molecular results by the cut-off plus `[final] settle_minutes`, snapshot build/ID/write/read | SWI-INGEST | Done |
 | `decide::{gates, tiers, stability, harmonise, integrate}` | Decision engine | SWI-DECIDE | Done |
@@ -258,6 +258,7 @@ when every supporting classifier agrees on it; otherwise the headline names the 
 | Result | Rule |
 |---|---|
 | MGMT | `methylated` at or above `cutoff_pct + grey_zone_pct`, `unmethylated` at or below `cutoff_pct − grey_zone_pct`, otherwise `borderline`; `not assessable` below `min_sites` CpG sites. ROBIN's own status is shown, and a disagreement is a problem to resolve |
+| MGMT figure | With `[mgmt] region` and a pileup, a lollipop per CpG and strand in the window (hollow below `min_site_coverage` reads), per-strand means over the window and each half, and the `[mgmt] sites` numbered. Descriptive only; it does not change the status (SRS-RPT-012) |
 | Arm | Autosomes only: `gain` when the median bin value is above `gain` and more than `min_arm_fraction` of bins are above it, `loss` likewise below `loss` (ROBIN's own rule), otherwise `normal`; nothing is called when the bins are wider than `max_bin_width`. X and Y are not called; the sex estimate is printed |
 | Signatures | `+7/−10` and `1p/19q codeletion`, from the arm calls |
 | Gene | Each `[cnv] genes` gene: `high-level gain` at or above `focal_gain`, `deep loss` at or below `focal_loss`, `gain` or `loss` past `gain`/`loss`, from the bins over its panel BED span |
@@ -313,7 +314,7 @@ The medtrace register in `compliance/` is the single source (see [Compliance](co
 
 | Register | Count | Notes |
 |---|---|---|
-| Software requirements | 73 | `SRS-CLI`, `-LOG`, `-ING`, `-SNP`, `-DEC`, `-CFG`, `-RPL`, `-JUR`, `-REQ`, `-RPT`, `-RND`, `-REV`, `-AUD`, `-EXP`, `-VAL`; each with its plan source or decision and software item |
+| Software requirements | 75 | `SRS-CLI`, `-LOG`, `-ING`, `-SNP`, `-DEC`, `-CFG`, `-RPL`, `-JUR`, `-REQ`, `-RPT`, `-RND`, `-REV`, `-AUD`, `-EXP`, `-VAL`; each with its plan source or decision and software item |
 | Software items | 7 | All active (CLI B, INGEST B, DECIDE C, REPORT B, AUDIT B, EXPORT B, VALIDATE B) |
 | Hazards, situations, controls | 23 each | From plan §10 plus HAZ-017 (dates), HAZ-018 (unauthorised release), HAZ-019 (superseded or duplicate report), HAZ-020 to HAZ-022 (a molecular result not of the reported time point, a wrong MGMT, copy number or fusion call, a final report contradicting a provisional one unremarked) and HAZ-023 (validation overstating performance). 21 controls implemented, 2 partial |
 | SOUP | 357 | 356 crates from `Cargo.lock` (Typst brings most) and the Rust toolchain, all unreviewed |

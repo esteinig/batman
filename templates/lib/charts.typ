@@ -237,6 +237,62 @@
   })),
 )
 
+// MGMT promoter CpG island, CpG by CpG: + strand lollipops above the axis, − strand below,
+// stem length and head shade from % methylated (0–100 %), hollow heads where reads are too
+// few. batman computes every x (0–1) and value; numbered CpGs are marked on the axis.
+#let shade(v) = color.mix((rgb("#08306B"), v * 100%), (white, (1 - v) * 100%))
+
+#let mgmt-lollipop(l, height: 54mm) = figure(
+  kind: "chart",
+  supplement: [Chart],
+  numbering: none,
+  alt: l.alt,
+  block(width: 100%, breakable: false, layout(size => {
+    let lm = 34pt
+    let rm = 6pt
+    let w = size.width - lm - rm
+    let reach = 17mm
+    let mid = 4pt + reach
+    let x(v) = lm + w * v
+    box(width: size.width, height: height, {
+      // Scales: 0, 50 and 100 % on each strand.
+      for (sign, name) in ((-1, "+ strand"), (1, "− strand")) {
+        for v in (0.5, 1.0) {
+          let y = mid + sign * reach * v
+          place(line(start: (lm, y), end: (lm + w, y), stroke: (paint: luma(215), thickness: 0.3pt, dash: "dotted")))
+          place(dx: 0pt, dy: y - 3.5pt, box(width: lm - 3pt, align(right, text(size: 5.5pt)[#calc.round(v * 100) %])))
+        }
+        place(dx: 0pt, dy: mid + sign * reach * 0.25 - 3.5pt, box(width: lm - 3pt, align(right, text(size: 6pt, weight: "bold", name))))
+      }
+      for p in l.pops {
+        let sign = if p.strand == "+" { -1 } else { 1 }
+        let y = mid + sign * reach * p.value
+        place(line(start: (x(p.x), mid), end: (x(p.x), y), stroke: 0.4pt + luma(90)))
+        let r = 1.7pt
+        if p.low {
+          place(dx: x(p.x) - r, dy: y - r, circle(radius: r, fill: white, stroke: (paint: luma(110), thickness: 0.5pt, dash: "densely-dotted")))
+        } else {
+          place(dx: x(p.x) - r, dy: y - r, circle(radius: r, fill: shade(p.value), stroke: 0.4pt + black))
+        }
+      }
+      place(line(start: (lm, mid), end: (lm + w, mid), stroke: 0.8pt + black))
+      for m in l.marks {
+        let mark = (paint: rgb("#D55E00"), thickness: 0.5pt, dash: "dashed")
+        place(line(start: (x(m.x), mid - reach - 1pt), end: (x(m.x), mid + reach + 2pt), stroke: mark))
+        // Numbers spread apart by batman, each with a leader to its CpG.
+        place(line(start: (x(m.label_x), mid - reach - 5pt), end: (x(m.x), mid - reach - 1pt), stroke: 0.4pt + rgb("#D55E00")))
+        place(dx: x(m.label_x) - 4pt, dy: mid - reach - 12pt, box(width: 8pt, align(center, text(size: 6pt, weight: "bold", fill: rgb("#A0410D"), m.label))))
+      }
+      let base = mid + reach + 4pt
+      for t in l.ticks {
+        place(line(start: (x(t.value), base), end: (x(t.value), base + 2pt), stroke: 0.5pt))
+        place(dx: x(t.value) - 24pt, dy: base + 3pt, box(width: 48pt, align(center, text(size: 5.5pt, t.label))))
+      }
+      place(dx: lm, dy: base + 11pt, text(size: 6.3pt, fill: luma(40))[#l.region. #l.key])
+    })
+  })),
+)
+
 // Copy number by chromosome arm: one bar per autosome arm from 0 to its median, dashed lines at
 // the gain and loss thresholds. Called arms are drawn dark and marked + or −, so the call does
 // not depend on shade alone; arms without data are left empty.

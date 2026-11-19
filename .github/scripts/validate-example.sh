@@ -18,7 +18,7 @@ for r in RUN_A RUN_B RUN_C RUN_D; do
   sed -i.bak "s/\"sample_id\": \"TEST001\"/\"sample_id\": \"$r\"/" "$out/runs/$r/batman_export.json"
   rm -f "$out/runs/$r"/*.bak
   # Molecular files written 4 h 30 min after T0 (2026-11-03T12:31:02Z), as ROBIN would.
-  for f in 1_mgmt.csv 2_mgmt.csv target_coverage.csv coverage_main.csv; do
+  for f in 1_mgmt.csv 1_mgmt.bed 2_mgmt.csv 2_mgmt.bed target_coverage.csv coverage_main.csv; do
     TZ=UTC touch -t 202611031701.02 "$out/runs/$r/$f"
   done
 done

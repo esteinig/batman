@@ -63,6 +63,11 @@ max_age_minutes = 60
 cutoff_pct = 25.0           # ROBIN's cut-off (137-site model)
 grey_zone_pct = 5.0         # +-5 % around the cutoff reported as "borderline"
 min_sites = 0               # PLACEHOLDER: fewest promoter CpG sites for an MGMT call
+# Figure of the promoter CpG island CpG by CpG and strand (final report). The window and the
+# numbered CpGs are ROBIN 0.6.0's own (hg38); confirm them against the reference ROBIN aligns to.
+region = "chr10:129466536-129467536"
+sites = [129467255, 129467258, 129467262, 129467272]   # + strand C, 1-based; numbered 1-4
+min_site_coverage = 5       # fewer reads on a strand: drawn hollow
 
 [cnv]
 max_bin_width = 10_000_000  # ROBIN: coarser bins are too low a resolution for CNV calls

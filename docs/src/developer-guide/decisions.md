@@ -222,6 +222,12 @@ values (MGMT 25 %, arm median ±0.3 over 40 % of bins, 4 supporting reads); the 
 confirms or replaces them against its reference methods (pyrosequencing or array MGMT, array copy
 number, RNA fusion panel) and records them in the same validation report.
 
+The MGMT promoter figure takes its window and numbered CpGs from `[mgmt] region` and `sites`. The
+example values are ROBIN 0.6.0's own report window (`chr10:129,466,536–129,467,536`, hg38) and
+the four CpGs its GUI labels; the laboratory confirms them against its reference assembly and its
+MGMT assay (for example the pyrosequencing CpGs) before the figure is used. The figure is
+descriptive and plays no part in the MGMT call.
+
 ## Sources
 
 - NPAAC, [Pathology standards](https://www.safetyandquality.gov.au/pathology) (current and

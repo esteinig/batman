@@ -1,0 +1,12 @@
+id = "SRS-ING-008"
+kind = "srs"
+title = "MGMT per-cytosine pileup"
+status = "draft"
+text = """
+batman reads ROBIN's per-cytosine MGMT pileup (`<n>_mgmt.bed` or `<n>_mgmt_mgmt.bed` next to the matching `<n>_mgmt.csv`) natively, in both ROBIN's form with coverage and percent joined in column 10 and the standard 18-column bedMethyl form, and keeps the 5mC rows (`m`) with chromosome, 1-based position, strand, valid coverage and percent methylated. A row that does not parse is refused with its path and line. The snapshot keeps only the rows inside `[mgmt] region`, and only from a pileup written by the cut-off; without a region it keeps none.
+"""
+source = ["User request: MGMT promoter lollipop figure", "Plan §4.4"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-INGEST"]

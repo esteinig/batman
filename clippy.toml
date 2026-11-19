@@ -5,4 +5,4 @@ allow-panic-in-tests = true
 allow-dbg-in-tests = true
 
 # Domain names that rustdoc prose uses without backticks.
-doc-valid-idents = ["JetBrains", "CpG", "NanoDX", "PanNanoDX", "MinKNOW", "PromethION", ".."]
+doc-valid-idents = ["JetBrains", "CpG", "CpGs", "NanoDX", "PanNanoDX", "MinKNOW", "PromethION", ".."]

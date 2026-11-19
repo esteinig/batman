@@ -11,9 +11,10 @@ use crate::ingest::robin::RobinSample;
 use crate::ingest::robin::export::{
     CNV_FILES, CnvExport, ExportSource, FUSION_FILES, exporter_sha256,
 };
+use crate::ingest::robin::mgmt::{MgmtFile, MgmtSites};
 use crate::ingest::robin::panel::PanelCheck;
 use crate::model::provenance::InputFile;
-use crate::model::rules::Rules;
+use crate::model::rules::{MgmtRules, Rules};
 use crate::model::snapshot::{
     ArmValues, CnvSnapshot, FusionSnapshot, GeneValues, GenomeCoverage, MolecularSnapshot,
     RobinSnapshot, TargetCoverage,
@@ -58,7 +59,7 @@ pub fn freeze(
     let mgmt = in_window
         .iter()
         .max_by_key(|m| (m.source.modified, m.number.is_none(), m.number))
-        .map(|m| (*m).clone());
+        .map(|m| with_pileup(m, rules, window_end, &mut excluded));
 
     let targets = sample
         .targets
@@ -131,6 +132,34 @@ pub fn freeze(
         export,
         excluded,
     })
+}
+
+/// `m` with its per-cytosine pileup cut to the `[mgmt] region`: dropped without a region, and
+/// left out (and listed) when it was written after `window_end`.
+///
+/// Implements: SRS-SNP-006, SRS-ING-008
+fn with_pileup(
+    m: &MgmtFile,
+    rules: &Rules,
+    window_end: Timestamp,
+    excluded: &mut Vec<String>,
+) -> MgmtFile {
+    let mut m = m.clone();
+    let region = rules.mgmt.as_ref().and_then(MgmtRules::window);
+    m.pileup = match (m.pileup.take(), region) {
+        (Some(p), Some(r)) if on_time("MGMT pileup", &p.source, window_end, excluded) => {
+            Some(MgmtSites {
+                rows: p
+                    .rows
+                    .into_iter()
+                    .filter(|x| x.chrom == r.chrom && r.contains(x.pos))
+                    .collect(),
+                source: p.source,
+            })
+        }
+        _ => None,
+    };
+    m
 }
 
 /// Whether `source` was written by `window_end`; if not, says so in `excluded`.

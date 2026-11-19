@@ -73,12 +73,14 @@ fn sample(dir: &Path, mgmt_after: u64) -> PathBuf {
     for name in [
         "1_mgmt.csv",
         "2_mgmt.csv",
+        "2_mgmt.bed",
         "target_coverage.csv",
         "coverage_main.csv",
     ] {
         set_mtime(&out.join(name), T0 + mgmt_after);
     }
     set_mtime(&out.join("1_mgmt.csv"), T0 + 3600);
+    set_mtime(&out.join("1_mgmt.bed"), T0 + 3600);
     out
 }
 
@@ -181,7 +183,7 @@ fn squash(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Verifies: SRS-SNP-006, SRS-ING-006, SRS-ING-007, SRS-EXP-001
+/// Verifies: SRS-SNP-006, SRS-ING-006, SRS-ING-007, SRS-ING-008, SRS-EXP-001
 #[test]
 fn molecular_results_are_taken_as_at_the_cut_off() {
     let dir = tempfile::tempdir().unwrap();
@@ -193,6 +195,16 @@ fn molecular_results_are_taken_as_at_the_cut_off() {
     assert_eq!(m.settle_minutes, 120);
     assert_eq!(m.mgmt.as_ref().unwrap().name, "2_mgmt.csv");
     assert_eq!(m.mgmt_analyses, 2);
+    // The per-cytosine pileup of the same analysis, cut to the [mgmt] region.
+    let pileup = m.mgmt.as_ref().unwrap().pileup.as_ref().unwrap();
+    assert!(pileup.source.path.ends_with("2_mgmt.bed"));
+    assert_eq!(pileup.rows.len(), 180);
+    assert!(
+        pileup
+            .rows
+            .iter()
+            .all(|r| (129_466_536..=129_467_536).contains(&r.pos))
+    );
     assert!(m.cnv.is_some() && m.fusions.is_some() && m.targets.is_some());
     assert!(m.robin.as_ref().unwrap().exporter_matches);
     assert!(m.excluded.is_empty(), "{:?}", m.excluded);
@@ -234,7 +246,7 @@ fn molecular_results_are_taken_as_at_the_cut_off() {
     assert!(json.get("molecular").is_none());
 }
 
-/// Verifies: SRS-RPT-011, SRS-RPT-009, SRS-DEC-008, SRS-DEC-009, SRS-DEC-010, SRS-DEC-011
+/// Verifies: SRS-RPT-011, SRS-RPT-012, SRS-RPT-009, SRS-DEC-008, SRS-DEC-009, SRS-DEC-010, SRS-DEC-011
 #[test]
 fn final_draft_prints_molecular_findings_and_the_integrated_diagnosis() {
     let dir = tempfile::tempdir().unwrap();
@@ -253,6 +265,16 @@ fn final_draft_prints_molecular_findings_and_the_integrated_diagnosis() {
     assert!(molecular.summary[1][1].starts_with("+7, −10; +7/−10"));
     assert_eq!(molecular.summary[2][1], "FGFR3::TACC3 (7 reads)");
     assert!(!m.integrated.as_ref().unwrap().complete);
+    let lollipop = molecular.mgmt.lollipop.as_ref().unwrap();
+    assert_eq!(lollipop.pops.len(), 180);
+    assert_eq!(lollipop.marks.len(), 4);
+    assert_eq!(lollipop.sites[0][0], "1");
+    assert!(
+        lollipop.sites[0][2].ends_with("reads)"),
+        "{:?}",
+        lollipop.sites[0]
+    );
+    assert!(lollipop.pops.iter().all(|p| (0.0..=1.0).contains(&p.x)));
     assert!(m.agreement.is_empty());
     assert_eq!(
         m.agreement_note,
@@ -270,6 +292,9 @@ fn final_draft_prints_molecular_findings_and_the_integrated_diagnosis() {
         "0.6.0 (validated with these rules)",
         "Mean panel target depth",
         "Agreement with earlier reports",
+        "Promoter CpG island by CpG and strand",
+        "chr10:129,466,536–129,467,536",
+        "Lower half (129,466,536–129,467,035)",
     ] {
         assert!(text.contains(want), "{want:?} not in the final draft");
     }

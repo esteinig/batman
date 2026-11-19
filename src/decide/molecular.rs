@@ -480,7 +480,7 @@ fn mgmt_decision(
                 sites: f.sites,
                 robin_status: f.robin_status.clone(),
                 agrees_with_robin: agrees,
-                rules: *r,
+                rules: r.clone(),
                 file: f.name.clone(),
             })
         }
@@ -700,6 +700,9 @@ mod tests {
             cutoff_pct: 25.0,
             grey_zone_pct: 5.0,
             min_sites: 50,
+            region: None,
+            sites: Vec::new(),
+            min_site_coverage: 5,
         }
     }
 
@@ -716,7 +719,7 @@ mod tests {
         let none = MgmtRules {
             grey_zone_pct: 0.0,
             min_sites: 0,
-            ..r
+            ..r.clone()
         };
         assert_eq!(mgmt_status(25.0, None, &none), MgmtStatus::Methylated);
         assert_eq!(mgmt_status(24.9, None, &none), MgmtStatus::Unmethylated);

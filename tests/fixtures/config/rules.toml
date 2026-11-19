@@ -50,6 +50,9 @@ max_age_minutes = 60
 cutoff_pct = 25.0
 grey_zone_pct = 5.0
 min_sites = 50
+region = "chr10:129466536-129467536"
+sites = [129467255, 129467258, 129467262, 129467272]
+min_site_coverage = 5
 
 [cnv]
 max_bin_width = 10_000_000

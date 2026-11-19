@@ -53,7 +53,7 @@ cp "$out/store/reports/$id/v1/report-superseded.pdf" "$out/superseded.pdf"
 cp -R "$F/robin/TEST001" "$out/TEST001"
 t0=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["t0"])' "$out/snap_2h.json")
 written=$(python3 -c 'import datetime,sys; t=datetime.datetime.fromisoformat(sys.argv[1].replace("Z","+00:00")); print((t+datetime.timedelta(minutes=270)).strftime("%Y%m%d%H%M.%S"))' "$t0")
-for f in 1_mgmt.csv 2_mgmt.csv target_coverage.csv coverage_main.csv; do
+for f in 1_mgmt.csv 1_mgmt.bed 2_mgmt.csv 2_mgmt.bed target_coverage.csv coverage_main.csv; do
   TZ=UTC touch -t "$written" "$out/TEST001/$f"
 done
 "$bin" -q snapshot "$out/TEST001" --at 24h --rules "$out/rules.toml" \

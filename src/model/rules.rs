@@ -120,7 +120,7 @@ pub struct IntegrateRules {
 }
 
 /// MGMT promoter methylation rules.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MgmtRules {
     /// Methylation cut-off (%).
@@ -130,6 +130,79 @@ pub struct MgmtRules {
     /// Minimum CpG sites used.
     #[serde(default)]
     pub min_sites: u64,
+    /// The promoter CpG island window drawn CpG by CpG and strand by strand on the final
+    /// report, `chrom:start-end` (1-based, inclusive, the reference ROBIN aligns to), at most
+    /// 20 kb. Without it the figure is left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region: Option<String>,
+    /// CpGs numbered 1, 2, … on the figure: the 1-based position of the C on the + strand.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sites: Vec<u64>,
+    /// Fewest reads at a CpG on one strand for its methylation to be drawn as measured; fewer
+    /// are drawn hollow.
+    #[serde(default = "default_site_coverage")]
+    pub min_site_coverage: u32,
+}
+
+fn default_site_coverage() -> u32 {
+    5
+}
+
+/// Largest MGMT window, bp.
+pub const MAX_MGMT_REGION: u64 = 20_000;
+
+/// A genomic window, 1-based and inclusive.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Region {
+    /// Chromosome, e.g. `chr10`.
+    pub chrom: String,
+    /// First base.
+    pub start: u64,
+    /// Last base.
+    pub end: u64,
+}
+
+impl Region {
+    /// Parses `chrom:start-end` (commas allowed in the numbers).
+    ///
+    /// # Errors
+    ///
+    /// A message if the form is wrong or `start` is after `end`.
+    pub fn parse(s: &str) -> std::result::Result<Self, String> {
+        let bad = || format!("{s:?} is not chrom:start-end");
+        let (chrom, span) = s.trim().split_once(':').ok_or_else(bad)?;
+        let (a, b) = span.split_once('-').ok_or_else(bad)?;
+        let num = |x: &str| x.replace(',', "").trim().parse::<u64>().map_err(|_| bad());
+        let (start, end) = (num(a)?, num(b)?);
+        if chrom.is_empty() || start == 0 || start > end {
+            return Err(bad());
+        }
+        Ok(Self {
+            chrom: chrom.to_owned(),
+            start,
+            end,
+        })
+    }
+
+    /// Length in bp.
+    #[must_use]
+    pub fn bp(&self) -> u64 {
+        self.end - self.start + 1
+    }
+
+    /// Whether 1-based `pos` is inside.
+    #[must_use]
+    pub fn contains(&self, pos: u64) -> bool {
+        (self.start..=self.end).contains(&pos)
+    }
+}
+
+impl MgmtRules {
+    /// The figure's window, if set and valid.
+    #[must_use]
+    pub fn window(&self) -> Option<Region> {
+        self.region.as_deref().and_then(|r| Region::parse(r).ok())
+    }
 }
 
 /// Copy number rules, on the scale of ROBIN's normalised track (sample minus reference;
@@ -398,6 +471,26 @@ fn validate_final(rules: &Rules, findings: &mut Vec<Finding>) {
                 "[mgmt] min_sites = 0 is a placeholder: set it from validation",
             ));
         }
+        match m.region.as_deref().map(Region::parse) {
+            None if !m.sites.is_empty() => {
+                findings.push(Finding::error("[mgmt] sites needs a region"));
+            }
+            None => {}
+            Some(Err(e)) => findings.push(Finding::error(format!("[mgmt] region: {e}"))),
+            Some(Ok(r)) => {
+                if r.bp() > MAX_MGMT_REGION {
+                    findings.push(Finding::error(format!(
+                        "[mgmt] region is {} bp; at most {MAX_MGMT_REGION} bp can be drawn",
+                        r.bp()
+                    )));
+                }
+                for site in m.sites.iter().filter(|s| !r.contains(**s)) {
+                    findings.push(Finding::error(format!(
+                        "[mgmt] site {site} is outside the region"
+                    )));
+                }
+            }
+        }
     }
     if let Some(c) = &rules.cnv {
         let finite = [
@@ -448,7 +541,7 @@ pub(crate) fn is_sha256(s: &str) -> bool {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use super::{Rules, Severity};
+    use super::{MgmtRules, Rules, Severity};
 
     pub(crate) const RULES: &str = r#"
 version = "2026.1-draft"
@@ -527,6 +620,41 @@ discordant_if_high_in_other_family = true
     fn unknown_keys_are_rejected() {
         let text = RULES.replace("auto_tier = true", "auto_tier = true\nautotier = false");
         assert!(toml::from_str::<Rules>(&text).is_err());
+    }
+
+    /// Verifies: SRS-RPT-012
+    #[test]
+    fn mgmt_window_must_parse_fit_and_hold_its_sites() {
+        let mut rules = rules();
+        let mgmt = |region: Option<&str>, sites: Vec<u64>| MgmtRules {
+            cutoff_pct: 25.0,
+            grey_zone_pct: 5.0,
+            min_sites: 50,
+            region: region.map(Into::into),
+            sites,
+            min_site_coverage: 5,
+        };
+        rules.mgmt = Some(mgmt(
+            Some("chr10:129,466,536-129,467,536"),
+            vec![129_467_255],
+        ));
+        assert!(errors(&rules).is_empty(), "{:?}", errors(&rules));
+        let w = rules.mgmt.as_ref().unwrap().window().unwrap();
+        assert_eq!(
+            (w.chrom.as_str(), w.start, w.end, w.bp()),
+            ("chr10", 129_466_536, 129_467_536, 1001)
+        );
+        for (region, sites, message) in [
+            (Some("chr10:200-100"), vec![], "not chrom:start-end"),
+            (Some("chr10129466536"), vec![], "not chrom:start-end"),
+            (Some("chr10:1-30000"), vec![], "at most 20000 bp"),
+            (Some("chr10:100-200"), vec![250], "site 250 is outside"),
+            (None, vec![150], "sites needs a region"),
+        ] {
+            rules.mgmt = Some(mgmt(region, sites));
+            let e = errors(&rules);
+            assert!(e.iter().any(|m| m.contains(message)), "{region:?}: {e:?}");
+        }
     }
 
     /// Verifies: SRS-CFG-001

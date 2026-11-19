@@ -42,6 +42,21 @@ target and genome coverage (`target_coverage.csv` or `bed_coverage_main.csv`,
 final report. A file counts only if it was written by the cut-off plus `[final] settle_minutes`;
 later files are left out and listed in the snapshot and on the draft.
 
+With `[mgmt] region` set, the snapshot also keeps ROBIN's per-cytosine MGMT pileup
+(`<n>_mgmt.bed`, or `<n>_mgmt_mgmt.bed`, next to the latest `<n>_mgmt.csv`) cut to that window.
+The final report draws it as a lollipop figure of the promoter CpG island: one lollipop per CpG
+and strand, + strand above the axis and − strand below, with per-strand means over the window
+and each half, and the CpGs listed in `[mgmt] sites` numbered:
+
+```toml
+[mgmt]
+region = "chr10:129466536-129467536"   # hg38; ROBIN's MGMT window. At most 20 kb
+sites = [129467255, 129467258, 129467262, 129467272]   # + strand C, 1-based
+min_site_coverage = 5                  # fewer reads: drawn hollow
+```
+
+The figure is descriptive: the MGMT status still comes from the mean over ROBIN's model sites.
+
 ### `decide --snapshot <PATH> --rules <PATH> --labels <PATH> [-o <PATH>]`
 
 Applies the decision rules (data gate, tier, stability, label harmonisation, integration) to a
