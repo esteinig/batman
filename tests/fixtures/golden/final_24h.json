@@ -1,0 +1,771 @@
+{
+  "agreement": [],
+  "agreement_line": "No provisional or interim report of this specimen has been issued.",
+  "agreement_note": "No provisional or interim report of this specimen has been issued.",
+  "headline": {
+    "agreement": "4 of 4 contributing classifiers agree (3 high and stable: Sturgeon, NanoDX, Random forest)",
+    "candidates": [],
+    "family": "Adult-type diffuse glioma",
+    "headline": "Glioblastoma, IDH-wildtype",
+    "icon": "✔",
+    "is_call": true,
+    "kicker": "METHYLATION CLASS",
+    "manual_tier": null,
+    "proposed": "Glioblastoma, IDH-wildtype · CONCORDANT · HIGH CONFIDENCE",
+    "review_line": "Proposed by batman; not yet reviewed by a pathologist.",
+    "state": "concordant",
+    "state_text": "CONCORDANT · HIGH CONFIDENCE",
+    "style": "solid"
+  },
+  "integrated": {
+    "complete": false,
+    "rows": [
+      [
+        "Integrated diagnosis",
+        "To be given by the reporting pathologist ([integrated] in review.toml)"
+      ],
+      [
+        "Histopathological classification",
+        "To be given by the reporting pathologist ([integrated] in review.toml)"
+      ],
+      [
+        "CNS WHO grade",
+        "To be given by the reporting pathologist ([integrated] in review.toml)"
+      ],
+      [
+        "Molecular information",
+        "To be given by the reporting pathologist ([integrated] in review.toml)"
+      ]
+    ]
+  },
+  "method": {
+    "approval": "approved by Test validation lead",
+    "auto_tier": "on: batman proposes the tier, the reviewer accepts or overrides it",
+    "integration": "Concordant when at least 2 contributing classifiers are high and stable in one class and none in another, compared at the CNS5 family level.",
+    "rules_version": "2026.1",
+    "thresholds": [
+      {
+        "high": "95",
+        "medium": "80",
+        "min_cpgs": "5,000",
+        "name": "Sturgeon",
+        "stability": "3 updates, 15 min"
+      },
+      {
+        "high": "50",
+        "medium": "25",
+        "min_cpgs": "5,000",
+        "name": "NanoDX",
+        "stability": "3 updates, 15 min"
+      },
+      {
+        "high": "50",
+        "medium": "25",
+        "min_cpgs": "5,000",
+        "name": "PanNanoDX",
+        "stability": "3 updates, 15 min"
+      },
+      {
+        "high": "85",
+        "medium": "65",
+        "min_cpgs": "0",
+        "name": "Random forest",
+        "stability": "2 updates, 30 min"
+      }
+    ]
+  },
+  "molecular": {
+    "cnv": {
+      "chart": {
+        "alt": "Median copy number change of each autosome arm against ROBIN's reference, with lines at the gain (+0.30) and loss (−0.30) thresholds. Called changes: +7, −10.",
+        "bars": [
+          {
+            "call": "normal",
+            "label": "1p",
+            "mark": "",
+            "value": -0.007510206219494562
+          },
+          {
+            "call": "normal",
+            "label": "1q",
+            "mark": "",
+            "value": -0.002142520742766101
+          },
+          {
+            "call": "normal",
+            "label": "2p",
+            "mark": "",
+            "value": 0.011093669719521075
+          },
+          {
+            "call": "normal",
+            "label": "2q",
+            "mark": "",
+            "value": 0.0014385948834083368
+          },
+          {
+            "call": "normal",
+            "label": "3p",
+            "mark": "",
+            "value": -0.0014856857150730397
+          },
+          {
+            "call": "normal",
+            "label": "3q",
+            "mark": "",
+            "value": 0.0006909662282858814
+          },
+          {
+            "call": "normal",
+            "label": "4p",
+            "mark": "",
+            "value": -0.006626826419183296
+          },
+          {
+            "call": "normal",
+            "label": "4q",
+            "mark": "",
+            "value": -0.011445494991852186
+          },
+          {
+            "call": "normal",
+            "label": "5p",
+            "mark": "",
+            "value": -0.023197037198309664
+          },
+          {
+            "call": "normal",
+            "label": "5q",
+            "mark": "",
+            "value": -0.0045783273084191445
+          },
+          {
+            "call": "normal",
+            "label": "6p",
+            "mark": "",
+            "value": -0.003577318476175895
+          },
+          {
+            "call": "normal",
+            "label": "6q",
+            "mark": "",
+            "value": 0.005837704454133886
+          },
+          {
+            "call": "gain",
+            "label": "7p",
+            "mark": "+",
+            "value": 0.8549889732083227
+          },
+          {
+            "call": "gain",
+            "label": "7q",
+            "mark": "+",
+            "value": 0.8487757548366455
+          },
+          {
+            "call": "normal",
+            "label": "8p",
+            "mark": "",
+            "value": -0.017166431953520096
+          },
+          {
+            "call": "normal",
+            "label": "8q",
+            "mark": "",
+            "value": 0.009987863140332552
+          },
+          {
+            "call": "normal",
+            "label": "9p",
+            "mark": "",
+            "value": -0.011092215723522208
+          },
+          {
+            "call": "normal",
+            "label": "9q",
+            "mark": "",
+            "value": -0.003858894454948794
+          },
+          {
+            "call": "loss",
+            "label": "10p",
+            "mark": "−",
+            "value": -0.8920220382096479
+          },
+          {
+            "call": "loss",
+            "label": "10q",
+            "mark": "−",
+            "value": -0.8988520583589872
+          },
+          {
+            "call": "normal",
+            "label": "11p",
+            "mark": "",
+            "value": -0.0066809340492528695
+          },
+          {
+            "call": "normal",
+            "label": "11q",
+            "mark": "",
+            "value": 0.009616279471143794
+          },
+          {
+            "call": "normal",
+            "label": "12p",
+            "mark": "",
+            "value": -0.017962261333824222
+          },
+          {
+            "call": "normal",
+            "label": "12q",
+            "mark": "",
+            "value": 0.006072269906063625
+          },
+          {
+            "call": "normal",
+            "label": "13p",
+            "mark": "",
+            "value": -0.025774906512991552
+          },
+          {
+            "call": "normal",
+            "label": "13q",
+            "mark": "",
+            "value": -0.001728941899499687
+          },
+          {
+            "call": "normal",
+            "label": "14p",
+            "mark": "",
+            "value": 0.011788347361289482
+          },
+          {
+            "call": "normal",
+            "label": "14q",
+            "mark": "",
+            "value": 0.010071865015908014
+          },
+          {
+            "call": "none",
+            "label": "15p",
+            "mark": "",
+            "value": null
+          },
+          {
+            "call": "normal",
+            "label": "15q",
+            "mark": "",
+            "value": 0.0048006738383779834
+          },
+          {
+            "call": "normal",
+            "label": "16p",
+            "mark": "",
+            "value": -0.01591905532743162
+          },
+          {
+            "call": "normal",
+            "label": "16q",
+            "mark": "",
+            "value": 0.007691227697277854
+          },
+          {
+            "call": "normal",
+            "label": "17p",
+            "mark": "",
+            "value": 0.011022373942288277
+          },
+          {
+            "call": "normal",
+            "label": "17q",
+            "mark": "",
+            "value": 0.0002981703561499697
+          },
+          {
+            "call": "normal",
+            "label": "18p",
+            "mark": "",
+            "value": -0.0008654662786314147
+          },
+          {
+            "call": "normal",
+            "label": "18q",
+            "mark": "",
+            "value": -0.0034317431220945035
+          },
+          {
+            "call": "normal",
+            "label": "19p",
+            "mark": "",
+            "value": -0.0075129583733623126
+          },
+          {
+            "call": "normal",
+            "label": "19q",
+            "mark": "",
+            "value": 0.0008030935403434158
+          },
+          {
+            "call": "normal",
+            "label": "20p",
+            "mark": "",
+            "value": 0.007927824563213903
+          },
+          {
+            "call": "normal",
+            "label": "20q",
+            "mark": "",
+            "value": -0.0019270554349368819
+          },
+          {
+            "call": "none",
+            "label": "21p",
+            "mark": "",
+            "value": null
+          },
+          {
+            "call": "normal",
+            "label": "21q",
+            "mark": "",
+            "value": -0.015464250226619998
+          },
+          {
+            "call": "none",
+            "label": "22p",
+            "mark": "",
+            "value": null
+          },
+          {
+            "call": "normal",
+            "label": "22q",
+            "mark": "",
+            "value": -0.007766469555509706
+          }
+        ],
+        "chromosomes": [
+          {
+            "count": 2,
+            "first": 0,
+            "label": "1"
+          },
+          {
+            "count": 2,
+            "first": 2,
+            "label": "2"
+          },
+          {
+            "count": 2,
+            "first": 4,
+            "label": "3"
+          },
+          {
+            "count": 2,
+            "first": 6,
+            "label": "4"
+          },
+          {
+            "count": 2,
+            "first": 8,
+            "label": "5"
+          },
+          {
+            "count": 2,
+            "first": 10,
+            "label": "6"
+          },
+          {
+            "count": 2,
+            "first": 12,
+            "label": "7"
+          },
+          {
+            "count": 2,
+            "first": 14,
+            "label": "8"
+          },
+          {
+            "count": 2,
+            "first": 16,
+            "label": "9"
+          },
+          {
+            "count": 2,
+            "first": 18,
+            "label": "10"
+          },
+          {
+            "count": 2,
+            "first": 20,
+            "label": "11"
+          },
+          {
+            "count": 2,
+            "first": 22,
+            "label": "12"
+          },
+          {
+            "count": 2,
+            "first": 24,
+            "label": "13"
+          },
+          {
+            "count": 2,
+            "first": 26,
+            "label": "14"
+          },
+          {
+            "count": 2,
+            "first": 28,
+            "label": "15"
+          },
+          {
+            "count": 2,
+            "first": 30,
+            "label": "16"
+          },
+          {
+            "count": 2,
+            "first": 32,
+            "label": "17"
+          },
+          {
+            "count": 2,
+            "first": 34,
+            "label": "18"
+          },
+          {
+            "count": 2,
+            "first": 36,
+            "label": "19"
+          },
+          {
+            "count": 2,
+            "first": 38,
+            "label": "20"
+          },
+          {
+            "count": 2,
+            "first": 40,
+            "label": "21"
+          },
+          {
+            "count": 2,
+            "first": 42,
+            "label": "22"
+          }
+        ],
+        "thresholds": [
+          {
+            "label": "gain +0.30",
+            "value": 0.3
+          },
+          {
+            "label": "loss −0.30",
+            "value": -0.3
+          }
+        ],
+        "y_max": 1.5,
+        "y_ticks": [
+          {
+            "label": "−1.50",
+            "value": -1.5
+          },
+          {
+            "label": "−0.75",
+            "value": -0.75
+          },
+          {
+            "label": "0",
+            "value": 0.0
+          },
+          {
+            "label": "+0.75",
+            "value": 0.75
+          },
+          {
+            "label": "+1.50",
+            "value": 1.5
+          }
+        ]
+      },
+      "events": "+7, −10",
+      "genes": [
+        [
+          "EGFR",
+          "chr7:55,019,017-55,211,628",
+          "+2.90",
+          "high-level gain"
+        ],
+        [
+          "CDKN2A",
+          "chr9:21,967,752-21,995,301",
+          "−1.40",
+          "deep loss"
+        ],
+        [
+          "CDKN2B",
+          "not in the panel BED",
+          "—",
+          "not called"
+        ],
+        [
+          "PTEN",
+          "chr10:87,863,113-87,971,930",
+          "−0.82",
+          "no change"
+        ]
+      ],
+      "review": "Copy number calls need visual review of the plot (cnv_reviewed in review.toml).",
+      "rows": [
+        [
+          "Bin width",
+          "1,000,000 bp"
+        ],
+        [
+          "Sex estimate (ROBIN)",
+          "XY"
+        ],
+        [
+          "Arm rule",
+          "gain when the arm median is above +0.30 and more than 40 % of its bins are above it; loss likewise below −0.30. Sex chromosomes are not called."
+        ],
+        [
+          "Gene rule",
+          "high-level gain at or above +1.50, deep loss at or below −1.00 (median of the bins over the gene)"
+        ]
+      ],
+      "signatures": [
+        "+7/−10 (gain of chromosome 7 and loss of chromosome 10)",
+        "EGFR high-level gain (possible amplification)",
+        "CDKN2A deep loss (possible homozygous deletion)"
+      ]
+    },
+    "coverage": {
+      "low": [
+        [
+          "CDKN2A",
+          "6.2×"
+        ]
+      ],
+      "rows": [
+        [
+          "Panel targets",
+          "4"
+        ],
+        [
+          "Mean target depth",
+          "50.4×"
+        ],
+        [
+          "Median target depth",
+          "38.5×"
+        ],
+        [
+          "Targets below 10.0×",
+          "1"
+        ],
+        [
+          "Reads mapped",
+          "165,550"
+        ],
+        [
+          "Mean genome depth",
+          "0.62×"
+        ],
+        [
+          "Target enrichment",
+          "82-fold over the genome"
+        ],
+        [
+          "Source",
+          "target_coverage.csv"
+        ]
+      ]
+    },
+    "excluded": [],
+    "fusions": {
+      "notes": [
+        "Fusions between panel genes with at least 4 supporting reads are reported, named GENE1::GENE2 (HGNC) in the order ROBIN gives; that order does not establish the 5′ and 3′ partners. Reads grouped by read (a read aligned to both genes supports the pair).",
+        "Not reported, fewer than 4 reads: EGFR::SEPTIN14 (2)."
+      ],
+      "rows": [
+        [
+          "FGFR3::TACC3",
+          "7",
+          "chr4:1,806,000-1,806,960 · chr4:1,739,000-1,740,142"
+        ]
+      ],
+      "summary": "FGFR3::TACC3 (7 reads)"
+    },
+    "mgmt": {
+      "gauge": {
+        "alt": "MGMT promoter mean methylation 33.8 % against a cut-off of 25.0 % with a borderline zone from 20.0 % to 30.0 %: methylated.",
+        "cutoff": 0.25,
+        "key": "Mean methylation of the MGMT promoter CpG sites, 0–100 %. Dashed line: cut-off 25.0 %; hatched: borderline 20.0 % to 30.0 %.",
+        "label": "33.8 %",
+        "status": "Methylated",
+        "ticks": [
+          {
+            "label": "0",
+            "value": 0.0
+          },
+          {
+            "label": "25",
+            "value": 0.25
+          },
+          {
+            "label": "50",
+            "value": 0.5
+          },
+          {
+            "label": "75",
+            "value": 0.75
+          },
+          {
+            "label": "100",
+            "value": 1.0
+          }
+        ],
+        "value": 0.33799999999999997,
+        "zone_from": 0.2,
+        "zone_to": 0.3
+      },
+      "rows": [
+        [
+          "Status (batman)",
+          "Methylated"
+        ],
+        [
+          "Mean methylation",
+          "33.8 %"
+        ],
+        [
+          "CpG sites used",
+          "136"
+        ],
+        [
+          "Rule",
+          "methylated at or above 30.0 %, unmethylated at or below 20.0 %, borderline between; at least 50 sites"
+        ],
+        [
+          "ROBIN status",
+          "Methylated (agrees)"
+        ],
+        [
+          "Model",
+          "ROBIN MGMT promoter model (logistic regression over the most predictive promoter CpG sites)"
+        ],
+        [
+          "Result file",
+          "2_mgmt.csv (2 analyses by the cut-off), written 04-Nov-2026 04:21 AEDT"
+        ]
+      ],
+      "status": "Methylated (33.8 % mean methylation)"
+    },
+    "robin": [
+      [
+        "ROBIN version",
+        "0.6.0 (validated with these rules)"
+      ],
+      [
+        "Exporter",
+        "built into this batman"
+      ],
+      [
+        "Model assets",
+        "all match ROBIN's assets.json"
+      ],
+      [
+        "Asset",
+        "test_model.bin 0.6: ok"
+      ]
+    ],
+    "summary": [
+      [
+        "MGMT promoter",
+        "Methylated (33.8 % mean methylation)"
+      ],
+      [
+        "Copy number",
+        "+7, −10; +7/−10 (gain of chromosome 7 and loss of chromosome 10); EGFR high-level gain (possible amplification); CDKN2A deep loss (possible homozygous deletion)"
+      ],
+      [
+        "Fusions",
+        "FGFR3::TACC3 (7 reads)"
+      ]
+    ]
+  },
+  "report": {
+    "badge": "DRAFT · FINAL",
+    "caution": "Final report. The methylation class and molecular findings are one part of the integrated diagnosis given above.",
+    "id": "<draft id>",
+    "issued": "Not issued (draft for review)",
+    "kind": "final",
+    "kind_label": "FINAL",
+    "status": "draft",
+    "status_label": "DRAFT",
+    "title": "Nanopore DNA methylation classification of CNS tumour",
+    "version": "draft",
+    "watermark": "DRAFT"
+  },
+  "sections": [
+    {
+      "id": "summary",
+      "inclusion": "included",
+      "note": "",
+      "number": 1,
+      "title": "Result summary"
+    },
+    {
+      "id": "classification",
+      "inclusion": "included",
+      "note": "",
+      "number": 2,
+      "title": "Classification detail"
+    },
+    {
+      "id": "molecular",
+      "inclusion": "included",
+      "note": "MGMT promoter methylation, copy number, fusions and target coverage are not reported at this time point. They follow in the final report.",
+      "number": 3,
+      "title": "Molecular findings"
+    },
+    {
+      "id": "quality",
+      "inclusion": "included",
+      "note": "",
+      "number": 4,
+      "title": "Sample and sequencing"
+    },
+    {
+      "id": "method",
+      "inclusion": "included",
+      "note": "",
+      "number": 5,
+      "title": "Method, decision values and limitations"
+    },
+    {
+      "id": "history",
+      "inclusion": "included",
+      "note": "",
+      "number": 6,
+      "title": "Report history"
+    },
+    {
+      "id": "provenance",
+      "inclusion": "included",
+      "note": "",
+      "number": 7,
+      "title": "Data and provenance"
+    },
+    {
+      "id": "glossary",
+      "inclusion": "included",
+      "note": "",
+      "number": 8,
+      "title": "Notes and glossary"
+    }
+  ]
+}

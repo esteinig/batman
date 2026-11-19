@@ -133,6 +133,14 @@ pub fn run(command: Command) -> Result<()> {
             );
             write_draft(&draft, &output)?;
         }
+        Command::Exporter { output } => {
+            write_new_read_only(&output, ingest::robin::export::EXPORTER.as_bytes())?;
+            println!(
+                "{}  {}",
+                ingest::robin::export::exporter_sha256(),
+                output.display()
+            );
+        }
         Command::StoreInit { lab } => {
             let lab = model::lab::Lab::load(&lab)?;
             let root = lab_store_path(&lab)?;

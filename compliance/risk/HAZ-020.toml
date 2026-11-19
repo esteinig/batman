@@ -1,0 +1,10 @@
+id = "HAZ-020"
+kind = "haz"
+title = "Molecular result not of the reported time point"
+status = "draft"
+text = "Cause: ROBIN rewrites its MGMT, copy number, fusion and coverage files as more data arrive, and keeps only the latest; a file written long after the cut-off, or copied without its time, is reported as the result at the cut-off."
+source = ["Plan §3.2 rule 1", "Plan §10 phase 4"]
+
+[links]
+leads-to = ["HS-020"]
+affects = ["SWI-INGEST", "SWI-DECIDE"]

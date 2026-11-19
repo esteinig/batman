@@ -1,0 +1,12 @@
+id = "SRS-RPT-010"
+kind = "srs"
+title = "Agreement with the provisional reports"
+status = "draft"
+text = """
+A final report states, for each issued provisional and interim report of the specimen in the store (current version), what it reported and whether the final result agrees: the same class, the same CNS5 family with another type, no class earlier, or differs (another family, or no class in the final report). Page 1 summarises it and section 6 lists it.
+"""
+source = ["Plan §3.2 rule 6"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

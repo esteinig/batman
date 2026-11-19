@@ -1,0 +1,12 @@
+id = "SRS-DEC-011"
+kind = "srs"
+title = "ROBIN version, exporter and asset check"
+status = "draft"
+text = """
+A final report cannot be issued unless the export records a ROBIN version listed in `[final] robin_versions`, was written by the exporter built into batman, and every model asset was hashed and matches ROBIN's `assets.json`; every failure is named. Missing MGMT, copy number, fusion or coverage results, or missing `[mgmt]`, `[cnv]`, `[fusion]` or `[final]` rules, also stop it.
+"""
+source = ["Plan §10 phase 4", "RCM-010", "D14"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-DECIDE"]

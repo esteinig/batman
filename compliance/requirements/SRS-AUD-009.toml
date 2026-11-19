@@ -1,0 +1,12 @@
+id = "SRS-AUD-009"
+kind = "srs"
+title = "Consultant authorisation of final reports"
+status = "draft"
+text = """
+Authorising or amending a final report needs a roster entry with both `authorise = true` and `authorise_final = true` (a consultant, plan §9.2); anyone else is refused with exit code 4.
+"""
+source = ["Plan §9.2"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-AUDIT"]

@@ -9,7 +9,8 @@ adds.
 ## 1. Scope of this version
 
 Version 0.1 delivered roadmap **phases 0 and 1** of the plan (§12), version 0.2 **phase 2**, the
-draft provisional report, and version 0.3 adds **phase 3**, the report lifecycle and audit:
+draft provisional report, version 0.3 **phase 3**, the report lifecycle and audit, and version
+0.4 adds **phase 4**, the final report:
 
 | Phase | Content | State |
 |---|---|---|
@@ -17,8 +18,14 @@ draft provisional report, and version 0.3 adds **phase 3**, the report lifecycle
 | 1. Snapshot + decide | `ingest` (ROBIN CSV formats), `snapshot`, `decide`, `replay`, `config-check` | Done |
 | 2. Provisional report | `request.json`, report model, `render` with Typst (PDF/A-2a + PDF/UA-1), DRAFT only | Done |
 | 3. Lifecycle and audit | `review`, `authorise`, `amend`, `verify`, `store-init`, report store, manifest | Done |
-| 4. Final report | Python exporter; MGMT, CNV, fusions, coverage | Next |
-| 5–7 | Validation reports, integrations, other panels (Appendix A) | Planned |
+| 4. Final report | Python exporter; MGMT, CNV, fusions, coverage; integrated diagnosis; agreement with the provisional reports; consultant authorisation | Done |
+| 5. Validation support | Replay metrics report, threshold sweep | Next |
+| 6–7 | Integrations, other panels (Appendix A) | Planned |
+
+The ROBIN file formats read in phase 4 (MGMT CSV, the copy number `.npy` files, the fusion
+pickles, the coverage CSVs and `assets.json`) were taken from the ROBIN 0.6.0 source and are
+tested on synthetic files written to match it. They have not yet been checked against output
+from a real ROBIN run; that check belongs in the validation of phase 5.
 
 The CLI exposes only implemented commands, so nothing a user can call is a stub.
 
@@ -41,7 +48,11 @@ These are the plan's principles (§7.1); each has a concrete form in the code.
 ```text
  ROBIN sample dir ──▶ ingest::robin ──▶ RobinSample ─┐
    master.csv          (stable, hashed reads)        │
-   *_scores.csv                                      ├─▶ snapshot::freeze::build ──▶ Snapshot (JSON, read-only)
+   *_scores.csv                                      │
+   *_mgmt.csv, *coverage*.csv                        │
+   batman_export.json ◀── tools/robin_export.py      │
+     (run in ROBIN's Python: CNV*.npy, fusion *.pkl, │
+      ROBIN version, assets.json hashes)             ├─▶ snapshot::freeze::build ──▶ Snapshot (JSON, read-only)
  panel BED ─────────▶ ingest::robin::panel ─────────┤       as-of cut-off, streaks          │
  rules.toml ────────▶ model::rules (strict) ────────┘                                       │
                                                                                             ▼
@@ -53,7 +64,8 @@ These are the plan's principles (§7.1); each has a concrete form in the code.
                                                                                             │
  request.json ──────▶ model::request (strict, sample check) ─┐                              │
  lab.toml ──────────▶ model::lab + render::assets (fonts,    ├─▶ report::build ──▶ ReportModel (batman.report/1)
- earlier snapshots ─▶ decide (ladder)            logo, hashes)┘                              │
+ earlier snapshots ─▶ decide (ladder)            logo, hashes)│
+ store (final only) ▶ audit::lifecycle::earlier_issued ───────┘                              │
                                                                                             ▼
                          render::world (closed Typst world) ▸ typst::compile ▸ typst_pdf ──▶ DRAFT PDF/A-2a + UA-1
                                                                                             │
@@ -73,18 +85,21 @@ These are the plan's principles (§7.1); each has a concrete form in the code.
 | `model::{ClassifierId, rules, labels, snapshot, provenance}` | Data types and configuration loading | SWI-INGEST / SWI-DECIDE | Done |
 | `ingest::fsutil` | Case-insensitive lookup, stable reads with SHA-256, write-once read-only files | SWI-INGEST | Done |
 | `ingest::robin::{scores, master, panel}` | Classifier CSVs (scale normalisation), `master.csv`, panel check | SWI-INGEST | Done |
-| `ingest::robin::{mgmt, coverage, export, versions}` | MGMT, target coverage, exporter JSON, ROBIN version and asset checks | SWI-INGEST | Phase 3 and 4 |
-| `snapshot::{timepoint, asof, freeze}` | Time points, as-of selection and streaks, snapshot build/ID/write/read | SWI-INGEST | Done |
+| `ingest::robin::{mgmt, coverage}` | `<n>_mgmt.csv`/`final_mgmt.csv`, `target_coverage.csv` (or `bed_coverage_main.csv`), `coverage_main.csv` | SWI-INGEST | Done |
+| `ingest::robin::export` | The exporter's JSON (`batman.robin-export/1`), the built-in exporter and its SHA-256 | SWI-EXPORT | Done |
+| `snapshot::{timepoint, asof, freeze, molecular}` | Time points, as-of selection and streaks, molecular results by the cut-off plus `[final] settle_minutes`, snapshot build/ID/write/read | SWI-INGEST | Done |
 | `decide::{gates, tiers, stability, harmonise, integrate}` | Decision engine | SWI-DECIDE | Done |
+| `decide::molecular` | MGMT status, arm and gene copy number calls, fusions, coverage, ROBIN version and asset check | SWI-DECIDE | Done |
 | `replay` | Validation replay CSV | SWI-DECIDE | Done |
 | `check` | `config-check` | SWI-CLI | Done (rules, labels, `lab.toml`) |
 | `model::{jurisdiction, lab}` | AU/UK/US/EU profiles, date and time formats, `lab.toml` (identity, jurisdiction, time zone, font set) | SWI-REPORT | Done |
 | `model::request` | `request.json`: patient, specimen, requester; sample cross-check | SWI-REPORT | Done |
 | `report::{build, headline, sections, status, charts}` | Report model, headline states (proposed and reported), section registry, DRAFT/ISSUED/AMENDED/SUPERSEDED, signatures, amendment history, timelines | SWI-REPORT | Done |
+| `report::molecular` | Section 3 of the final report: MGMT gauge, CNV arm chart and gene table, fusions, coverage, ROBIN check; the integrated diagnosis box; agreement with the earlier reports | SWI-REPORT | Done |
 | `render::{world, fonts, assets, render, draft}`, `templates/` | Closed Typst world, laboratory fonts and logo, PDF/A-2a + PDF/UA-1 export | SWI-REPORT | Done |
 | `model::review`, `audit::review` | `review.toml` and its checks against the proposal and the roster | SWI-AUDIT | Done |
 | `audit::{identity, store, manifest, lifecycle}` | Operating system account and roster, append-only store and report IDs, manifests, `authorise`, `amend`, `verify` | SWI-AUDIT | Done |
-| `tools/robin_export.py` | Pickled CNV/fusion data → JSON | SWI-EXPORT | Phase 4 |
+| `tools/robin_export.py` | ROBIN's NumPy and pickled CNV and fusion data, ROBIN version and model asset hashes → JSON; written out by `batman exporter` | SWI-EXPORT | Done |
 
 ## 5. Data contracts
 
@@ -99,6 +114,7 @@ These are the plan's principles (§7.1); each has a concrete form in the code.
 | `run` | `run_starts`, `analysis_panel` and every `master.csv` column as text |
 | `panel` | The passed panel check: panel, expected panel, hashed BED file and expected hash |
 | `classifiers.<id>` | `status` (`ok`, `no_result`, `missing`), `result_time`, `lag_s`, `number_probes`, `n_updates`, `top_class`, `top_pct`, `stable_updates`, `stable_since`, `stable_s`, all latest `scores_pct`, and `series` (each update ≤ cut-off with its top 5 classes) |
+| `molecular` | Only when the sample has MGMT, coverage or export files: `settle_minutes` and `window_end` (cut-off plus `[final] settle_minutes`), the latest MGMT result written by then and the number of analyses, target and genome coverage, copy number values per arm and per `[cnv] genes` gene, fusion candidates, the ROBIN version, exporter and asset record, the export file, and the files left out because they were written later |
 | `provenance` | batman version, the rules file and version in force, every ROBIN input (path, size, mtime, SHA-256) |
 
 ### 5.2 Proposed result
@@ -175,6 +191,21 @@ date. A Typst warning fails the render as an error. The PDF is exported with `Pd
 and `PdfStandard::Ua_1`, the identifier from `<report id>/<version>` and the timestamp from the
 data cut-off, so re-rendering the same inputs gives the same bytes.
 
+### 5.7 ROBIN export (`batman.robin-export/1`)
+
+`tools/robin_export.py` runs in ROBIN's Python environment (it needs NumPy and pandas, and
+ROBIN itself only for its breakpoint validation and version) and writes
+`<sample>/batman_export.json` once, read-only; it refuses to overwrite one. The JSON holds the
+exporter's own SHA-256 and version, the export time, the sample ID, the Python version, `robin`
+(version, and each model asset in ROBIN's `assets.json` with its expected and actual SHA-256 and
+`ok`, `mismatch`, `missing` or `not_checked`), `cnv` (source file, bin width, variance, sex
+estimate, arm spans from `cytoBand.txt`, and per-chromosome bin values with `null` for
+unmappable bins), `fusions` (method, panel and genome-wide candidates with both breakpoints and
+supporting reads) and `sources` (every ROBIN file read, with size, mtime and SHA-256). The script
+is built into batman (`include_str!`), written out with `batman exporter -o`, and its SHA-256 is
+compared with the one in the export, so batman knows the export came from the exporter
+validated with this build.
+
 ## 6. Decision engine semantics
 
 Per classifier, in order (§6.1):
@@ -203,6 +234,21 @@ Integration (§4.3 states):
 For a call, `family` is the CNS5 family of the supporting classifiers and `cns5_type` is set only
 when every supporting classifier agrees on it; otherwise the headline names the family.
 
+**Molecular results** (`decide::molecular`, final reports only):
+
+| Result | Rule |
+|---|---|
+| MGMT | `methylated` at or above `cutoff_pct + grey_zone_pct`, `unmethylated` at or below `cutoff_pct − grey_zone_pct`, otherwise `borderline`; `not assessable` below `min_sites` CpG sites. ROBIN's own status is shown, and a disagreement is a problem to resolve |
+| Arm | Autosomes only: `gain` when the median bin value is above `gain` and more than `min_arm_fraction` of bins are above it, `loss` likewise below `loss` (ROBIN's own rule), otherwise `normal`; nothing is called when the bins are wider than `max_bin_width`. X and Y are not called; the sex estimate is printed |
+| Signatures | `+7/−10` and `1p/19q codeletion`, from the arm calls |
+| Gene | Each `[cnv] genes` gene: `high-level gain` at or above `focal_gain`, `deep loss` at or below `focal_loss`, `gain` or `loss` past `gain`/`loss`, from the bins over its panel BED span |
+| Fusion | Candidates with at least `[fusion] min_reads` reads, named `GENE1::GENE2`; fewer reads are listed as not reported |
+| Coverage | Mean and median panel target depth, targets below `[final] min_target_depth`, genome depth and enrichment |
+| ROBIN | Version in `[final] robin_versions`, export written by this build's exporter, every asset hashed and `ok` (RCM-010) |
+
+Anything missing or failed is a problem in the proposal; `authorise --type final` refuses while
+any remains.
+
 **Time to call** (§6.3) is computed per classifier in `decide` from the snapshot's series, by
 replaying the gate, tier and streak rules update by update.
 
@@ -216,20 +262,23 @@ replaying the gate, tier and streak rules update by update.
 | D4 | `series` holds each update's scores | Each update keeps its top 5 classes | ROBIN classifiers have about 100 classes and update every few minutes for 24 h; the full matrix would make snapshots several MB. The latest update keeps all scores. |
 | D5 | T0 from `master.csv` | Also `--t0`, recorded as `t0_source = command_line` | Runs where `run_time` is wrong or missing need a documented override rather than an edited input file. |
 | D6 | — | A cut-off later than now is refused | A snapshot of a time point that has not happened yet would differ from the same snapshot taken later. |
-| D7 | Panel BED found in the ROBIN install | Passed explicitly with `--panel-bed` | Locating the ROBIN install belongs with the ROBIN version and asset checks (`ingest::robin::versions`, phase 3–4); until then the operator names the file and its hash is recorded. |
+| D7 | Panel BED found in the ROBIN install | Passed explicitly with `--panel-bed` | The operator names the file and its hash is recorded. The ROBIN version and asset check is done by the exporter, which runs in ROBIN's environment (D14); batman itself does not search for the ROBIN install. |
 | D8 | — | `rules.toml` must define all four classifiers | A missing section would silently drop a classifier from integration. |
 | D9 | MSRV 1.92 | MSRV 1.92, toolchain pinned to 1.97.0 | Typst 0.15 needs 1.92; CI checks the MSRV separately. |
 | D10 | Report IDs from the store (`BAT-2026-00412`) | Issued reports get them from the store; drafts get `<prefix>-DRAFT-<8 hex>` from the snapshot ID, specimen and kind | A hashed draft ID is stable across re-renders and cannot be mistaken for an issued one. |
 | D11 | PDF date from the authorisation time | A draft's document date is the data cut-off | A draft is not authorised; the cut-off keeps drafts byte-identical across re-renders. Issued reports use the authorisation time. |
 | D12 | Laboratory fonts embedded | The laboratory's font files (`[report] fonts_dir`), else embedded Libertinus Serif and DejaVu Sans Mono from `typst-assets` | A draft must render before the laboratory supplies its fonts; the draft lists the fallback in its reviewer notes and provenance. Issuing refuses fallback fonts. |
-| D13 | Time-point ladder from the report store | Earlier snapshots passed with `--history` | The ladder from the store's issued reports follows in phase 4; the snapshots are the records the store holds. |
-| D14 | Sequencing QC, bases sequenced and the ROBIN asset check in provisional reports | Section 4 prints the run facts in the snapshot and says QC metrics are not read yet; the headline gives CpG sites only | ROBIN's QC and asset files are not read by `ingest` yet (`ingest::robin::versions`, `coverage`). |
-| D15 | `max_age` check at render | Checked by `authorise` (`[issue] max_age_minutes` in `rules.toml`), not by drafts or amendments | It guards issuing a stale result. An amendment corrects an issued report, often days later, so its age is not a reason to refuse it. |
+| D13 | Time-point ladder from the report store | Final reports take the ladder and the agreement table from the store's issued reports of the specimen; provisional reports still take earlier snapshots with `--history` | A provisional report at 2 h usually has no earlier issued report, and its ladder shows the time points the result passed through. The final report closes the issued ones, so it must list exactly those (SRS-AUD-008). |
+| D14 | Sequencing QC, bases sequenced and the ROBIN asset check in provisional reports | The ROBIN version and asset check, coverage and genome reads are in the final report; provisional reports print the run facts and CpG sites only | The asset check needs the exporter, run in ROBIN's environment, and the coverage files are written late in the run; neither is reliably there at 1–2 h. |
+| D15 | `max_age` check at render | Checked by `authorise` (`[issue] max_age_minutes` in `rules.toml`) for provisional reports, not by drafts, amendments or final reports | It guards issuing a stale intraoperative result. An amendment corrects an issued report, often days later, and a final report is issued after histology, so their age is not a reason to refuse them. |
 | D16 | Charts of value against time to scale, with a time-point ladder on page 1 | Timelines with equal spacing per time point, the call at each time point as a heading, and haloed points labelled with their statistics; earlier calls are recomputed from the report's snapshot | Reviewers read the report by time point; equal spacing keeps the early time points readable next to 24 h. Rewinding gives the same values as a snapshot at the earlier cut-off (tested), so the headings need no extra input files. |
 | D17 | A `review` command that records the review | `review.toml` is written by the pathologist; `batman review` checks it and renders the reviewed draft, and `authorise` stores it | A file the pathologist edits is easier to review and correct than a long command line, and the stored copy is the record. |
 | D18 | Report store location from the command line | `[store] path` in `lab.toml`, and a marker file the store must have | One configured store keeps the ID sequence unique; the marker stops writes to an unmounted share's empty mount point. |
 | D19 | A tier override in either direction | An override can only lower the confidence the classifiers support, to high, caution or no call | batman must not be the vehicle for a class it did not call; the pathologist can still report any diagnosis in the integrated report. |
 | D20 | Only the laboratory's own font files for issued reports | The `embedded` font set (Libertinus Serif, DejaVu Sans Mono, built in) may be chosen in `lab.toml`; a fallback is refused | Choosing the built-in fonts is a laboratory decision recorded in the hashed `lab.toml`; a silent fallback is not. |
+| D21 | Molecular results as at the cut-off | MGMT, coverage, copy number and fusion files count if written by the cut-off plus `[final] settle_minutes` (by mtime); later files are left out and listed | ROBIN writes these files after the analysis that used reads up to a point; a file written a little after the cut-off still reflects data before it. The window is a rules value so it is validated and recorded. |
+| D22 | CNV calls | Arm calls on autosomes only, two named signatures (+7/−10, 1p/19q codeletion) and focal calls for the `[cnv] genes`; amplification and homozygous deletion are worded as possible | Sex chromosome copy number depends on the sex estimate and is not called; nanopore bin values cannot prove amplification or homozygous deletion, and the copy number plot must be reviewed (`cnv_reviewed`). |
+| D23 | Any authoriser for a final report | A final report needs `authorise_final = true` on the roster, `[integrated]` and `cnv_reviewed` in `review.toml`, and a comment wherever it differs from an issued earlier report | The final report is the reference result and closes the provisional ones (SRS-AUD-009, -010). |
 
 ## 8. Error handling
 
@@ -245,9 +294,9 @@ The medtrace register in `compliance/` is the single source (see [Compliance](co
 
 | Register | Count | Notes |
 |---|---|---|
-| Software requirements | 53 | `SRS-CLI`, `-LOG`, `-ING`, `-SNP`, `-DEC`, `-CFG`, `-RPL`, `-JUR`, `-REQ`, `-RPT`, `-RND`, `-REV`, `-AUD`; each with its plan source or decision and software item |
-| Software items | 6 | 5 active (CLI B, INGEST B, DECIDE C, REPORT B, AUDIT B), 1 planned (EXPORT) |
-| Hazards, situations, controls | 19 each | From plan §10 plus HAZ-017 (dates), HAZ-018 (unauthorised release) and HAZ-019 (superseded or duplicate report). 16 controls implemented, 2 partial, 1 planned |
+| Software requirements | 68 | `SRS-CLI`, `-LOG`, `-ING`, `-SNP`, `-DEC`, `-CFG`, `-RPL`, `-JUR`, `-REQ`, `-RPT`, `-RND`, `-REV`, `-AUD`, `-EXP`; each with its plan source or decision and software item |
+| Software items | 6 | All active (CLI B, INGEST B, DECIDE C, REPORT B, AUDIT B, EXPORT B) |
+| Hazards, situations, controls | 22 each | From plan §10 plus HAZ-017 (dates), HAZ-018 (unauthorised release), HAZ-019 (superseded or duplicate report), HAZ-020 to HAZ-022 (a molecular result not of the reported time point, a wrong MGMT, copy number or fusion call, a final report contradicting a provisional one unremarked). 20 controls implemented, 2 partial |
 | SOUP | 357 | 356 crates from `Cargo.lock` (Typst brings most) and the Rust toolchain, all unreviewed |
 
 Every item is `draft`. The release gate fails until they are reviewed and approved, the SOUP is
@@ -262,21 +311,15 @@ differences, for example in the `setup-medtrace` action's asset names or the med
 subcommands the workflows call (`scan`, `ingest`, `matrix`, `gate`, `gh annotate`,
 `gh impact`, `release prepare`, `doc build all`).
 
-## 10. Next version (phase 4: final report)
+## 10. Next version (phase 5: validation support)
 
-1. **Exporter:** `tools/robin_export.py` (SWI-EXPORT) turns ROBIN's pickled CNV and fusion data
-   into JSON with a schema and a version, run by the laboratory, hashed into the snapshot.
-2. **Inputs:** `ingest::robin::{mgmt, coverage, export, versions}`: MGMT promoter methylation,
-   target coverage, the exporter's CNV and fusion JSON, the ROBIN version and the asset hashes
-   (RCM-010, D14), and the sequencing QC metrics for section 4.
-3. **Decisions:** MGMT methylated, unmethylated or borderline from `[mgmt]`; CNV calls (7+/10−,
-   EGFR, CDKN2A/B and the other panel genes) from `[cnv]`; fusions with read support.
-4. **Report:** `ReportKind::Final` at `[timepoints] final`: section 3 is printed instead of gated,
-   the final report closes the provisional ones (their section 6 rows) and the integrated
-   diagnosis line is filled by the pathologist in `review.toml`.
-5. **Store:** the time-point ladder from the store (D13): earlier issued reports of the specimen
-   instead of `--history`.
-6. **Tests:** fixtures with MGMT, CNV and fusion outputs; veraPDF on final reports in CI.
+1. **Real ROBIN output:** run the exporter and `snapshot` on finished ROBIN runs, compare every
+   field with ROBIN's own display, and replace the synthetic fixtures' formats where they differ.
+2. **Replay metrics report:** time to call, agreement with the final diagnosis and no-call rate
+   per classifier and time point, from `batman replay` over a validation set.
+3. **Threshold sweep:** the same metrics over ranges of `min_probes`, `tier_high`, stability
+   and the molecular thresholds (`[mgmt]`, `[cnv]`, `[fusion]`), to set the validated values.
+4. **Validation report template** for the laboratory, rendered like the clinical reports.
 
 ## 11. Decisions
 

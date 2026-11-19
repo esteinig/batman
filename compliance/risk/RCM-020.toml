@@ -1,0 +1,9 @@
+id = "RCM-020"
+kind = "rcm"
+title = "Molecular results taken by write time"
+status = "draft"
+implementation = "implemented"
+text = "The snapshot uses a molecular file only when it was written by the cut-off plus [final] settle_minutes, lists every later one as not used, and a final report cannot be issued while a result is missing."
+
+[links]
+implemented-by = ["SRS-SNP-006", "SRS-DEC-011"]

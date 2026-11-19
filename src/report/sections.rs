@@ -38,6 +38,7 @@ pub struct Section {
 pub fn cns_sections(kind: ReportKind) -> Vec<Section> {
     let gated_molecular = match kind {
         ReportKind::Provisional | ReportKind::Interim => Inclusion::Gated,
+        ReportKind::Final => Inclusion::Included,
     };
     vec![
         section(1, "summary", "Result summary", Inclusion::Included, ""),
@@ -103,6 +104,16 @@ pub const INTENDED_USE: &str = "batman reports DNA methylation-based CNS tumour 
 /// Method summary.
 pub const METHOD: &str = "Tumour DNA is sequenced on an Oxford Nanopore device with adaptive sampling over the rCNS2 panel. ROBIN calls CpG methylation in real time and classifies it with Sturgeon, NanoDX, PanNanoDX and a random forest. batman freezes the classifier results at the report time point, applies the laboratory's data gates, confidence tiers and stability rules, harmonises the class labels to WHO CNS5, and proposes an integrated result for review by a pathologist.";
 
+/// Method of the final report's molecular findings.
+pub const METHOD_FINAL: &str = "For the final report batman also reads ROBIN's MGMT promoter result, its normalised copy number track and fusion candidates (exported from ROBIN's own files by the exporter built into batman) and its target coverage, taken as at the data cut-off. batman calls MGMT status, arm-level and focal copy number changes and reportable fusions itself with the laboratory's rules in section 3; ROBIN's own MGMT status is shown beside batman's.";
+
+/// Further limitations of the final report.
+pub const LIMITATIONS_FINAL: [&str; 3] = [
+    "Copy number is estimated from low-depth nanopore reads in bins of the stated width; focal changes, and deep losses in particular, need confirmation by another method before treatment decisions.",
+    "MGMT promoter status near the cut-off is reported as borderline; ROBIN's model was trained on a defined set of promoter CpG sites.",
+    "Fusion partners are named in the order ROBIN gives, which does not establish the 5′ and 3′ partners; fusions with few reads are not reported.",
+];
+
 /// Known limitations.
 pub const LIMITATIONS: [&str; 5] = [
     "A methylation class supports but does not replace histological and molecular diagnosis.",
@@ -119,7 +130,7 @@ mod tests {
 
     /// Verifies: SRS-RPT-009
     #[test]
-    fn provisional_reports_gate_molecular_findings() {
+    fn provisional_reports_gate_molecular_findings_and_final_reports_print_them() {
         let sections = cns_sections(ReportKind::Provisional);
         assert_eq!(sections.len(), 8);
         assert_eq!(
@@ -136,5 +147,7 @@ mod tests {
                 .filter(|s| s.id != "molecular")
                 .all(|s| s.inclusion == Inclusion::Included)
         );
+        let final_ = cns_sections(ReportKind::Final);
+        assert!(final_.iter().all(|s| s.inclusion == Inclusion::Included));
     }
 }

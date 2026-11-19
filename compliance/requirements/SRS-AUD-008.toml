@@ -1,0 +1,12 @@
+id = "SRS-AUD-008"
+kind = "srs"
+title = "Earlier reports from the store"
+status = "draft"
+text = """
+For a final report batman reads the current version of every issued provisional and interim report of the specimen from the store, for the agreement statement, and, when no `--history` is given, uses their stored snapshots of the same run as the earlier time points of the ladder (decision D13). When the store cannot be read the draft says so and the report cannot be issued.
+"""
+source = ["Plan §9.2", "D13"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-AUDIT", "SWI-REPORT"]

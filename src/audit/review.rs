@@ -150,6 +150,7 @@ mod tests {
             registration: "MED0000000001".into(),
             report: true,
             authorise: true,
+            authorise_final: false,
         });
         lab
     }
@@ -176,6 +177,7 @@ mod tests {
                 candidates: Vec::new(),
             },
             warnings: Vec::new(),
+            molecular: None,
         }
     }
 

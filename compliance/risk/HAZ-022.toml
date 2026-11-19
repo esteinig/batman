@@ -1,0 +1,10 @@
+id = "HAZ-022"
+kind = "haz"
+title = "Final report contradicts a provisional report unremarked"
+status = "draft"
+text = "Cause: The final result names another class than a provisional report acted on in theatre, and nothing on the final report says so."
+source = ["Plan §3.2 rule 6"]
+
+[links]
+leads-to = ["HS-022"]
+affects = ["SWI-REPORT", "SWI-AUDIT"]

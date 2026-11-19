@@ -1,0 +1,12 @@
+id = "SRS-DEC-008"
+kind = "srs"
+title = "MGMT promoter status"
+status = "draft"
+text = """
+batman calls MGMT promoter methylation from the mean methylation with `[mgmt]`: methylated at or above `cutoff_pct + grey_zone_pct`, unmethylated at or below `cutoff_pct − grey_zone_pct`, borderline between, and not assessable with fewer than `min_sites` CpG sites (or none reported when `min_sites` is set). ROBIN's own status is kept; when it disagrees with a methylated or unmethylated call a final report cannot be issued.
+"""
+source = ["Plan §4.4", "Plan §10 phase 4"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-DECIDE"]

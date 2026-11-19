@@ -1,0 +1,12 @@
+id = "SRS-EXP-002"
+kind = "srs"
+title = "ROBIN NumPy and pickle results exported to JSON"
+status = "draft"
+text = """
+`tools/robin_export.py`, run in ROBIN's environment, writes ROBIN's normalised copy number track (`CNV3.npy`, with bin width and variance from `CNV_dict.npy` and the sex estimate from `XYestimate.pkl`), the chromosome arm spans of the cytoband file, the panel and genome-wide fusion candidates with their supporting reads, the ROBIN version and the SHA-256 of every model asset against ROBIN's `assets.json`, and the path, size, modification time and SHA-256 of every file read. It decides nothing, writes non-finite values as null, never overwrites an export and records its own SHA-256.
+"""
+source = ["Plan §5.2", "Plan §10 phase 4"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-EXPORT"]

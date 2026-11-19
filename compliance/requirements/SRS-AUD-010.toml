@@ -1,0 +1,12 @@
+id = "SRS-AUD-010"
+kind = "srs"
+title = "Final report issue checks"
+status = "draft"
+text = """
+Issuing a final report additionally refuses when a molecular result or check of SRS-DEC-011 fails, the review has no `[integrated]` diagnosis, `[cnv] require_visual_review` is set and `cnv_reviewed` is not, the earlier reports could not be read, or the final result differs from an earlier report and the review comment is empty. The staleness limit `[issue] max_age_minutes` does not apply to final reports.
+"""
+source = ["Plan §9.2", "Plan §3.2 rule 6"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-AUDIT"]

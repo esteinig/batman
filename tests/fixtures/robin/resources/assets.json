@@ -1,0 +1,13 @@
+{
+  "version": "0.6",
+  "assets": {
+    "test_model": {
+      "name": "test_model.bin",
+      "version": "0.6",
+      "url": "https://example.invalid/test_model.bin",
+      "sha256": "83cbd3be17e5820e79d6b7e40a6d269f3d3e992a8e32b0c1e56f990d05e53124",
+      "size_bytes": 31,
+      "description": "Synthetic model file for tests"
+    }
+  }
+}

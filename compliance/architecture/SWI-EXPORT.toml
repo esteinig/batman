@@ -2,9 +2,9 @@ id = "SWI-EXPORT"
 kind = "swi"
 title = "ROBIN Python exporter"
 status = "draft"
-lifecycle = "planned"
+lifecycle = "active"
 safety_class = "B"
 text = """
-tools/robin_export.py: pickled CNV and fusion data to JSON, run in the robin conda environment (roadmap phase 4). Separate language and toolchain.
+tools/robin_export.py, run in ROBIN's Python environment: ROBIN's NumPy and pickled copy number and fusion results, the ROBIN version and the model asset hashes to JSON (`batman.robin-export/1`). Separate language and toolchain; built into batman (src/ingest/robin/export.rs), which writes it with `batman exporter`, reads its output and checks its SHA-256. Verified by tests/export.rs on synthetic ROBIN files.
 """
-paths = []
+paths = ["tools/", "src/ingest/robin/export.rs"]

@@ -9,6 +9,12 @@
 | `cargo xtask coverage --fail-under 80` | Line coverage (cargo-llvm-cov) |
 | `cargo xtask trace --junit target/nextest/unit/junit.xml --junit target/nextest/integration/junit.xml --strict` | Traceability matrix in `target/traceability.md` |
 
+Golden files: `tests/fixtures/golden/draft_2h.json` (provisional report model),
+`tests/fixtures/golden/final_24h.json` (final report model) and
+`tests/fixtures/robin/TEST001/batman_export.json` (the exporter's output on the synthetic ROBIN
+files written by `tests/fixtures/robin/make_molecular.py`). After a deliberate change, rerun the
+test with `BATMAN_UPDATE_GOLDEN=1` and review the diff.
+
 ## Tagging tests
 
 Every test names the requirement(s) it verifies in a doc comment directly above it:

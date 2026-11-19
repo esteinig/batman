@@ -94,6 +94,12 @@ pub fn build(request: &Request<'_>) -> Result<Snapshot> {
             rules_version: request.rules.value.version.clone(),
             inputs: sample.inputs(),
         },
+        molecular: crate::snapshot::molecular::freeze(
+            sample,
+            &request.rules.value,
+            request.panel,
+            cutoff,
+        ),
     };
     snapshot.snapshot_id = content_id(&snapshot);
     Ok(snapshot)

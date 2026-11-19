@@ -1,0 +1,12 @@
+id = "SRS-REV-004"
+kind = "srs"
+title = "Integrated diagnosis and copy number review"
+status = "draft"
+text = """
+`review.toml` of a final report gives `[integrated]` with `diagnosis`, `histology` and `grade` (non-empty) and optional `molecular`, and `cnv_reviewed = true` once the copy number plot was inspected. `[integrated]` in the review of a provisional or interim report refuses its issue.
+"""
+source = ["Plan §3.1", "Plan §10 phase 4"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-AUDIT"]

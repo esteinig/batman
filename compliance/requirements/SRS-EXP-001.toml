@@ -1,0 +1,12 @@
+id = "SRS-EXP-001"
+kind = "srs"
+title = "Exporter JSON read and checked"
+status = "draft"
+text = """
+batman reads the exporter's `batman_export.json` (schema `batman.robin-export/1`) from the sample directory, refuses another schema or another sample, records the file and every ROBIN file the exporter read with its SHA-256, and records whether the export was written by the exporter built into this batman (`batman exporter` writes it), by its SHA-256.
+"""
+source = ["Plan §5.2", "Plan §10 phase 4"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-EXPORT"]

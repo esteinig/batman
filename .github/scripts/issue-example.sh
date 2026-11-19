@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Draft, review, authorise and amend a report from the synthetic fixtures into a scratch store,
-# as the account running the script. For CI (veraPDF on issued reports) and for examples; the
-# fixtures are synthetic and the rules are approved here only for this demonstration.
+# Draft, review, authorise and amend a provisional report, then authorise the final report, from
+# the synthetic fixtures into a scratch store, as the account running the script. For CI
+# (veraPDF on issued reports) and for examples; the fixtures are synthetic and the rules are
+# approved here only for this demonstration.
 #
 # Usage: .github/scripts/issue-example.sh <output dir> [batman binary]
 set -euo pipefail
@@ -19,7 +20,7 @@ account=$(id -un)
   cat "$F/config/lab.toml"
   printf '\n[report]\nfonts = "embedded"\n\n[store]\npath = "store"\n\n'
   printf '[[staff]]\naccount = "%s"\nname = "Dr A Pathologist"\nrole = "Neuropathologist"\n' "$account"
-  printf 'registration = "MED0000000001"\nreport = true\nauthorise = true\n'
+  printf 'registration = "MED0000000001"\nreport = true\nauthorise = true\nauthorise_final = true\n'
 } > "$out/lab.toml"
 "$bin" -q snapshot "$F/robin/TEST001" --at 2h --rules "$out/rules.toml" \
   --panel-bed "$F/robin/resources/rCNS2_panel_name_uniq.bed" -o "$out/snap_2h.json"
@@ -46,4 +47,30 @@ id=$(awk '{print $1}' "$out/authorise.txt")
 "$bin" -q amend --report "$id" --reason "Confidence lowered after review of the permanent sections" \
   "${args[@]}" --review "$out/review-amended.toml" -o "$out/amended.pdf"
 cp "$out/store/reports/$id/v1/report-superseded.pdf" "$out/superseded.pdf"
+
+# The final report at 24 h. The MGMT and coverage files are dated 4 h 30 min after T0, as ROBIN
+# would have written them (a checkout dates them now, after every cut-off).
+cp -R "$F/robin/TEST001" "$out/TEST001"
+t0=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["t0"])' "$out/snap_2h.json")
+written=$(python3 -c 'import datetime,sys; t=datetime.datetime.fromisoformat(sys.argv[1].replace("Z","+00:00")); print((t+datetime.timedelta(minutes=270)).strftime("%Y%m%d%H%M.%S"))' "$t0")
+for f in 1_mgmt.csv 2_mgmt.csv target_coverage.csv coverage_main.csv; do
+  TZ=UTC touch -t "$written" "$out/TEST001/$f"
+done
+"$bin" -q snapshot "$out/TEST001" --at 24h --rules "$out/rules.toml" \
+  --panel-bed "$F/robin/resources/rCNS2_panel_name_uniq.bed" -o "$out/snap_24h.json"
+cat > "$out/review-final.toml" <<TOML
+reported_by = "$account"
+comment = "Integrated with the permanent sections and the immunohistochemistry."
+cnv_reviewed = true
+
+[integrated]
+diagnosis = "Glioblastoma, IDH-wildtype"
+histology = "Glioblastoma"
+grade = "CNS WHO grade 4"
+molecular = "IDH wild type; MGMT promoter methylated; +7/-10; EGFR amplification; FGFR3::TACC3"
+TOML
+final=(--snapshot "$out/snap_24h.json" --request "$F/config/request.json" --lab "$out/lab.toml"
+       --rules "$out/rules.toml" --labels "$F/config/labels.csv" --type final)
+"$bin" -q review "${final[@]}" --review "$out/review-final.toml" -o "$out/final-draft.pdf"
+"$bin" -q authorise "${final[@]}" --review "$out/review-final.toml" -o "$out/final.pdf" | tee "$out/authorise-final.txt"
 "$bin" -q verify --store "$out/store" | tee "$out/verify.txt"

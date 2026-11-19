@@ -21,7 +21,7 @@ supported as alternative profiles (D1).
 | D9 | Branding and fonts | Source fonts by default, Sarasa Gothic as the alternative set; lab logo; colour-blind-safe palette | Implemented in draft rendering (SRS-RPT-001, SRS-RND-001) |
 | D10 | Retention and store location | Reports and their records at least 10 years and past age 25 for children; raw data 4 years; append-only store on a backed-up laboratory share | Minimum enforced in `lab.toml`; append-only store implemented (SRS-AUD-001); share to be chosen by the laboratory |
 | D11 | Multi-panel extension | Not before v1 is validated and in service | Deferred |
-| D12 | Thresholds and data gates | Set from `batman replay` at the D5 replay points on the laboratory's retrospective cohort | Open (laboratory) |
+| D12 | Thresholds and data gates | Set from `batman replay` at the D5 replay points on the laboratory's retrospective cohort; molecular thresholds against the laboratory's reference methods | Open (laboratory) |
 
 ## D1. Jurisdiction
 
@@ -212,6 +212,14 @@ The example `rules.toml` carries placeholder data gates (`min_probes = 0`), whic
 `config-check` flags. The laboratory sets `tier_high`, `tier_medium`, `min_probes` and the
 stability rule from `batman replay` at the D5 replay points on its retrospective cohort, records the analysis in the
 validation report, and approves the file (`approved_by`). Non-draft reports need approved rules.
+
+The final report adds the molecular thresholds: `[mgmt]` (`cutoff_pct`, `grey_zone_pct`,
+`min_sites`), `[cnv]` (arm `gain`, `loss` and `min_arm_fraction`, the focal thresholds and the
+genes, `max_bin_width`), `[fusion] min_reads` and `[final]` (`settle_minutes`,
+`min_target_depth`, the accepted `robin_versions`). The test rules start from ROBIN 0.6.0's own
+values (MGMT 25 %, arm median ±0.3 over 40 % of bins, 4 supporting reads); the laboratory
+confirms or replaces them against its reference methods (pyrosequencing or array MGMT, array copy
+number, RNA fusion panel) and records them in the same validation report.
 
 ## Sources
 

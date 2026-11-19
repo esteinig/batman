@@ -1,0 +1,12 @@
+id = "SRS-SNP-006"
+kind = "srs"
+title = "Molecular results at the cut-off"
+status = "draft"
+text = """
+The snapshot freezes MGMT, copy number, fusion, coverage and ROBIN version results as at the cut-off. ROBIN keeps only its latest result, so a file counts only when it was written no later than the cut-off plus `[final] settle_minutes`; of the MGMT files the latest such one is used. Later results are not used and are listed, with the file and its time, in the snapshot. Snapshots of samples without these files are as before (no `molecular` key).
+"""
+source = ["Plan §3.2 rule 1", "Plan §10 phase 4", "D21"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-INGEST"]

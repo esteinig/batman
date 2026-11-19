@@ -1,0 +1,12 @@
+id = "SRS-ING-006"
+kind = "srs"
+title = "MGMT result files"
+status = "draft"
+text = """
+batman reads ROBIN's MGMT result files (`<n>_mgmt.csv` and `final_mgmt.csv`, case-insensitive) natively: `average` (0–100) and `status` are required, `sites`, `avg_coverage` and `pred` are kept when present. A file without the required columns or with a value that does not parse is refused with its path.
+"""
+source = ["Plan §4.4", "Plan §10 phase 4"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-INGEST"]

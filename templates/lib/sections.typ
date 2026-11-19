@@ -2,7 +2,7 @@
 // Sections of the CNS methylation report (plan §4.4), dispatched by the registry in the model.
 
 #import "/lib/callbox.typ": callbox
-#import "/lib/charts.typ": chart
+#import "/lib/charts.typ": chart, mgmt-gauge, cnv-chart
 #import "/lib/tables.typ": classifier-table, top5-table, pairs, files, head, plain
 
 #let title(s) = heading(level: 1)[#s.number #h(4pt) #s.title]
@@ -36,8 +36,37 @@
       text(size: 9pt, weight: "bold", d.amendment),
     )
   }
+  if d.integrated != none {
+    block(
+      width: 100%,
+      inset: 6pt,
+      stroke: if d.integrated.complete { 1.4pt + black } else { (paint: luma(110), thickness: 1pt, dash: "dashed") },
+    )[
+      #text(size: 8pt, weight: "bold")[INTEGRATED DIAGNOSIS (WHO CNS5, layered)]
+      #v(-2pt)
+      #grid(
+        columns: (auto, 1fr),
+        column-gutter: 8pt,
+        row-gutter: 4pt,
+        ..d.integrated.rows.enumerate().map(((i, r)) => (
+          text(weight: "bold", r.at(0)),
+          if i == 0 { text(size: 10pt, weight: "bold", r.at(1)) } else { r.at(1) },
+        )).flatten(),
+      )
+    ]
+  }
   callbox(d.headline, d.timing, d.report.caution)
   v(4pt)
+  if d.molecular != none {
+    table(
+      columns: (auto, 1fr),
+      ..plain,
+      head[Molecular finding (section 3)][Result],
+      ..d.molecular.summary.map(r => (text(weight: "bold", r.at(0)), r.at(1))).flatten(),
+    )
+    if d.agreement_line != "" { text(size: 8pt, d.agreement_line) }
+    v(2pt)
+  }
   classifier-table(d.classifiers)
   v(2pt)
   chart(d.charts.overview, height: 36mm)
@@ -93,13 +122,69 @@
 }
 
 #let molecular(d, meta, s) = {
+  if s.inclusion == "gated" or d.molecular == none {
+    title(s)
+    block(
+      width: 100%,
+      inset: 6pt,
+      stroke: (paint: luma(110), thickness: 0.8pt, dash: "dashed"),
+      if s.inclusion == "gated" { s.note } else [MGMT, copy number, fusion and coverage results are not in the snapshot.],
+    )
+    return
+  }
+  let m = d.molecular
+  pagebreak(weak: true)
   title(s)
-  block(
-    width: 100%,
-    inset: 6pt,
-    stroke: (paint: luma(110), thickness: 0.8pt, dash: "dashed"),
-    s.note,
-  )
+  block(breakable: false)[
+    #heading(level: 2)[MGMT promoter methylation: #m.mgmt.status]
+    #if m.mgmt.gauge != none { mgmt-gauge(m.mgmt.gauge) }
+    #if m.mgmt.rows.len() > 0 { pairs(m.mgmt.rows) }
+  ]
+  heading(level: 2)[Copy number]
+  block(breakable: false)[
+    #text(weight: "bold")[Arm-level changes:] #m.cnv.events
+    #if m.cnv.signatures.len() > 0 [ \ #text(weight: "bold")[Findings:] #m.cnv.signatures.join("; ")]
+    #if m.cnv.chart != none { cnv-chart(m.cnv.chart) }
+  ]
+  if m.cnv.genes.len() > 0 {
+    table(
+      columns: (auto, 1fr, auto, auto),
+      ..plain,
+      head[Gene][Position (panel BED)][Median][Call],
+      ..m.cnv.genes.flatten(),
+    )
+  }
+  if m.cnv.rows.len() > 0 { pairs(m.cnv.rows) }
+  if m.cnv.review != "" { text(size: 8pt, m.cnv.review) }
+  heading(level: 2)[Fusions]
+  [#m.fusions.summary]
+  if m.fusions.rows.len() > 0 {
+    table(
+      columns: (auto, auto, 1fr),
+      ..plain,
+      head[Fusion][Reads][Aligned spans],
+      ..m.fusions.rows.flatten(),
+    )
+  }
+  set text(size: 8pt)
+  list(..m.fusions.notes)
+  set text(size: 9pt)
+  heading(level: 2)[Target coverage]
+  pairs(m.coverage.rows)
+  if m.coverage.low.len() > 0 {
+    table(
+      columns: (1fr, auto),
+      ..plain,
+      head[Target below the minimum depth][Mean depth],
+      ..m.coverage.low.flatten(),
+    )
+  }
+  heading(level: 2)[ROBIN version and model assets]
+  pairs(m.robin)
+  if m.excluded.len() > 0 {
+    text(size: 8pt, weight: "bold")[Not used (written after the cut-off):]
+    list(..m.excluded)
+  }
 }
 
 #let quality(d, meta, s) = {
@@ -112,7 +197,9 @@
     ("Data cut-off", d.timing.cutoff),
     ("Classifier updates used", d.run.updates.join("; ")),
     ("Specimen", [#d.specimen.id · #d.specimen.kind, #d.specimen.site]),
-    ("Sequencing quality metrics", [Not read by this version of batman; see the ROBIN run report.]),
+    ..if d.run.qc.len() > 0 { d.run.qc.map(r => (r.at(0), r.at(1))) } else {
+      (("Sequencing quality metrics", [Not available at the cut-off; see the ROBIN run report.]),)
+    },
   ))
 }
 
@@ -155,6 +242,23 @@
       ))
       .flatten(),
   )
+  if d.report.kind == "final" {
+    heading(level: 2)[Agreement with earlier reports]
+    [#d.agreement_note]
+    if d.agreement.len() > 0 {
+      table(
+        columns: (auto, auto, 1fr, 1fr),
+        ..plain,
+        head[Report][Time point][Reported][Final report],
+        ..d.agreement.map(a => (
+          a.report,
+          a.timepoint,
+          a.reported,
+          if a.differs { text(weight: "bold", a.agreement) } else { a.agreement },
+        )).flatten(),
+      )
+    }
+  }
   heading(level: 2)[Issued versions]
   if d.versions.len() == 0 [None: this is a draft for review.] else {
     table(

@@ -13,6 +13,8 @@ pub enum Permission {
     Report,
     /// Running `authorise` or `amend`.
     Authorise,
+    /// Running `authorise` or `amend` on a final report (a consultant).
+    AuthoriseFinal,
 }
 
 /// The account name of the user running this process.
@@ -34,31 +36,28 @@ pub fn current_account() -> Result<String> {
 ///
 /// [`Error::NotAuthorised`] if `account` is not on the roster or lacks the permission.
 ///
-/// Implements: SRS-AUD-003
+/// Implements: SRS-AUD-003, SRS-AUD-009
 pub fn require<'a>(lab: &'a Lab, account: &str, permission: Permission) -> Result<&'a Staff> {
     let staff = lab
         .staff_member(account)
         .ok_or_else(|| Error::NotAuthorised {
             message: format!("account {account:?} is not on the roster ([[staff]] in lab.toml)"),
         })?;
-    let allowed = match permission {
-        Permission::Report => staff.report,
-        Permission::Authorise => staff.authorise,
+    let (allowed, what, set) = match permission {
+        Permission::Report => (staff.report, "report", "report = true"),
+        Permission::Authorise => (staff.authorise, "authorise", "authorise = true"),
+        Permission::AuthoriseFinal => (
+            staff.authorise && staff.authorise_final,
+            "authorise a final report",
+            "authorise = true and authorise_final = true",
+        ),
     };
     if allowed {
         Ok(staff)
     } else {
         Err(Error::NotAuthorised {
             message: format!(
-                "account {account:?} may not {} (set {} = true in its [[staff]] entry)",
-                match permission {
-                    Permission::Report => "report",
-                    Permission::Authorise => "authorise",
-                },
-                match permission {
-                    Permission::Report => "report",
-                    Permission::Authorise => "authorise",
-                }
+                "account {account:?} may not {what} (set {set} in its [[staff]] entry)"
             ),
         })
     }
@@ -88,6 +87,16 @@ report_id_prefix = "TST"
                 registration: "MED0000000001".into(),
                 report: true,
                 authorise: true,
+                authorise_final: false,
+            },
+            Staff {
+                account: "cons1".into(),
+                name: "Dr C One".into(),
+                role: "Consultant neuropathologist".into(),
+                registration: "MED0000000002".into(),
+                report: true,
+                authorise: true,
+                authorise_final: true,
             },
             Staff {
                 account: "reg1".into(),
@@ -96,12 +105,13 @@ report_id_prefix = "TST"
                 registration: String::new(),
                 report: true,
                 authorise: false,
+                authorise_final: true,
             },
         ];
         lab
     }
 
-    /// Verifies: SRS-AUD-003
+    /// Verifies: SRS-AUD-003, SRS-AUD-009
     #[test]
     fn only_rostered_accounts_with_the_permission_pass() {
         let lab = lab();
@@ -117,6 +127,11 @@ report_id_prefix = "TST"
         assert!(err.to_string().contains("not on the roster"));
         // Account names match exactly.
         assert!(require(&lab, "PATH1", Permission::Report).is_err());
+        // Final reports need a consultant: authorise_final on top of authorise.
+        assert!(require(&lab, "cons1", Permission::AuthoriseFinal).is_ok());
+        let err = require(&lab, "path1", Permission::AuthoriseFinal).unwrap_err();
+        assert!(err.to_string().contains("authorise a final report"));
+        assert!(require(&lab, "reg1", Permission::AuthoriseFinal).is_err());
         assert!(!current_account().unwrap().is_empty());
     }
 }

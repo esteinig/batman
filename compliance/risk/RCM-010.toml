@@ -2,8 +2,8 @@ id = "RCM-010"
 kind = "rcm"
 title = "Asset hash verification"
 status = "draft"
-implementation = "planned"
-text = "SHA-256 of each asset is checked against ROBIN resources/assets.json; a mismatch stops a non-draft render."
+implementation = "implemented"
+text = "The exporter hashes each ROBIN model asset against ROBIN resources/assets.json and records the ROBIN version; a mismatch, an unhashed asset, a ROBIN version not in [final] robin_versions or an export from another exporter stops a final report."
 
 [links]
-implemented-by = []
+implemented-by = ["SRS-EXP-001", "SRS-DEC-011", "SRS-AUD-010"]

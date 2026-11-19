@@ -11,7 +11,9 @@ frozen, time-pointed **snapshot**, applies laboratory-validated decision rules t
 proposes a result for human review, and renders it as a PDF report (Typst, PDF/A-2a +
 PDF/UA-1). A pathologist on the laboratory's roster reviews the draft and authorises it;
 issued and amended reports are kept in an append-only store with manifests that `batman verify`
-checks. Final reports (MGMT, CNV, fusions) follow; see the
+checks. The final report adds MGMT promoter methylation, copy number, fusions and coverage,
+read from ROBIN's Python outputs by a small exporter built into batman, with the pathologist's
+integrated diagnosis and its agreement with each issued provisional report. See the
 [architecture](docs/src/developer-guide/architecture.md) for the roadmap.
 
 > **Status: pre-release, not for clinical use.** ROBIN is research-use-only software. Reporting
@@ -50,6 +52,15 @@ batman store-init --lab lab.toml          # once
 batman authorise --snapshot snap_2h.json --request request.json --lab lab.toml --rules rules.toml \
     --labels labels.csv --review review.toml
 batman verify --store <store>
+
+# the final report at 24 h: export ROBIN's copy number and fusion results in ROBIN's Python
+batman exporter -o robin_export.py
+conda run -n robin python -I robin_export.py <robin_work_dir>/<sample_id> \
+    --out <robin_work_dir>/<sample_id>/batman_export.json
+batman snapshot <robin_work_dir>/<sample_id> --at 24h --rules rules.toml \
+    --panel-bed <robin>/resources/rCNS2_panel_name_uniq.bed -o snap_24h.json
+batman authorise --type final --snapshot snap_24h.json --request request.json --lab lab.toml \
+    --rules rules.toml --labels labels.csv --review review_final.toml
 
 # validation: replay a finished run at fixed time points
 batman replay <robin_work_dir>/<sample_id> --at 1h,2h,4h,8h,24h --rules rules.toml \

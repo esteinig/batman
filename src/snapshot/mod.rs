@@ -3,4 +3,5 @@
 
 pub mod asof;
 pub mod freeze;
+pub mod molecular;
 pub mod timepoint;

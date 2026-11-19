@@ -1,0 +1,9 @@
+id = "RCM-022"
+kind = "rcm"
+title = "Agreement statement"
+status = "draft"
+implementation = "implemented"
+text = "The final report states agreement with every issued provisional and interim report of the specimen from the store; a differing result cannot be issued without a review comment."
+
+[links]
+implemented-by = ["SRS-RPT-010", "SRS-AUD-008", "SRS-AUD-010"]

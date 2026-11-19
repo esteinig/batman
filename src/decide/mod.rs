@@ -11,6 +11,7 @@
 pub mod gates;
 pub mod harmonise;
 pub mod integrate;
+pub mod molecular;
 pub mod stability;
 pub mod tiers;
 
@@ -83,6 +84,8 @@ pub struct ProposedResult {
     pub integrated: Integrated,
     /// Things the reviewer must see (unmapped labels, other rules than at snapshot time).
     pub warnings: Vec<String>,
+    /// MGMT, copy number, fusion and coverage decisions, when the snapshot has them.
+    pub molecular: Option<molecular::MolecularDecision>,
 }
 
 /// Decides on a snapshot.
@@ -93,7 +96,7 @@ pub struct ProposedResult {
 /// not hold under `rules` (the rules changed between snapshot and decision).
 ///
 /// Implements: SRS-DEC-001, SRS-DEC-002, SRS-DEC-003, SRS-DEC-004, SRS-DEC-005
-/// Implements: SRS-DEC-006, SRS-DEC-007
+/// Implements: SRS-DEC-006, SRS-DEC-007, SRS-DEC-008
 pub fn decide(
     snapshot: &Snapshot,
     rules: &Loaded<Rules>,
@@ -183,6 +186,7 @@ pub fn decide(
         classifiers,
         integrated,
         warnings,
+        molecular: snapshot.molecular.as_ref().map(|m| molecular::decide(m, r)),
     })
 }
 

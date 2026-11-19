@@ -18,6 +18,16 @@ comment = "The methylation class supports the frozen-section impression. Correla
 # confidence = "caution"     # high, caution or no_call
 # reason = "Low tumour content on the frozen section."
 
+# Final report only (batman authorise --type final): the copy number plot was reviewed (needed
+# with [cnv] require_visual_review = true) and the integrated diagnosis (WHO CNS5 layers). Leave
+# both out of a provisional or interim review.
+# cnv_reviewed = true
+# [integrated]
+# diagnosis = "Glioblastoma, IDH-wildtype"
+# histology = "Glioblastoma"
+# grade = "CNS WHO grade 4"
+# molecular = "IDH wild type; MGMT promoter methylated; +7/-10; EGFR amplification"
+
 # Each verbal communication of the result (NPAAC): who gave it (roster account), to whom, when
 # (with the UTC offset; after the data cut-off), and whether it was read back.
 [[verbal]]

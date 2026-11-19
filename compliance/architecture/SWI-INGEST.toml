@@ -7,4 +7,4 @@ safety_class = "B"
 text = """
 Reads ROBIN sample output and freezes it at a time point. Wrong data here leads to a wrong call; controlled by hashes, fixture tests and human review.
 """
-paths = ["src/ingest/", "src/snapshot/", "src/model/mod.rs", "src/model/snapshot.rs", "src/model/provenance.rs"]
+paths = ["src/ingest/mod.rs", "src/ingest/fsutil.rs", "src/ingest/robin/mod.rs", "src/ingest/robin/master.rs", "src/ingest/robin/scores.rs", "src/ingest/robin/panel.rs", "src/ingest/robin/mgmt.rs", "src/ingest/robin/coverage.rs", "src/snapshot/", "src/model/mod.rs", "src/model/snapshot.rs", "src/model/provenance.rs"]

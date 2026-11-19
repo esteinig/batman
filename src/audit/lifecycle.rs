@@ -19,9 +19,11 @@ use crate::audit::manifest::{
 use crate::audit::store::{Store, Version, put, put_json};
 use crate::error::{Error, Result};
 use crate::ingest::fsutil::sha256_hex;
-use crate::model::lab::Staff;
+use crate::model::lab::{Lab, Staff};
+use crate::model::rules::Loaded;
 use crate::render::{DraftRequest, Prepared, Rendered, prepare, render, render_json};
-use crate::report::status::ReportStatus;
+use crate::report::molecular::EarlierReport;
+use crate::report::status::{ReportKind, ReportStatus};
 use crate::report::{EarlierVersion, Issue, Release, ReportModel};
 
 /// Inputs of [`authorise`] and [`amend`].
@@ -46,15 +48,15 @@ pub struct Issued {
     pub manifest: Manifest,
 }
 
-/// Opens the store named in `lab.toml`.
-fn open_store(p: &Prepared) -> Result<Store> {
-    let lab = &p.lab;
-    let config = lab.value.store.as_ref().ok_or_else(|| {
-        Error::config(
-            &lab.source.path,
-            "[store] path is not set: reports cannot be issued",
-        )
-    })?;
+/// Opens the store named in `lab.toml`; `Ok(None)` if `[store]` is not set.
+///
+/// # Errors
+///
+/// As [`Store::open`].
+pub fn lab_store(lab: &Loaded<Lab>) -> Result<Option<Store>> {
+    let Some(config) = lab.value.store.as_ref() else {
+        return Ok(None);
+    };
     let root = if config.path.is_absolute() {
         config.path.clone()
     } else {
@@ -63,7 +65,74 @@ fn open_store(p: &Prepared) -> Result<Store> {
             .unwrap_or_else(|| Path::new("."))
             .join(&config.path)
     };
-    Store::open(&root, Some(&lab.value.report_id_prefix))
+    Store::open(&root, Some(&lab.value.report_id_prefix)).map(Some)
+}
+
+/// Opens the store named in `lab.toml`.
+fn open_store(p: &Prepared) -> Result<Store> {
+    lab_store(&p.lab)?.ok_or_else(|| {
+        Error::config(
+            &p.lab.source.path,
+            "[store] path is not set: reports cannot be issued",
+        )
+    })
+}
+
+/// An issued provisional or interim report of a specimen, with its stored snapshot.
+#[derive(Debug, Clone)]
+pub struct EarlierIssued {
+    /// What the final report compares with.
+    pub report: EarlierReport,
+    /// Its stored snapshot.
+    pub snapshot: crate::model::snapshot::Snapshot,
+    /// The stored snapshot file: bytes and record.
+    pub file: (Vec<u8>, crate::model::provenance::InputFile),
+}
+
+/// The current version of every issued provisional and interim report of `specimen_id` in
+/// the store, oldest time point first (decision D13: the store, not `--history`, is the
+/// record of what was reported).
+///
+/// # Errors
+///
+/// [`Error::Store`] or [`Error::Integrity`] if a stored record cannot be read.
+///
+/// Implements: SRS-AUD-008
+pub fn earlier_issued(store: &Store, specimen_id: &str) -> Result<Vec<EarlierIssued>> {
+    let mut out = Vec::new();
+    for id in store.report_ids()? {
+        let current = store.current(&id)?;
+        let Some(m) = &current.manifest else {
+            continue;
+        };
+        if m.specimen_id != specimen_id.trim() || m.kind == ReportKind::Final {
+            continue;
+        }
+        let model = read_stored_json(&current.dir.join(names::MODEL))?;
+        let text = |v: &serde_json::Value| v.as_str().unwrap_or_default().to_owned();
+        let h = &model["headline"];
+        let path = current.dir.join(names::SNAPSHOT);
+        let file = crate::ingest::fsutil::read_stable(&path)?;
+        let snapshot = crate::snapshot::freeze::read(&path).map_err(|e| Error::Integrity {
+            message: format!("{id} v{}: stored snapshot: {e}", m.version),
+        })?;
+        out.push(EarlierIssued {
+            report: EarlierReport {
+                report_id: id.clone(),
+                version: m.version,
+                kind: m.kind,
+                timepoint: text(&model["timing"]["timepoint"]),
+                issued: m.authorisation.at,
+                is_call: h["is_call"].as_bool().unwrap_or(false),
+                headline: text(&h["headline"]),
+                family: h["family"].as_str().map(str::to_owned),
+            },
+            snapshot,
+            file,
+        });
+    }
+    out.sort_by_key(|e| (e.snapshot.timepoint.minutes(), e.report.issued));
+    Ok(out)
 }
 
 /// The checks every issued version must pass, whatever its number (plan phase 3).
@@ -94,7 +163,81 @@ fn common_checks(p: &Prepared) -> Vec<String> {
             problems.push(format!("decision warning: {w}"));
         }
     }
+    if p.kind == ReportKind::Final {
+        problems.extend(final_checks(p));
+    } else if p
+        .review
+        .as_ref()
+        .is_some_and(|r| r.review.value.integrated.is_some())
+    {
+        problems.push("[integrated] belongs in the review of a final report".to_owned());
+    }
     problems
+}
+
+/// The checks a final report must pass on top of [`common_checks`]: every molecular result
+/// present and verified, the integrated diagnosis given, the copy number plot reviewed when
+/// the rules require it, the earlier reports read from the store, and any disagreement with
+/// them explained in the comment.
+///
+/// Implements: SRS-AUD-010
+fn final_checks(p: &Prepared) -> Vec<String> {
+    let mut problems = Vec::new();
+    match &p.proposal.molecular {
+        None => problems
+            .push("the snapshot has no MGMT, copy number, fusion or coverage results".to_owned()),
+        Some(m) => problems.extend(m.problems.iter().cloned()),
+    }
+    let review = p.review.as_ref().map(|r| &r.review.value);
+    if let Some(r) = review {
+        if r.integrated.is_none() {
+            problems.push(
+                "review.toml has no [integrated] diagnosis (diagnosis, histology, grade)"
+                    .to_owned(),
+            );
+        }
+        let needs_cnv_review = p
+            .rules
+            .value
+            .cnv
+            .as_ref()
+            .is_some_and(|c| c.require_visual_review);
+        if needs_cnv_review && !r.cnv_reviewed {
+            problems.push(
+                "[cnv] require_visual_review: review the copy number plot and set cnv_reviewed = true"
+                    .to_owned(),
+            );
+        }
+    }
+    if let Some(why) = &p.earlier_note {
+        problems.push(format!(
+            "earlier reports of the specimen could not be read: {why}"
+        ));
+    }
+    match p.model(&Release::Draft) {
+        Ok(model) => {
+            let comment = review.map_or("", |r| r.comment.trim());
+            for row in model.agreement.iter().filter(|a| a.differs) {
+                if comment.is_empty() {
+                    problems.push(format!(
+                        "the final result differs from {} ({}); explain it in the review comment",
+                        row.report, row.timepoint
+                    ));
+                }
+            }
+        }
+        Err(e) => problems.push(format!("cannot build the report: {e}")),
+    }
+    problems
+}
+
+/// The permission an issue of `p` needs.
+fn permission(p: &Prepared) -> Permission {
+    if p.kind == ReportKind::Final {
+        Permission::AuthoriseFinal
+    } else {
+        Permission::Authorise
+    }
 }
 
 fn refuse_if_any(problems: Vec<String>) -> Result<()> {
@@ -115,7 +258,8 @@ fn local_year(p: &Prepared, t: Timestamp) -> Result<i16> {
     Ok(t.to_zoned(tz).year())
 }
 
-/// Authorises a new report: the person running it must be on the roster with `authorise`,
+/// Authorises a new report: the person running it must be on the roster with `authorise`
+/// (and `authorise_final` for a final report),
 /// every issue check must pass, and no report of the same snapshot and kind may be in the
 /// store already (an issued report is changed with [`amend`]).
 ///
@@ -124,14 +268,16 @@ fn local_year(p: &Prepared, t: Timestamp) -> Result<i16> {
 /// [`Error::NotAuthorised`], [`Error::IssueRefused`] or [`Error::Store`] (exit code 4) when a
 /// check fails; any error of loading, rendering or writing.
 ///
-/// Implements: SRS-AUD-002, SRS-AUD-004
+/// Implements: SRS-AUD-002, SRS-AUD-004, SRS-AUD-009
 pub fn authorise(req: &IssueRequest<'_>, now: Timestamp) -> Result<Issued> {
     let p = prepare(&req.inputs)?;
-    let authoriser = require(&p.lab.value, req.account, Permission::Authorise)?.clone();
+    let authoriser = require(&p.lab.value, req.account, permission(&p))?.clone();
     let store = open_store(&p)?;
     let mut problems = common_checks(&p);
     match p.rules.value.issue {
         None => problems.push("rules.toml has no [issue] max_age_minutes".to_owned()),
+        // A final report is authorised once histology is in, often days after the cut-off.
+        Some(_) if p.kind == ReportKind::Final => {}
         Some(issue) => {
             let age = now.duration_since(p.snapshot.cutoff).as_secs();
             if age < 0 {
@@ -210,7 +356,7 @@ pub fn amend(
     now: Timestamp,
 ) -> Result<Issued> {
     let p = prepare(&req.inputs)?;
-    let authoriser = require(&p.lab.value, req.account, Permission::Authorise)?.clone();
+    let authoriser = require(&p.lab.value, req.account, permission(&p))?.clone();
     let store = open_store(&p)?;
     let versions = store.versions(report_id)?;
     let current = store.current(report_id)?;

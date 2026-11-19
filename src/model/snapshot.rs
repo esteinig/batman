@@ -7,7 +7,10 @@ use std::collections::BTreeMap;
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
+use crate::ingest::robin::coverage::{Contig, Target};
+use crate::ingest::robin::export::{AssetCheck, FusionCandidate};
 use crate::ingest::robin::master::RunInfo;
+use crate::ingest::robin::mgmt::MgmtFile;
 use crate::ingest::robin::panel::PanelCheck;
 use crate::model::ClassifierId;
 use crate::model::provenance::{InputFile, Versions};
@@ -48,6 +51,142 @@ pub struct Snapshot {
     pub classifiers: BTreeMap<ClassifierId, ClassifierSnapshot>,
     /// Inputs and versions.
     pub provenance: SnapshotProvenance,
+    /// MGMT, copy number, fusion and coverage results at the cut-off, for the final report.
+    /// Absent in snapshots of batman versions before the final report.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub molecular: Option<MolecularSnapshot>,
+}
+
+/// MGMT, copy number, fusion and coverage results at the cut-off (plan §4.4 section 3).
+///
+/// ROBIN keeps only its latest result in these files. A file counts as the result at the
+/// cut-off when it was written no later than `window_end` (the cut-off plus `[final]
+/// settle_minutes`); a later file reflects data after the cut-off and is listed in `excluded`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MolecularSnapshot {
+    /// Minutes after the cut-off that a file may have been written.
+    pub settle_minutes: u32,
+    /// Cut-off plus `settle_minutes`.
+    pub window_end: Timestamp,
+    /// The latest MGMT result written by `window_end`.
+    pub mgmt: Option<MgmtFile>,
+    /// MGMT result files written by `window_end`.
+    pub mgmt_analyses: u32,
+    /// Depth of each panel target.
+    pub targets: Option<TargetCoverage>,
+    /// Reads and depth per contig.
+    pub genome: Option<GenomeCoverage>,
+    /// Copy number.
+    pub cnv: Option<CnvSnapshot>,
+    /// Fusion candidates.
+    pub fusions: Option<FusionSnapshot>,
+    /// ROBIN version, exporter and model assets, from the export.
+    pub robin: Option<RobinSnapshot>,
+    /// The export file, if there was one.
+    pub export: Option<InputFile>,
+    /// Results not used, and why.
+    pub excluded: Vec<String>,
+}
+
+/// Depth of each panel target.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TargetCoverage {
+    /// The file read.
+    pub source: InputFile,
+    /// One row per target.
+    pub rows: Vec<Target>,
+}
+
+/// Reads and depth per contig.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GenomeCoverage {
+    /// The file read.
+    pub source: InputFile,
+    /// One row per contig.
+    pub rows: Vec<Contig>,
+}
+
+/// Copy number values at the cut-off, by arm and by gene.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CnvSnapshot {
+    /// Bin width in base pairs.
+    pub bin_width: u64,
+    /// Variance of the analysis.
+    pub variance: Option<f64>,
+    /// ROBIN's sex estimate.
+    pub sex_estimate: String,
+    /// Bins of each chromosome arm.
+    pub arms: Vec<ArmValues>,
+    /// Bins over each gene in `[cnv] genes`.
+    pub genes: Vec<GeneValues>,
+    /// ROBIN files the values come from.
+    pub sources: Vec<InputFile>,
+}
+
+/// The bins of one chromosome arm.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArmValues {
+    /// Chromosome.
+    pub chrom: String,
+    /// `p` or `q`.
+    pub arm: String,
+    /// Start.
+    pub start: u64,
+    /// End.
+    pub end: u64,
+    /// Values of the bins inside the arm (`None` where not finite).
+    pub values: Vec<Option<f64>>,
+}
+
+/// The bins over one gene.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GeneValues {
+    /// Gene.
+    pub gene: String,
+    /// Chromosome, start and end in the panel BED; `None` if the BED does not name the gene.
+    pub span: Option<(String, u64, u64)>,
+    /// Values of the bins it overlaps.
+    pub values: Vec<Option<f64>>,
+}
+
+/// Fusion candidates at the cut-off.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FusionSnapshot {
+    /// How the exporter grouped reads into candidates.
+    pub method: String,
+    /// Candidates between panel genes.
+    pub panel: Option<Vec<FusionCandidate>>,
+    /// Candidates genome-wide.
+    pub genome_wide: Option<Vec<FusionCandidate>>,
+    /// ROBIN files they come from.
+    pub sources: Vec<InputFile>,
+}
+
+/// ROBIN version, exporter and assets (RCM-010, decision D14).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RobinSnapshot {
+    /// ROBIN version, if the exporter could read it.
+    pub version: Option<String>,
+    /// Exporter version.
+    pub exporter_version: String,
+    /// SHA-256 of the exporter that wrote the export.
+    pub exporter_sha256: String,
+    /// Whether that is the exporter built into the batman that took the snapshot.
+    pub exporter_matches: bool,
+    /// Python version of the ROBIN environment.
+    pub python: String,
+    /// When the export was written.
+    pub exported_at: Timestamp,
+    /// Model assets against ROBIN's `assets.json`.
+    pub assets: AssetCheck,
 }
 
 /// Source of T0.

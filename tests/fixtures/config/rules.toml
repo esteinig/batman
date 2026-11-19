@@ -45,3 +45,26 @@ discordant_if_high_in_other_family = true
 
 [issue]
 max_age_minutes = 60
+
+[mgmt]
+cutoff_pct = 25.0
+grey_zone_pct = 5.0
+min_sites = 50
+
+[cnv]
+max_bin_width = 10_000_000
+require_visual_review = true
+gain = 0.3
+loss = -0.3
+min_arm_fraction = 0.4
+focal_gain = 1.5
+focal_loss = -1.0
+genes = ["EGFR", "CDKN2A", "CDKN2B", "PTEN"]
+
+[fusion]
+min_reads = 4
+
+[final]
+settle_minutes = 120
+min_target_depth = 10.0
+robin_versions = ["0.6.0"]

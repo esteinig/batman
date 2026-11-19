@@ -1,0 +1,12 @@
+id = "SRS-ING-007"
+kind = "srs"
+title = "Coverage files"
+status = "draft"
+text = """
+batman reads ROBIN's target coverage (`target_coverage.csv`, or `bed_coverage_main.csv` when it is missing) and per-contig coverage (`coverage_main.csv`) natively, for the coverage of section 3 and the sequencing quality of section 4. A missing column or a value that does not parse is refused with its path and row.
+"""
+source = ["Plan §4.4", "Plan §10 phase 4"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-INGEST"]

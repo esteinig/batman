@@ -189,3 +189,108 @@
     #text(size: 6.5pt, fill: luma(60))[#c.key Time points are equally spaced; time is linear between them.]
   ],
 )
+
+// MGMT gauge: a 0–100 % bar with the value filled, the borderline zone outlined and hatched
+// over it, and the cut-off as a dashed line. Every position is computed by batman (0–1); the
+// value and status are written above the marker and the key below.
+#let mgmt-gauge(g, height: 20mm) = figure(
+  kind: "chart",
+  supplement: [Chart],
+  numbering: none,
+  alt: g.alt,
+  block(width: 100%, breakable: false, layout(size => {
+    let lm = 4pt
+    let w = size.width - 2 * lm
+    let top = 12pt
+    let bar = 9pt
+    let x(v) = lm + w * v
+    box(width: size.width, height: height, {
+      place(dx: lm, dy: top, rect(width: w, height: bar, fill: luma(250), stroke: 0.6pt + luma(60)))
+      place(dx: x(0), dy: top, rect(width: w * g.value, height: bar, fill: luma(150), stroke: none))
+      place(dx: x(g.zone_from), dy: top, rect(
+        width: w * (g.zone_to - g.zone_from),
+        height: bar,
+        fill: tiling(size: (4pt, 4pt), line(start: (0pt, 4pt), end: (4pt, 0pt), stroke: 0.5pt + black)),
+        stroke: 0.8pt + black,
+      ))
+      place(line(start: (x(g.cutoff), top - 3pt), end: (x(g.cutoff), top + bar + 3pt), stroke: (
+        paint: black,
+        thickness: 1.2pt,
+        dash: "dashed",
+      )))
+      place(dx: x(g.value) - 4pt, dy: top - 7pt, polygon(
+        fill: black,
+        (0pt, 0pt),
+        (8pt, 0pt),
+        (4pt, 6pt),
+      ))
+      let label = text(size: 7pt, weight: "bold")[#g.label · #g.status]
+      let lw = measure(label).width
+      let lx = calc.min(calc.max(x(g.value) - lw / 2, 0pt), size.width - lw)
+      place(dx: lx, dy: -2pt, box(fill: white, inset: (x: 1pt), label))
+      for t in g.ticks {
+        place(line(start: (x(t.value), top + bar), end: (x(t.value), top + bar + 2pt), stroke: 0.5pt))
+        place(dx: x(t.value) - 8pt, dy: top + bar + 3pt, box(width: 16pt, align(center, text(size: 6pt, t.label))))
+      }
+      place(dx: lm, dy: top + bar + 12pt, text(size: 6.3pt, fill: luma(40), g.key))
+    })
+  })),
+)
+
+// Copy number by chromosome arm: one bar per autosome arm from 0 to its median, dashed lines at
+// the gain and loss thresholds. Called arms are drawn dark and marked + or −, so the call does
+// not depend on shade alone; arms without data are left empty.
+#let cnv-chart(c, height: 42mm) = figure(
+  kind: "chart",
+  supplement: [Chart],
+  numbering: none,
+  alt: c.alt,
+  block(width: 100%, breakable: false, layout(size => {
+    let lm = 26pt
+    let rm = 34pt
+    let w = size.width - lm - rm
+    let h = height
+    let n = calc.max(c.bars.len(), 1)
+    let bw = w / n
+    let ypos(v) = h / 2 - (h / 2) * (v / c.y_max)
+    box(width: size.width, height: h + 22pt, {
+      for t in c.y_ticks {
+        let y = ypos(t.value)
+        place(line(start: (lm, y), end: (lm + w, y), stroke: 0.3pt + luma(225)))
+        place(dx: 0pt, dy: y - 3.5pt, box(width: lm - 4pt, align(right, text(size: 6pt, t.label))))
+      }
+      for (i, ch) in c.chromosomes.enumerate() {
+        if calc.rem(i, 2) == 1 {
+          place(dx: lm + bw * ch.first, dy: 0pt, rect(width: bw * ch.count, height: h, fill: luma(246), stroke: none))
+        }
+      }
+      place(line(start: (lm, ypos(0)), end: (lm + w, ypos(0)), stroke: 0.6pt + black))
+      for th in c.thresholds {
+        let y = ypos(th.value)
+        place(line(start: (lm, y), end: (lm + w, y), stroke: (paint: luma(60), thickness: 0.6pt, dash: "dashed")))
+        place(dx: lm + w + 3pt, dy: y - 3.5pt, text(size: 6pt, th.label))
+      }
+      for (i, b) in c.bars.enumerate() {
+        if b.value != none {
+          let y0 = ypos(0)
+          let y1 = ypos(b.value)
+          let fill = if b.call == "gain" or b.call == "loss" { luma(40) } else { luma(175) }
+          place(dx: lm + bw * i + bw * 0.15, dy: calc.min(y0, y1), rect(
+            width: bw * 0.7,
+            height: calc.abs(y1 - y0),
+            fill: fill,
+            stroke: none,
+          ))
+          if b.mark != "" {
+            let my = if b.value >= 0 { y1 - 8pt } else { y1 + 1pt }
+            place(dx: lm + bw * i, dy: my, box(width: bw, align(center, text(size: 6.5pt, weight: "bold", b.mark))))
+          }
+        }
+      }
+      for ch in c.chromosomes {
+        place(dx: lm + bw * ch.first, dy: h + 3pt, box(width: bw * ch.count, align(center, text(size: 5.8pt, ch.label))))
+      }
+      place(dx: lm, dy: h + 12pt, text(size: 6.3pt, fill: luma(60))[Autosomes 1–22, p then q arm; bar = median of the arm's bins (ROBIN's normalised track, 0 = expected).])
+    })
+  })),
+)

@@ -1,0 +1,9 @@
+id = "RCM-021"
+kind = "rcm"
+title = "Rule-based molecular calls under review"
+status = "draft"
+implementation = "implemented"
+text = "batman makes every molecular call from the hashed rules and prints the rules beside it; ROBIN's MGMT status is shown and a disagreement stops issue; copy number needs visual review when the rules require it; fusions need min_reads; a consultant authorises the final report with the integrated diagnosis."
+
+[links]
+implemented-by = ["SRS-DEC-008", "SRS-DEC-009", "SRS-DEC-010", "SRS-REV-004", "SRS-AUD-009", "SRS-AUD-010"]

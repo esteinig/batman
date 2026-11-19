@@ -57,11 +57,27 @@ discordant_if_high_in_other_family = true
 # laboratory's turnaround validation.
 max_age_minutes = 60
 
+# Final report (plan §3.1, §4.4 section 3). batman calls MGMT, copy number and fusions itself
+# from ROBIN's values with these rules; ROBIN's own calls are printed beside them.
 [mgmt]
-cutoff_pct = 25.0
+cutoff_pct = 25.0           # ROBIN's cut-off (137-site model)
 grey_zone_pct = 5.0         # +-5 % around the cutoff reported as "borderline"
-min_sites = 0               # PLACEHOLDER
+min_sites = 0               # PLACEHOLDER: fewest promoter CpG sites for an MGMT call
 
 [cnv]
-max_bin_width = 10_000_000
-require_visual_review = true
+max_bin_width = 10_000_000  # ROBIN: coarser bins are too low a resolution for CNV calls
+require_visual_review = true  # the reviewer must confirm the plot (cnv_reviewed in review.toml)
+gain = 0.3                  # ROBIN's arm thresholds on its normalised track (0 = expected)
+loss = -0.3
+min_arm_fraction = 0.4      # ROBIN: 40 % of an arm's bins beyond the threshold
+focal_gain = 1.5            # PLACEHOLDER: gene median for a high-level gain (amplification)
+focal_loss = -1.0           # PLACEHOLDER: gene median for a deep loss (deletion)
+genes = ["EGFR", "CDKN2A", "CDKN2B", "PTEN", "PDGFRA", "CDK4", "MDM2", "MYCN", "MYC"]
+
+[fusion]
+min_reads = 4               # ROBIN's minimum read support for a validated breakpoint
+
+[final]
+settle_minutes = 120        # results written up to 2 h after the cut-off count as at the cut-off
+min_target_depth = 10.0     # PLACEHOLDER: targets below this mean depth are listed
+robin_versions = []         # ROBIN versions validated with these rules, e.g. ["0.6.0"]

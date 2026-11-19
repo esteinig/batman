@@ -115,6 +115,12 @@ pub enum Command {
         #[arg(short, long, value_name = "PATH")]
         output: Option<PathBuf>,
     },
+    /// Write the ROBIN exporter built into this batman (run it in ROBIN's environment).
+    Exporter {
+        /// Where to write `robin_export.py` (must not exist).
+        #[arg(short, long, value_name = "PATH")]
+        output: PathBuf,
+    },
     /// Recompute the hashes of stored reports against their manifests, or identify a PDF.
     Verify {
         /// Report store directory.

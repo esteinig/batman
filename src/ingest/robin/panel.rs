@@ -24,6 +24,86 @@ pub struct PanelCheck {
     pub bed: InputFile,
     /// `panel_bed_sha256` from `rules.toml`.
     pub expected_bed_sha256: String,
+    /// The regions of the BED, for gene positions (not recorded: the hash identifies them).
+    #[serde(skip)]
+    pub regions: Vec<BedRegion>,
+}
+
+/// One region of the panel BED.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BedRegion {
+    /// Chromosome.
+    pub chrom: String,
+    /// Start (0-based).
+    pub start: u64,
+    /// End.
+    pub end: u64,
+    /// Gene names in the name column (ROBIN joins several with commas).
+    pub names: Vec<String>,
+}
+
+impl PanelCheck {
+    /// Span of `gene` in the panel BED: its chromosome and the smallest interval covering every
+    /// region that names it; `None` if no region names it.
+    #[must_use]
+    pub fn gene_span(&self, gene: &str) -> Option<(String, u64, u64)> {
+        let mut span: Option<(String, u64, u64)> = None;
+        for r in self
+            .regions
+            .iter()
+            .filter(|r| r.names.iter().any(|n| n == gene))
+        {
+            span = Some(match span {
+                None => (r.chrom.clone(), r.start, r.end),
+                Some((c, s, e)) if c == r.chrom => (c, s.min(r.start), e.max(r.end)),
+                Some(other) => other,
+            });
+        }
+        span
+    }
+}
+
+/// Parses the regions of a BED file: lines with chromosome, start, end and name.
+fn regions(path: &Path, bytes: &[u8]) -> Result<Vec<BedRegion>> {
+    let text = String::from_utf8_lossy(bytes);
+    let mut out = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        let line = line.trim_end();
+        if line.is_empty()
+            || line.starts_with('#')
+            || line.starts_with("track")
+            || line.starts_with("browser")
+        {
+            continue;
+        }
+        let cols: Vec<&str> = line.split('\t').collect();
+        if cols.len() < 3 {
+            return Err(Error::format(
+                path,
+                format!("line {}: fewer than 3 columns", i + 1),
+            ));
+        }
+        let num = |v: &str| {
+            v.trim().parse::<u64>().map_err(|_| {
+                Error::format(path, format!("line {}: {v:?} is not a position", i + 1))
+            })
+        };
+        out.push(BedRegion {
+            chrom: cols[0].to_owned(),
+            start: num(cols[1])?,
+            end: num(cols[2])?,
+            names: cols
+                .get(3)
+                .map(|n| {
+                    n.split(',')
+                        .map(|g| g.trim().to_owned())
+                        .filter(|g| !g.is_empty())
+                        .collect()
+                })
+                .unwrap_or_default(),
+        });
+    }
+    Ok(out)
 }
 
 /// Checks the run's panel and the panel BED against the rules.
@@ -42,7 +122,7 @@ pub fn check(run: &RunInfo, rules: &Rules, bed_path: &Path) -> Result<PanelCheck
             found: run.analysis_panel.clone(),
         });
     }
-    let (_, bed) = read_stable(bed_path)?;
+    let (bytes, bed) = read_stable(bed_path)?;
     if !bed.sha256.eq_ignore_ascii_case(&rules.panel_bed_sha256) {
         return Err(Error::PanelBedMismatch {
             path: bed_path.to_path_buf(),
@@ -55,6 +135,7 @@ pub fn check(run: &RunInfo, rules: &Rules, bed_path: &Path) -> Result<PanelCheck
         expected_panel: rules.expected_panel.clone(),
         bed,
         expected_bed_sha256: rules.panel_bed_sha256.to_ascii_lowercase(),
+        regions: regions(bed_path, &bytes)?,
     })
 }
 
@@ -82,12 +163,16 @@ mod tests {
     fn matching_panel_and_bed_pass() {
         let dir = tempfile::tempdir().unwrap();
         let bed = dir.path().join("rCNS2_panel_name_uniq.bed");
-        fs::write(&bed, "chr1\t1\t100\tGENE\n").unwrap();
+        let text = "chr1\t1\t100\tGENE\nchr9\t200\t300\tCDKN2A,CDKN2B\nchr9\t150\t220\tCDKN2A\n";
+        fs::write(&bed, text).unwrap();
         let mut rules = rules();
-        rules.panel_bed_sha256 = sha256_hex(b"chr1\t1\t100\tGENE\n").to_ascii_uppercase();
+        rules.panel_bed_sha256 = sha256_hex(text.as_bytes()).to_ascii_uppercase();
         let checked = check(&run("rCNS2"), &rules, &bed).unwrap();
         assert_eq!(checked.analysis_panel, "rCNS2");
         assert_eq!(checked.bed.sha256, checked.expected_bed_sha256);
+        assert_eq!(checked.gene_span("CDKN2A"), Some(("chr9".into(), 150, 300)));
+        assert_eq!(checked.gene_span("CDKN2B"), Some(("chr9".into(), 200, 300)));
+        assert_eq!(checked.gene_span("EGFR"), None);
     }
 
     /// Verifies: SRS-ING-004

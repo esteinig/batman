@@ -1,0 +1,10 @@
+id = "HAZ-021"
+kind = "haz"
+title = "Wrong MGMT, copy number or fusion call"
+status = "draft"
+text = "Cause: A threshold differs from the validated one, ROBIN's track is misread, a fusion has too little support, or a copy number artefact is taken as a change."
+source = ["Plan §4.4", "Plan §9.2"]
+
+[links]
+leads-to = ["HS-021"]
+affects = ["SWI-DECIDE", "SWI-AUDIT"]

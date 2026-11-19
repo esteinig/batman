@@ -1,0 +1,12 @@
+id = "SRS-DEC-009"
+kind = "srs"
+title = "Copy number calls"
+status = "draft"
+text = """
+batman calls each autosome arm gained when the median of its finite bins is above `[cnv] gain` and more than `min_arm_fraction` of them are above it, lost likewise below `loss` (ROBIN's rule); both arms in the same direction are a whole-chromosome event. Sex chromosomes and arms without finite bins are not called, and nothing is called when the bin width exceeds `max_bin_width`. `+7/−10` and `1p/19q codeletion` are named. Each gene in `[cnv] genes` is located in the panel BED and called a high-level gain at or above `focal_gain` or a deep loss at or below `focal_loss`.
+"""
+source = ["Plan §4.4", "Plan §10 phase 4"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-DECIDE"]

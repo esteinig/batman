@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! ROBIN sample output directory (`<robin-work-dir>/<sample_id>/`), read natively.
 //!
-//! v1 reads the files the provisional methylation report needs: `master.csv` and the four
-//! classifier score files. MGMT, coverage, the Python exporter's JSON and ROBIN version and
-//! asset checks follow with the final report (roadmap phases 2 and 4).
+//! `master.csv` and the four classifier score files feed every report. The final report adds
+//! the MGMT result files, target and genome coverage, and the exporter's JSON with copy
+//! number, fusions, the ROBIN version and the model asset check. Every file is optional except
+//! `master.csv`: what is missing is recorded and cannot be reported.
 
+pub mod coverage;
+pub mod export;
 pub mod master;
+pub mod mgmt;
 pub mod panel;
 pub mod scores;
 
@@ -33,10 +37,19 @@ pub struct RobinSample {
     pub master_file: InputFile,
     /// Score history of each classifier whose file exists.
     pub scores: BTreeMap<ClassifierId, ScoreSeries>,
+    /// Every MGMT result file, oldest analysis first.
+    pub mgmt: Vec<mgmt::MgmtFile>,
+    /// Target coverage, if written.
+    pub targets: Option<coverage::Targets>,
+    /// Per-contig coverage, if written.
+    pub genome: Option<coverage::Genome>,
+    /// The exporter's JSON, if written.
+    pub export: Option<export::LoadedExport>,
 }
 
 impl RobinSample {
-    /// Reads `master.csv` and every classifier score file present in `dir`.
+    /// Reads `master.csv`, every classifier score file present in `dir`, the MGMT and coverage
+    /// files and the exporter's JSON.
     ///
     /// A missing score file is not an error: the classifier is recorded as missing in the
     /// snapshot and cannot contribute to a call.
@@ -46,7 +59,7 @@ impl RobinSample {
     /// [`Error::Missing`] if `dir` or `master.csv` does not exist; any error from reading or
     /// parsing the files.
     ///
-    /// Implements: SRS-ING-001, SRS-ING-003, SRS-ING-005
+    /// Implements: SRS-ING-001, SRS-ING-003, SRS-ING-005, SRS-ING-006, SRS-ING-007
     pub fn load(dir: &Path) -> Result<Self> {
         if !dir.is_dir() {
             return Err(Error::Missing {
@@ -81,12 +94,30 @@ impl RobinSample {
             );
             scores.insert(id, series);
         }
+        let mgmt = mgmt::load_all(dir)?;
+        let targets = coverage::load_targets(dir)?;
+        let genome = coverage::load_genome(dir)?;
+        let export = match find_ci(dir, export::FILE)? {
+            Some(path) => Some(export::load(&path, &sample_id)?),
+            None => None,
+        };
+        log::debug!(
+            "{sample_id}: {} MGMT files, target coverage {}, genome coverage {}, export {}",
+            mgmt.len(),
+            if targets.is_some() { "yes" } else { "no" },
+            if genome.is_some() { "yes" } else { "no" },
+            if export.is_some() { "yes" } else { "no" }
+        );
         Ok(Self {
             dir: dir.to_path_buf(),
             sample_id,
             run,
             master_file,
             scores,
+            mgmt,
+            targets,
+            genome,
+            export,
         })
     }
 

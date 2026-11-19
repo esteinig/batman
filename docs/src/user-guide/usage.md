@@ -36,6 +36,12 @@ read-only; batman never overwrites it.
 
 Time points: `90m`, `2h`, `1h30m` (1 minute to 7 days).
 
+When the sample directory also has ROBIN's MGMT results (`<n>_mgmt.csv`, `final_mgmt.csv`),
+target and genome coverage (`target_coverage.csv` or `bed_coverage_main.csv`,
+`coverage_main.csv`) or the exporter's `batman_export.json`, the snapshot records them for the
+final report. A file counts only if it was written by the cut-off plus `[final] settle_minutes`;
+later files are left out and listed in the snapshot and on the draft.
+
 ### `decide --snapshot <PATH> --rules <PATH> --labels <PATH> [-o <PATH>]`
 
 Applies the decision rules (data gate, tier, stability, label harmonisation, integration) to a
@@ -43,7 +49,7 @@ snapshot and prints the proposed result as JSON. The snapshot's content ID is ch
 an edited snapshot is refused. The proposal is not a reported result: a reviewer must accept or
 override it with `review.toml` before it is issued.
 
-### `render --snapshot <PATH> --request <PATH> --lab <PATH> --rules <PATH> --labels <PATH> [--history <PATH>]... [--type provisional|interim] -o <PATH> [--model <PATH>]`
+### `render --snapshot <PATH> --request <PATH> --lab <PATH> --rules <PATH> --labels <PATH> [--history <PATH>]... [--type provisional|interim|final] -o <PATH> [--model <PATH>]`
 
 Renders a **draft** report for review: PDF/A-2a with PDF/UA-1, a DRAFT watermark on every page
 and no authorisation. The snapshot is decided again (so the panel check runs), and the request's
@@ -60,8 +66,41 @@ batman render --snapshot snap_2h.json --history snap_1h.json --request request.j
 
 The draft lists notes for the reviewer on page 1, for example unapproved rules or that the
 laboratory's fonts were not supplied (`[report] fonts_dir` in `lab.toml`) and embedded fallback
-fonts were used. The same inputs always give a byte-identical PDF. Final reports arrive with a
-later version.
+fonts were used. The same inputs always give a byte-identical PDF.
+
+With `--type final` the draft is the final report: page 1 gets the integrated diagnosis box
+(filled from `review.toml`) and a summary of the molecular findings, and section 3 prints the
+MGMT gauge, the copy number arm chart and gene table, the fusions with their read support, the
+target coverage and the ROBIN version and asset check. The time-point ladder and the table of
+agreement with each issued provisional and interim report of the specimen are read from the
+report store (`[store] path` in `lab.toml`), not from `--history`. The notes on page 1 list
+anything that stops the final report from being issued.
+
+### `exporter -o <PATH>`
+
+Writes the ROBIN exporter built into this batman, `robin_export.py`. Copy batman's exporter,
+never another version: batman compares the SHA-256 recorded in each export with its own, and a
+final report is refused for an export from another exporter. Run it in ROBIN's Python
+environment (it needs NumPy and pandas, and uses ROBIN's breakpoint validation for fusions when
+ROBIN is importable) after the run has finished:
+
+```sh
+batman exporter -o robin_export.py
+conda run -n robin python -I robin_export.py <robin_work_dir>/<sample_id> \
+  --out <robin_work_dir>/<sample_id>/batman_export.json
+```
+
+`--cytobands`, `--assets-json` and `--models-dir` default to the files of the ROBIN installed
+in that environment; give them when ROBIN is not importable there.
+
+It writes the copy number bins, arm spans and sex estimate, the fusion candidates, the ROBIN
+version, every model asset's SHA-256 checked against ROBIN's `assets.json`, and the size, mtime
+and SHA-256 of each file it read. It never overwrites an export (exit code 2) and makes it
+read-only. `--no-asset-hashes` skips hashing the models; such an export can be drafted from but
+not issued.
+
+The formats were taken from the ROBIN 0.6.0 source and tested on synthetic files; they have not
+yet been checked against a real ROBIN run.
 
 ### `review <report inputs> --review <PATH> -o <PATH>`
 
@@ -71,6 +110,12 @@ the confidence reported next to the one batman proposed. The reporter and each g
 report must be on the roster (`[[staff]]` in `lab.toml`). An override in `[result]` can only lower
 the confidence (high, caution, no call) and needs a reason; with `auto_tier = false` it is
 required. Nothing from the review is logged.
+
+For a final report (`--type final`) the review also gives the integrated diagnosis in
+`[integrated]` (`diagnosis`, `histology`, `grade`, and optionally `molecular`), and
+`cnv_reviewed = true` once the copy number plot has been looked at, when `[cnv]
+require_visual_review` is set. `[integrated]` in the review of a provisional or interim report is
+an error.
 
 ### `store-init --lab <PATH>`
 
@@ -89,6 +134,14 @@ The report gets the store's next ID (`<prefix>-<year>-<5 digits>`), the PROVISIO
 watermark, filled signature slots and the authorisation time as its date, and is stored with its
 model, snapshot, request, review and a manifest of SHA-256 values. `-o` also writes a copy to
 send. Standard output gives the ID, the stored path and the PDF's SHA-256.
+
+A final report (`--type final`) needs `authorise_final = true` as well on the roster, and is
+refused while any molecular result is missing or failed: no MGMT, copy number, fusion or
+coverage result in the snapshot, bins coarser than `[cnv] max_bin_width`, a ROBIN version not in
+`[final] robin_versions`, an export from another exporter, a model asset not hashed or not
+matching, no `[integrated]` diagnosis, `cnv_reviewed` not set, or a result that differs from an
+issued earlier report of the specimen without a comment saying why. The age of the data is not
+checked for a final report. It has no watermark.
 
 ```sh
 batman store-init --lab lab.toml

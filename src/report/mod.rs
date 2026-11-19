@@ -7,6 +7,7 @@
 
 pub mod charts;
 pub mod headline;
+pub mod molecular;
 pub mod sections;
 pub mod status;
 
@@ -29,6 +30,7 @@ use crate::model::rules::{Loaded, Rules};
 use crate::model::snapshot::{ClassifierStatus, Snapshot, T0Source};
 use crate::report::charts::{Chart, Stage, TimeAxis, thousands};
 use crate::report::headline::Headline;
+use crate::report::molecular::{AgreementRow, EarlierReport, IntegratedBlock, MolecularBlock};
 use crate::report::sections::Section;
 use crate::report::status::{ReportKind, ReportStatus};
 use crate::snapshot::timepoint::Timepoint;
@@ -72,6 +74,16 @@ pub struct ReportModel {
     pub ladder: Vec<LadderStep>,
     /// Section registry.
     pub sections: Vec<Section>,
+    /// Final report: the layered integrated diagnosis.
+    pub integrated: Option<IntegratedBlock>,
+    /// Final report: MGMT, copy number, fusions and coverage (section 3).
+    pub molecular: Option<MolecularBlock>,
+    /// Final report: agreement with each issued provisional or interim report of the specimen.
+    pub agreement: Vec<AgreementRow>,
+    /// Final report: statement above the agreement table.
+    pub agreement_note: String,
+    /// Final report: one line on page 1 summarising the agreement.
+    pub agreement_line: String,
     /// Sequencing run facts.
     pub run: RunBlock,
     /// Decision values in force.
@@ -213,7 +225,7 @@ pub struct Assay {
     /// Intended use.
     pub intended_use: &'static str,
     /// Method summary.
-    pub method: &'static str,
+    pub method: String,
     /// Known limitations.
     pub limitations: Vec<&'static str>,
 }
@@ -316,6 +328,8 @@ pub struct RunBlock {
     pub starts: Vec<String>,
     /// Classifier updates at the cut-off, e.g. `Sturgeon 12`.
     pub updates: Vec<String>,
+    /// Sequencing quality from ROBIN's coverage files, when available at the cut-off.
+    pub qc: Vec<[String; 2]>,
 }
 
 /// Decision values in force (section 5).
@@ -500,6 +514,10 @@ pub struct Inputs<'a> {
     pub review: Option<&'a Reviewed>,
     /// Draft or issued.
     pub release: &'a Release,
+    /// Issued provisional and interim reports of the specimen, from the store (final reports).
+    pub earlier_reports: &'a [EarlierReport],
+    /// Why the store could not be read for them, if it could not.
+    pub earlier_note: Option<&'a str>,
 }
 
 /// Builds the report model.
@@ -510,7 +528,7 @@ pub struct Inputs<'a> {
 /// laboratory's time zone is unknown or an earlier snapshot is not from the same run or not
 /// earlier.
 ///
-/// Implements: SRS-RPT-002, SRS-RPT-004, SRS-RPT-005, SRS-RND-003
+/// Implements: SRS-RPT-002, SRS-RPT-004, SRS-RPT-005, SRS-RND-003, SRS-RPT-010, SRS-RPT-011
 #[expect(
     clippy::too_many_lines,
     reason = "one struct literal that lists every part of the model in order"
@@ -591,6 +609,64 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
         ));
     }
     notes.extend(proposal.warnings.iter().cloned());
+    if kind == ReportKind::Final && matches!(inputs.release, Release::Draft) {
+        match &proposal.molecular {
+            None => notes.push(
+                "No MGMT, copy number, fusion or coverage results in the snapshot: a final report cannot be issued.".into(),
+            ),
+            Some(m) => notes.extend(
+                m.problems
+                    .iter()
+                    .map(|p| format!("Final report cannot be issued: {p}.")),
+            ),
+        }
+        if let Some(m) = &snapshot.molecular {
+            notes.extend(m.excluded.iter().map(|e| format!("Not used: {e}.")));
+        }
+    }
+    let headline = match inputs.review {
+        None => headline::headline(proposal, min_gate),
+        Some(r) => headline::headline(proposal, min_gate).reviewed(r),
+    };
+    let final_ = kind == ReportKind::Final;
+    let agreement = if final_ {
+        molecular::agreement(&headline, inputs.earlier_reports)
+    } else {
+        Vec::new()
+    };
+    let agreement_note = match (final_, inputs.earlier_note, agreement.is_empty()) {
+        (false, _, _) => String::new(),
+        (true, Some(why), _) => format!("Earlier reports could not be read: {why}."),
+        (true, None, true) => {
+            "No provisional or interim report of this specimen has been issued.".into()
+        }
+        (true, None, false) => {
+            "Agreement of this final result with each issued provisional and interim report of the specimen (plan §3.2 rule 6), compared at the CNS5 family and type."
+                .into()
+        }
+    };
+    let differing = agreement.iter().filter(|a| a.differs).count();
+    let agreement_line = match (final_, agreement.len(), differing) {
+        (false, _, _) => String::new(),
+        (true, 0, _) => agreement_note.clone(),
+        (true, n, 0) => format!(
+            "Consistent with {} issued earlier report{} of this specimen (section 6).",
+            if n == 1 {
+                "the".to_owned()
+            } else {
+                format!("all {n}")
+            },
+            if n == 1 { "" } else { "s" }
+        ),
+        (true, n, d) => format!(
+            "DIFFERS from {d} of {n} issued earlier report{} of this specimen (section 6).",
+            if n == 1 { "" } else { "s" }
+        ),
+    };
+    let molecular_block = match (final_, &proposal.molecular, &snapshot.molecular) {
+        (true, Some(d), Some(m)) => Some(molecular::block(d, m, inputs.review, &when)),
+        _ => None,
+    };
     let (lang, region) = split_language(profile.language);
     Ok(ReportModel {
         schema: SCHEMA,
@@ -602,7 +678,7 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
             status,
             status_label: status.label().to_uppercase(),
             badge: status.badge(kind),
-            watermark: Some(status.watermark(kind).to_owned()),
+            watermark: status.watermark(kind).map(str::to_owned),
             title: TITLE.into(),
             issued,
             caution: kind.caution().into(),
@@ -656,13 +732,22 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
             id: "cns-methylation",
             title: TITLE,
             intended_use: sections::INTENDED_USE,
-            method: sections::METHOD,
-            limitations: sections::LIMITATIONS.to_vec(),
+            method: if final_ {
+                format!("{} {}", sections::METHOD, sections::METHOD_FINAL)
+            } else {
+                sections::METHOD.to_owned()
+            },
+            limitations: if final_ {
+                sections::LIMITATIONS
+                    .iter()
+                    .chain(&sections::LIMITATIONS_FINAL)
+                    .copied()
+                    .collect()
+            } else {
+                sections::LIMITATIONS.to_vec()
+            },
         },
-        headline: match inputs.review {
-            None => headline::headline(proposal, min_gate),
-            Some(r) => headline::headline(proposal, min_gate).reviewed(r),
-        },
+        headline,
         timing,
         classifiers: classifier_rows(inputs, &stages, &axis, &tz, style),
         charts: Charts {
@@ -674,6 +759,11 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
         },
         ladder,
         sections: sections::cns_sections(kind),
+        integrated: final_.then(|| molecular::integrated(inputs.review)),
+        molecular: molecular_block,
+        agreement,
+        agreement_note,
+        agreement_line,
         run: RunBlock {
             sample_id: snapshot.sample_id.clone(),
             panel: snapshot.panel.analysis_panel.clone(),
@@ -687,6 +777,7 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
                         .map(|c| format!("{} {}", id.display_name(), c.n_updates))
                 })
                 .collect(),
+            qc: run_qc(proposal),
         },
         method: method(inputs.rules, proposal),
         signatures: signatures(inputs, &when),
@@ -712,6 +803,29 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
         provenance: provenance(inputs),
         notes,
     })
+}
+
+/// Sequencing quality rows for section 4, from the coverage files at the cut-off.
+fn run_qc(proposal: &ProposedResult) -> Vec<[String; 2]> {
+    let Some(c) = proposal
+        .molecular
+        .as_ref()
+        .and_then(|m| m.coverage.as_ref())
+    else {
+        return Vec::new();
+    };
+    let mut rows = Vec::new();
+    if let Some(r) = c.reads {
+        rows.push(["Reads mapped".to_owned(), thousands(r)]);
+    }
+    if let Some(g) = c.genome_depth {
+        rows.push(["Mean genome depth".to_owned(), format!("{g:.2}×")]);
+    }
+    rows.push([
+        "Mean panel target depth".to_owned(),
+        format!("{:.1}× over {} targets", c.mean_depth, c.targets),
+    ]);
+    rows
 }
 
 /// The signature slots: reporter and authoriser with role and registration (decision D4), and

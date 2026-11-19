@@ -87,6 +87,9 @@ pub struct Staff {
     /// May run `authorise` and `amend`.
     #[serde(default)]
     pub authorise: bool,
+    /// May also authorise final reports: a consultant (plan §9.2). Needs `authorise`.
+    #[serde(default)]
+    pub authorise_final: bool,
 }
 
 impl Staff {

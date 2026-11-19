@@ -11,6 +11,7 @@
 | cargo-cyclonedx | 0.5.9 | `cargo xtask sbom` |
 | cocogitto (`cog`) | 7.0.0 | Commit checks, git hooks, releases |
 | mdBook | 0.5.4 | `mdbook serve docs` |
+| Python 3 with NumPy and pandas | CI uses Python 3.13, NumPy 2.5.3, pandas 3.0.5 | The exporter test (`tests/export.rs`); `BATMAN_PYTHON` names the interpreter, `BATMAN_SKIP_PYTHON=1` skips it locally |
 
 ```sh
 rustup show

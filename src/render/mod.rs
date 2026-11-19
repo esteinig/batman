@@ -356,6 +356,10 @@ pub struct Prepared {
     pub assets: Assets,
     /// Report kind.
     pub kind: crate::report::status::ReportKind,
+    /// Issued provisional and interim reports of the specimen (final reports).
+    pub earlier_reports: Vec<crate::report::molecular::EarlierReport>,
+    /// Why they could not be read, if they could not.
+    pub earlier_note: Option<String>,
 }
 
 /// Loads every input, decides the snapshot (with the panel check), checks the request is for
@@ -389,6 +393,20 @@ pub fn prepare(req: &DraftRequest<'_>) -> Result<Prepared> {
         let decided = crate::decide::decide(&earlier, &rules, &labels)?;
         history.push((earlier, decided));
     }
+    let (earlier_reports, earlier_note) = if req.kind == crate::report::status::ReportKind::Final {
+        final_history(
+            &lab,
+            &request.value,
+            &snapshot,
+            req,
+            &rules,
+            &labels,
+            &mut history,
+            &mut history_files,
+        )
+    } else {
+        (Vec::new(), None)
+    };
     let review = match req.review {
         None => None,
         Some(path) => {
@@ -413,7 +431,70 @@ pub fn prepare(req: &DraftRequest<'_>) -> Result<Prepared> {
         review,
         assets,
         kind: req.kind,
+        earlier_reports,
+        earlier_note,
     })
+}
+
+/// For a final report: the issued provisional and interim reports of the specimen from the
+/// store, for the agreement table, and (when no `--history` is given) their stored snapshots
+/// as the earlier time points of the ladder (decision D13). Returns the reports and, if the
+/// store could not be read, why.
+///
+/// Implements: SRS-AUD-008
+#[expect(
+    clippy::too_many_arguments,
+    reason = "fills the history of prepare in place"
+)]
+fn final_history(
+    lab: &Loaded<Lab>,
+    request: &crate::model::request::Request,
+    snapshot: &crate::model::snapshot::Snapshot,
+    req: &DraftRequest<'_>,
+    rules: &Loaded<crate::model::rules::Rules>,
+    labels: &Loaded<crate::model::labels::LabelMap>,
+    history: &mut Vec<(
+        crate::model::snapshot::Snapshot,
+        crate::decide::ProposedResult,
+    )>,
+    history_files: &mut Vec<(Vec<u8>, crate::model::provenance::InputFile)>,
+) -> (Vec<crate::report::molecular::EarlierReport>, Option<String>) {
+    let store = match crate::audit::lifecycle::lab_store(lab) {
+        Ok(Some(store)) => store,
+        Ok(None) => {
+            return (
+                Vec::new(),
+                Some("no report store is configured ([store] in lab.toml)".into()),
+            );
+        }
+        Err(e) => return (Vec::new(), Some(e.to_string())),
+    };
+    let list = match crate::audit::lifecycle::earlier_issued(&store, &request.specimen.id) {
+        Ok(list) => list,
+        Err(e) => return (Vec::new(), Some(e.to_string())),
+    };
+    if req.history.is_empty() {
+        // The latest issued report at each earlier time point of the same run.
+        for e in list.iter().rev() {
+            let s = &e.snapshot;
+            let same_run = s.sample_id == snapshot.sample_id && s.t0 == snapshot.t0;
+            let earlier = s.timepoint.minutes() < snapshot.timepoint.minutes();
+            let taken = history.iter().any(|(h, _)| h.timepoint == s.timepoint);
+            if !(same_run && earlier) || taken {
+                continue;
+            }
+            match crate::decide::decide(s, rules, labels) {
+                Ok(decided) => {
+                    history.push((s.clone(), decided));
+                    history_files.push(e.file.clone());
+                }
+                Err(err) => {
+                    return (Vec::new(), Some(format!("{}: {err}", e.report.report_id)));
+                }
+            }
+        }
+    }
+    (list.into_iter().map(|e| e.report).collect(), None)
 }
 
 impl Prepared {
@@ -436,6 +517,8 @@ impl Prepared {
             environment: &self.assets.environment,
             review: self.review.as_ref(),
             release,
+            earlier_reports: &self.earlier_reports,
+            earlier_note: self.earlier_note.as_deref(),
         })
     }
 }

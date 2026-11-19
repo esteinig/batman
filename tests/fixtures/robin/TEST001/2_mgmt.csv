@@ -1,0 +1,6 @@
+"average","sites","avg_coverage","pred","status","message"
+33.8,136,14.6,0.83,"Methylated","Synthetic test result.
+
+Number of sites used = 136
+Average methylation = 33.80%
+Predicted MGMT promoter status = Methylated"

@@ -35,12 +35,18 @@ pub struct Rules {
     pub classifier: BTreeMap<ClassifierId, ClassifierRules>,
     /// Cross-classifier integration.
     pub integrate: IntegrateRules,
-    /// MGMT rules (used by the final report; parsed and kept for provenance in v1).
+    /// MGMT rules; a final report cannot be issued without them.
     #[serde(default)]
     pub mgmt: Option<MgmtRules>,
-    /// CNV rules (used by the final report; parsed and kept for provenance in v1).
+    /// Copy number rules; a final report cannot be issued without them.
     #[serde(default)]
     pub cnv: Option<CnvRules>,
+    /// Fusion rules; a final report cannot be issued without them.
+    #[serde(default)]
+    pub fusion: Option<FusionRules>,
+    /// Final report rules; a final report cannot be issued without them.
+    #[serde(default, rename = "final")]
+    pub final_: Option<FinalRules>,
     /// Rules for issuing a report; `authorise` refuses without them.
     #[serde(default)]
     pub issue: Option<IssueRules>,
@@ -126,14 +132,49 @@ pub struct MgmtRules {
     pub min_sites: u64,
 }
 
-/// CNV rules.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// Copy number rules, on the scale of ROBIN's normalised track (sample minus reference;
+/// 0 is the expected copy number).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CnvRules {
     /// Largest bin width (bp) accepted.
     pub max_bin_width: u64,
-    /// CNV findings need visual review before reporting.
+    /// CNV findings need visual review before reporting (`cnv_reviewed` in `review.toml`).
     pub require_visual_review: bool,
+    /// An arm whose median is above this, with enough bins above it, is gained.
+    pub gain: f64,
+    /// An arm whose median is below this, with enough bins below it, is lost.
+    pub loss: f64,
+    /// Fraction of an arm's bins that must be beyond the threshold (0–1).
+    pub min_arm_fraction: f64,
+    /// A gene whose median is at or above this is reported as a high-level gain.
+    pub focal_gain: f64,
+    /// A gene whose median is at or below this is reported as a deep loss.
+    pub focal_loss: f64,
+    /// Genes assessed for focal changes, by panel BED name, e.g. `EGFR`, `CDKN2A`.
+    pub genes: Vec<String>,
+}
+
+/// Fusion rules.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FusionRules {
+    /// Fewest supporting reads for a fusion to be reported.
+    pub min_reads: u32,
+}
+
+/// `[final]`: what a final report needs beyond the classification.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FinalRules {
+    /// MGMT, copy number, fusion and coverage files written up to this many minutes after the
+    /// data cut-off are taken as the results at the cut-off (ROBIN writes them after it has
+    /// analysed the data); files written later are not used.
+    pub settle_minutes: u32,
+    /// Panel targets below this mean depth are listed as low coverage.
+    pub min_target_depth: f64,
+    /// ROBIN versions the rules were validated with; another version refuses a final report.
+    pub robin_versions: Vec<String>,
 }
 
 /// A configuration file together with the record of the bytes it was parsed from.
@@ -283,6 +324,7 @@ impl Rules {
             }
             Some(_) => {}
         }
+        validate_final(self, &mut findings);
         findings
     }
 
@@ -323,6 +365,79 @@ fn validate_classifier(id: ClassifierId, rules: &ClassifierRules, findings: &mut
             "[classifier.{id}] min_probes is set but ROBIN writes no probe count for {}",
             id.display_name()
         )));
+    }
+}
+
+fn validate_final(rules: &Rules, findings: &mut Vec<Finding>) {
+    let missing: Vec<&str> = [
+        ("[mgmt]", rules.mgmt.is_none()),
+        ("[cnv]", rules.cnv.is_none()),
+        ("[fusion]", rules.fusion.is_none()),
+        ("[final]", rules.final_.is_none()),
+    ]
+    .into_iter()
+    .filter_map(|(name, absent)| absent.then_some(name))
+    .collect();
+    if !missing.is_empty() {
+        findings.push(Finding::warning(format!(
+            "{} not set: final reports cannot be authorised",
+            missing.join(", ")
+        )));
+    }
+    if let Some(m) = &rules.mgmt {
+        if !(m.cutoff_pct.is_finite() && (0.0..=100.0).contains(&m.cutoff_pct)) {
+            findings.push(Finding::error(
+                "[mgmt] cutoff_pct must be between 0 and 100",
+            ));
+        }
+        if !(m.grey_zone_pct.is_finite() && m.grey_zone_pct >= 0.0) {
+            findings.push(Finding::error("[mgmt] grey_zone_pct must be 0 or more"));
+        }
+        if m.min_sites == 0 {
+            findings.push(Finding::warning(
+                "[mgmt] min_sites = 0 is a placeholder: set it from validation",
+            ));
+        }
+    }
+    if let Some(c) = &rules.cnv {
+        let finite = [
+            c.gain,
+            c.loss,
+            c.focal_gain,
+            c.focal_loss,
+            c.min_arm_fraction,
+        ]
+        .iter()
+        .all(|v| v.is_finite());
+        if !finite || c.loss >= 0.0 || c.gain <= 0.0 {
+            findings.push(Finding::error(
+                "[cnv] needs loss < 0 < gain (finite values)",
+            ));
+        }
+        if c.focal_gain < c.gain || c.focal_loss > c.loss {
+            findings.push(Finding::error(
+                "[cnv] focal_gain must be at least gain and focal_loss at most loss",
+            ));
+        }
+        if !(c.min_arm_fraction > 0.0 && c.min_arm_fraction <= 1.0) {
+            findings.push(Finding::error("[cnv] min_arm_fraction must be in (0, 1]"));
+        }
+        if c.max_bin_width == 0 {
+            findings.push(Finding::error("[cnv] max_bin_width must be at least 1"));
+        }
+    }
+    if let Some(FusionRules { min_reads: 0 }) = rules.fusion {
+        findings.push(Finding::error("[fusion] min_reads must be at least 1"));
+    }
+    if let Some(f) = &rules.final_ {
+        if !(f.min_target_depth.is_finite() && f.min_target_depth >= 0.0) {
+            findings.push(Finding::error("[final] min_target_depth must be 0 or more"));
+        }
+        if f.robin_versions.is_empty() {
+            findings.push(Finding::warning(
+                "[final] robin_versions is empty: final reports cannot be authorised",
+            ));
+        }
     }
 }
 

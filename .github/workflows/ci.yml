@@ -65,6 +65,16 @@ jobs:
       - uses: taiki-e/install-action@f7e5d7c961414b23f5b25b2da9294395d08513ad # v2.87.26
         with:
           tool: cargo-nextest@0.9.148
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.13"
+      - name: NumPy and pandas for the ROBIN exporter tests
+        shell: bash
+        run: |
+          python -m venv target/py
+          if [ "$RUNNER_OS" = Windows ]; then bin=target/py/Scripts; else bin=target/py/bin; fi
+          "$bin/python" -m pip install --quiet numpy==2.5.3 pandas==3.0.5
+          echo "BATMAN_PYTHON=$PWD/$bin/python" >> "$GITHUB_ENV"
       - run: cargo xtask test unit
       - run: cargo xtask test integration
       - run: cargo xtask test doc
@@ -138,6 +148,16 @@ jobs:
       - uses: taiki-e/install-action@f7e5d7c961414b23f5b25b2da9294395d08513ad # v2.87.26
         with:
           tool: cargo-nextest@0.9.148,cargo-llvm-cov@0.9.1
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.13"
+      - name: NumPy and pandas for the ROBIN exporter tests
+        shell: bash
+        run: |
+          python -m venv target/py
+          if [ "$RUNNER_OS" = Windows ]; then bin=target/py/Scripts; else bin=target/py/bin; fi
+          "$bin/python" -m pip install --quiet numpy==2.5.3 pandas==3.0.5
+          echo "BATMAN_PYTHON=$PWD/$bin/python" >> "$GITHUB_ENV"
       - run: cargo xtask coverage --fail-under 80
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -165,7 +185,7 @@ jobs:
           cargo run --locked -q -- render --snapshot target/pdf/snap_2h.json \
             --request "$F/config/request.json" --lab "$F/config/lab.toml" \
             --rules "$F/config/rules.toml" --labels "$F/config/labels.csv" -o target/pdf/draft.pdf
-      - name: Issue and amend a report from the synthetic fixtures
+      - name: Issue and amend a provisional report and issue the final report
         run: |
           set -euo pipefail
           cargo build --locked -q
@@ -188,10 +208,10 @@ jobs:
           </project>
           POM
           mvn -q -B -f target/verapdf/pom.xml dependency:copy-dependencies -DoutputDirectory=lib
-      - name: Validate the draft and the issued, amended and superseded reports
+      - name: Validate the draft and the issued, amended, superseded and final reports
         run: |
           set -euo pipefail
-          for pdf in target/pdf/draft.pdf target/pdf/issued/{reviewed-draft,issued,amended,superseded}.pdf; do
+          for pdf in target/pdf/draft.pdf target/pdf/issued/{reviewed-draft,issued,amended,superseded,final-draft,final}.pdf; do
             for flavour in 2a ua1; do
               report="${pdf%.pdf}-verapdf-$flavour.txt"
               java -cp "target/verapdf/lib/*" org.verapdf.apps.GreenfieldCliWrapper \

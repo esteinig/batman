@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The pathologist's review (`review.toml`): who reported, the report comment, verbal
-//! communications of the result and any override of the proposed confidence, with its reason.
+//! communications of the result and any override of the proposed confidence, with its reason;
+//! for a final report also the layered integrated diagnosis and the copy number review.
 //!
 //! Written by the reporting pathologist for each report. Its free text can name the patient, so
 //! nothing from it is logged or quoted in an error message: errors name the field and position.
@@ -29,6 +30,28 @@ pub struct Review {
     /// Verbal communications of the result (phone or in person), in time order.
     #[serde(default)]
     pub verbal: Vec<Verbal>,
+    /// Final report: the copy number plot was inspected and the calls are confirmed (needed
+    /// when `[cnv] require_visual_review` is set).
+    #[serde(default)]
+    pub cnv_reviewed: bool,
+    /// Final report: the layered integrated diagnosis (WHO CNS5).
+    #[serde(default)]
+    pub integrated: Option<IntegratedDiagnosis>,
+}
+
+/// `[integrated]`: the layered integrated diagnosis of the final report (WHO CNS5).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IntegratedDiagnosis {
+    /// Layer 1: integrated diagnosis, e.g. `Glioblastoma, IDH-wildtype`.
+    pub diagnosis: String,
+    /// Layer 2: histopathological classification.
+    pub histology: String,
+    /// Layer 3: CNS WHO grade, e.g. `CNS WHO grade 4`.
+    pub grade: String,
+    /// Layer 4: molecular information, in the pathologist's words.
+    #[serde(default)]
+    pub molecular: String,
 }
 
 /// `[result]`: the confidence the pathologist reports.
@@ -126,7 +149,7 @@ impl Review {
 
     /// Empty required fields, by name.
     ///
-    /// Implements: SRS-REV-001
+    /// Implements: SRS-REV-001, SRS-REV-004
     #[must_use]
     pub fn problems(&self) -> Vec<String> {
         let mut out = Vec::new();
@@ -149,6 +172,17 @@ impl Review {
         if self.verbal.windows(2).any(|w| w[1].at < w[0].at) {
             out.push("[[verbal]] entries are not in time order".to_owned());
         }
+        if let Some(i) = &self.integrated {
+            for (name, value) in [
+                ("diagnosis", &i.diagnosis),
+                ("histology", &i.histology),
+                ("grade", &i.grade),
+            ] {
+                if value.trim().is_empty() {
+                    out.push(format!("[integrated] {name} is empty"));
+                }
+            }
+        }
         out
     }
 }
@@ -157,6 +191,20 @@ impl Review {
 #[allow(clippy::unwrap_used, reason = "tests")]
 mod tests {
     use super::{Confidence, Review};
+
+    /// Verifies: SRS-REV-004
+    #[test]
+    fn integrated_diagnosis_layers_must_be_filled() {
+        let mut r: Review = toml::from_str(
+            "reported_by = \"a\"\ncnv_reviewed = true\n[integrated]\ndiagnosis = \"Glioblastoma, IDH-wildtype\"\nhistology = \"Glioblastoma\"\ngrade = \"CNS WHO grade 4\"\n",
+        )
+        .unwrap();
+        assert!(r.problems().is_empty());
+        assert!(r.cnv_reviewed);
+        assert_eq!(r.integrated.as_ref().unwrap().molecular, "");
+        r.integrated.as_mut().unwrap().grade = " ".into();
+        assert!(r.problems().iter().any(|p| p.contains("grade")));
+    }
 
     const REVIEW: &str = r#"
 reported_by = "apathologist"

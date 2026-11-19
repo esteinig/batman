@@ -1,0 +1,12 @@
+id = "HS-020"
+kind = "hs"
+title = "A result from other data than stated is reported"
+status = "draft"
+harm = "Wrong treatment decision"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "serious"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-020"]

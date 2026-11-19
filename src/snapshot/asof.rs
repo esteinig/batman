@@ -119,6 +119,8 @@ pub fn rewind_snapshot(
         .iter()
         .map(|(id, c)| (*id, rewind(c, cutoff)))
         .collect();
+    // ROBIN keeps only its latest molecular results, which cannot be rewound.
+    out.molecular = None;
     out
 }
 

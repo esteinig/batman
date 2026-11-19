@@ -56,6 +56,7 @@ path = "/srv/batman-store"
 # Roster (decision D3): who may report and authorise. `account` is the operating system
 # (hospital sign-on) account, matched exactly; batman reads it from the operating system.
 # Authorising needs a registration (AU: the AHPRA number, three letters and ten digits).
+# Authorising a final report also needs authorise_final = true.
 [[staff]]
 account = "apathologist"
 name = "Dr A Pathologist"
@@ -63,6 +64,7 @@ role = "Neuropathologist"
 registration = "MED0000000000"
 report = true
 authorise = true
+authorise_final = true
 
 [[staff]]
 account = "aregistrar"

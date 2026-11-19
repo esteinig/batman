@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Report kind and lifecycle status (plan §9.2): a draft carries the DRAFT watermark and is never
-//! released; an issued or amended report carries the watermark of its kind (PROVISIONAL or
-//! INTERIM, since a final report follows); a superseded copy carries SUPERSEDED.
+//! released; an issued or amended provisional or interim report carries PROVISIONAL or INTERIM,
+//! since a final report follows; an issued final report carries none; a superseded copy carries
+//! SUPERSEDED.
 
 use serde::{Deserialize, Serialize};
 
-/// Kind of report (plan §3.1). Final reports need MGMT, CNV and fusion results and follow in a
-/// later version.
+/// Kind of report (plan §3.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "snake_case")]
 pub enum ReportKind {
@@ -14,6 +14,9 @@ pub enum ReportKind {
     Provisional,
     /// Optional interim report (e.g. T0 + 8 h).
     Interim,
+    /// Final report with MGMT, copy number, fusions, coverage and the integrated diagnosis;
+    /// authorised by a consultant.
+    Final,
 }
 
 impl ReportKind {
@@ -23,15 +26,17 @@ impl ReportKind {
         match self {
             Self::Provisional => "Provisional intraoperative",
             Self::Interim => "Interim",
+            Self::Final => "Final",
         }
     }
 
-    /// Watermark of an issued report of this kind.
+    /// Watermark of an issued report of this kind; none for a final report.
     #[must_use]
-    pub fn watermark(self) -> &'static str {
+    pub fn watermark(self) -> Option<&'static str> {
         match self {
-            Self::Provisional => "PROVISIONAL",
-            Self::Interim => "INTERIM",
+            Self::Provisional => Some("PROVISIONAL"),
+            Self::Interim => Some("INTERIM"),
+            Self::Final => None,
         }
     }
 
@@ -44,6 +49,9 @@ impl ReportKind {
             }
             Self::Interim => {
                 "Interim result. Must be interpreted together with histology. A final report will follow."
+            }
+            Self::Final => {
+                "Final report. The methylation class and molecular findings are one part of the integrated diagnosis given above."
             }
         }
     }
@@ -68,11 +76,11 @@ impl ReportStatus {
     ///
     /// Implements: SRS-RND-003, SRS-AUD-005
     #[must_use]
-    pub fn watermark(self, kind: ReportKind) -> &'static str {
+    pub fn watermark(self, kind: ReportKind) -> Option<&'static str> {
         match self {
-            Self::Draft => "DRAFT",
+            Self::Draft => Some("DRAFT"),
             Self::Issued | Self::Amended => kind.watermark(),
-            Self::Superseded => "SUPERSEDED",
+            Self::Superseded => Some("SUPERSEDED"),
         }
     }
 
@@ -109,13 +117,18 @@ mod tests {
     #[test]
     fn badges_and_watermarks_follow_the_status() {
         let p = ReportKind::Provisional;
-        assert_eq!(ReportStatus::Draft.watermark(p), "DRAFT");
-        assert_eq!(ReportStatus::Issued.watermark(p), "PROVISIONAL");
+        assert_eq!(ReportStatus::Draft.watermark(p), Some("DRAFT"));
+        assert_eq!(ReportStatus::Issued.watermark(p), Some("PROVISIONAL"));
         assert_eq!(
             ReportStatus::Amended.watermark(ReportKind::Interim),
-            "INTERIM"
+            Some("INTERIM")
         );
-        assert_eq!(ReportStatus::Superseded.watermark(p), "SUPERSEDED");
+        assert_eq!(ReportStatus::Superseded.watermark(p), Some("SUPERSEDED"));
+        let f = ReportKind::Final;
+        assert_eq!(ReportStatus::Issued.watermark(f), None);
+        assert_eq!(ReportStatus::Draft.watermark(f), Some("DRAFT"));
+        assert_eq!(ReportStatus::Superseded.watermark(f), Some("SUPERSEDED"));
+        assert_eq!(ReportStatus::Issued.badge(f), "FINAL");
         assert_eq!(ReportStatus::Issued.badge(p), "PROVISIONAL INTRAOPERATIVE");
         assert_eq!(
             ReportStatus::Amended.badge(p),

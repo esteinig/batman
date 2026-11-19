@@ -253,6 +253,7 @@ mod tests {
                 },
             },
             warnings: Vec::new(),
+            molecular: None,
         }
     }
 
