@@ -1,0 +1,12 @@
+id = "SRS-RPT-009"
+kind = "srs"
+title = "Section registry"
+status = "draft"
+text = """
+Reports follow a fixed CNS methylation section list: result summary, classification detail, molecular findings, sample and sequencing, method and limitations, report history, data and provenance, notes and glossary. Molecular findings are gated in provisional and interim reports with a statement that they follow in the final report.
+"""
+source = ["Plan §4.4", "Plan §7.6"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

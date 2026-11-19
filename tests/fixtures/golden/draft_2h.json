@@ -1,0 +1,340 @@
+{
+  "classifiers": [
+    {
+      "call": "Glioblastoma, IDH-wildtype",
+      "contributes": true,
+      "cpgs": "7,200",
+      "family": "Adult-type diffuse glioma",
+      "first_reportable": "T0 + 2 h 00 min",
+      "gate": "passed",
+      "name": "Sturgeon",
+      "raw_label": "GBM_IDHwt",
+      "score": "97.0",
+      "stable": "✔ 7 updates · 60 min",
+      "status": "result available",
+      "tier": "High",
+      "top5": [
+        {
+          "mapped": "Glioblastoma, IDH-wildtype (Adult-type diffuse glioma)",
+          "pct": 97.0,
+          "raw_label": "GBM_IDHwt",
+          "score": "97.0"
+        },
+        {
+          "mapped": "Medulloblastoma, SHH-activated (Embryonal tumour)",
+          "pct": 2.0,
+          "raw_label": "MB_SHH",
+          "score": "2.0"
+        },
+        {
+          "mapped": "Astrocytoma, IDH-mutant (Adult-type diffuse glioma)",
+          "pct": 1.0,
+          "raw_label": "A_IDH",
+          "score": "1.0"
+        }
+      ],
+      "updated": "04-Nov-2026 01:31 AEDT"
+    },
+    {
+      "call": "Glioblastoma, IDH-wildtype, RTK II",
+      "contributes": true,
+      "cpgs": "7,200",
+      "family": "Adult-type diffuse glioma",
+      "first_reportable": "T0 + 1 h 40 min",
+      "gate": "passed",
+      "name": "NanoDX",
+      "raw_label": "GBM_RTK_II",
+      "score": "60.0",
+      "stable": "✔ 5 updates · 40 min",
+      "status": "result available",
+      "tier": "High",
+      "top5": [
+        {
+          "mapped": "Glioblastoma, IDH-wildtype, RTK II (Adult-type diffuse glioma)",
+          "pct": 60.0,
+          "raw_label": "GBM_RTK_II",
+          "score": "60.0"
+        },
+        {
+          "mapped": "Medulloblastoma, SHH-activated (Embryonal tumour)",
+          "pct": 28.000000000000004,
+          "raw_label": "MB_SHH",
+          "score": "28.0"
+        },
+        {
+          "mapped": "Astrocytoma, IDH-mutant (Adult-type diffuse glioma)",
+          "pct": 12.0,
+          "raw_label": "A_IDH",
+          "score": "12.0"
+        }
+      ],
+      "updated": "04-Nov-2026 01:31 AEDT"
+    },
+    {
+      "call": "Glioblastoma",
+      "contributes": true,
+      "cpgs": "7,200",
+      "family": "Adult-type diffuse glioma",
+      "first_reportable": "not yet",
+      "gate": "passed",
+      "name": "PanNanoDX",
+      "raw_label": "GBM",
+      "score": "44.0",
+      "stable": "✘ 1 update · 0 min",
+      "status": "result available",
+      "tier": "Medium",
+      "top5": [
+        {
+          "mapped": "Glioblastoma (Adult-type diffuse glioma)",
+          "pct": 44.0,
+          "raw_label": "GBM",
+          "score": "44.0"
+        },
+        {
+          "mapped": "Medulloblastoma, SHH-activated (Embryonal tumour)",
+          "pct": 41.0,
+          "raw_label": "MB_SHH",
+          "score": "41.0"
+        },
+        {
+          "mapped": "Astrocytoma, IDH-mutant (Adult-type diffuse glioma)",
+          "pct": 15.0,
+          "raw_label": "A_IDH",
+          "score": "15.0"
+        }
+      ],
+      "updated": "04-Nov-2026 01:31 AEDT"
+    },
+    {
+      "call": "Glioblastoma",
+      "contributes": true,
+      "cpgs": "n/a",
+      "family": "Adult-type diffuse glioma",
+      "first_reportable": "not yet",
+      "gate": "passed",
+      "name": "Random forest",
+      "raw_label": "GBM",
+      "score": "88.0",
+      "stable": "✘ 3 updates · 20 min",
+      "status": "result available",
+      "tier": "High",
+      "top5": [
+        {
+          "mapped": "Glioblastoma (Adult-type diffuse glioma)",
+          "pct": 88.0,
+          "raw_label": "GBM",
+          "score": "88.0"
+        },
+        {
+          "mapped": "Astrocytoma, IDH-mutant (Adult-type diffuse glioma)",
+          "pct": 7.0,
+          "raw_label": "A_IDH",
+          "score": "7.0"
+        },
+        {
+          "mapped": "Medulloblastoma (Embryonal tumour)",
+          "pct": 5.0,
+          "raw_label": "MB",
+          "score": "5.0"
+        }
+      ],
+      "updated": "04-Nov-2026 01:31 AEDT"
+    }
+  ],
+  "headline": {
+    "agreement": "4 of 4 contributing classifiers agree (2 high and stable: Sturgeon, NanoDX)",
+    "candidates": [],
+    "family": "Adult-type diffuse glioma",
+    "headline": "Glioblastoma, IDH-wildtype",
+    "icon": "✔",
+    "is_call": true,
+    "kicker": "METHYLATION CLASS",
+    "manual_tier": null,
+    "state": "concordant",
+    "state_text": "CONCORDANT · HIGH CONFIDENCE",
+    "style": "solid"
+  },
+  "lab": {
+    "accreditation": "NATA accreditation 0000",
+    "address": "1 Test Street, Sydney NSW 2000",
+    "logo": null,
+    "logo_alt": "Logo of Test Neuropathology Laboratory",
+    "name": "Test Neuropathology Laboratory",
+    "phone": "+61 2 0000 0000",
+    "statement": "Test statement: in-house IVD developed and validated by the laboratory."
+  },
+  "ladder": [
+    {
+      "current": false,
+      "result": "No call (insufficient data)",
+      "snapshot_id": "<snapshot id>",
+      "state": "insufficient_data",
+      "timepoint": "T0 + 1 h 00 min"
+    },
+    {
+      "current": true,
+      "result": "Glioblastoma, IDH-wildtype (concordant)",
+      "snapshot_id": "<snapshot id>",
+      "state": "concordant",
+      "timepoint": "T0 + 2 h 00 min"
+    }
+  ],
+  "method": {
+    "approval": "NOT APPROVED (draft rules)",
+    "auto_tier": "on: batman proposes the tier, the reviewer accepts or overrides it",
+    "integration": "Concordant when at least 2 contributing classifiers are high and stable in one class and none in another, compared at the CNS5 family level.",
+    "rules_version": "2026.1-draft",
+    "thresholds": [
+      {
+        "high": "95",
+        "medium": "80",
+        "min_cpgs": "5,000",
+        "name": "Sturgeon",
+        "stability": "3 updates, 15 min"
+      },
+      {
+        "high": "50",
+        "medium": "25",
+        "min_cpgs": "5,000",
+        "name": "NanoDX",
+        "stability": "3 updates, 15 min"
+      },
+      {
+        "high": "50",
+        "medium": "25",
+        "min_cpgs": "5,000",
+        "name": "PanNanoDX",
+        "stability": "3 updates, 15 min"
+      },
+      {
+        "high": "85",
+        "medium": "65",
+        "min_cpgs": "0",
+        "name": "Random forest",
+        "stability": "2 updates, 30 min"
+      }
+    ]
+  },
+  "patient": {
+    "dob": "09-Jan-1970",
+    "id": "TST0000001",
+    "id_label": "MRN",
+    "name": "TESTPATIENT, Alex",
+    "sex": "F"
+  },
+  "report": {
+    "caution": "Provisional result. Must be interpreted together with histology. A final report will follow.",
+    "id": "<draft id>",
+    "issued": "Not issued (draft for review)",
+    "kind": "provisional",
+    "kind_label": "PROVISIONAL INTRAOPERATIVE",
+    "status": "draft",
+    "status_label": "DRAFT",
+    "title": "Nanopore DNA methylation classification of CNS tumour",
+    "version": "draft",
+    "watermark": "DRAFT"
+  },
+  "sections": [
+    {
+      "id": "summary",
+      "inclusion": "included",
+      "note": "",
+      "number": 1,
+      "title": "Result summary"
+    },
+    {
+      "id": "classification",
+      "inclusion": "included",
+      "note": "",
+      "number": 2,
+      "title": "Classification detail"
+    },
+    {
+      "id": "molecular",
+      "inclusion": "gated",
+      "note": "MGMT promoter methylation, copy number, fusions and target coverage are not reported at this time point. They follow in the final report.",
+      "number": 3,
+      "title": "Molecular findings"
+    },
+    {
+      "id": "quality",
+      "inclusion": "included",
+      "note": "",
+      "number": 4,
+      "title": "Sample and sequencing"
+    },
+    {
+      "id": "method",
+      "inclusion": "included",
+      "note": "",
+      "number": 5,
+      "title": "Method, decision values and limitations"
+    },
+    {
+      "id": "history",
+      "inclusion": "included",
+      "note": "",
+      "number": 6,
+      "title": "Report history"
+    },
+    {
+      "id": "provenance",
+      "inclusion": "included",
+      "note": "",
+      "number": 7,
+      "title": "Data and provenance"
+    },
+    {
+      "id": "glossary",
+      "inclusion": "included",
+      "note": "",
+      "number": 8,
+      "title": "Notes and glossary"
+    }
+  ],
+  "signatures": [
+    {
+      "role": "Reported by",
+      "text": "Not yet reported: draft for review"
+    },
+    {
+      "role": "Authorised by",
+      "text": "Not authorised: a draft is never released outside the laboratory"
+    },
+    {
+      "role": "Verbal communication",
+      "text": "None recorded"
+    }
+  ],
+  "specimen": {
+    "collected": "03-Nov-2026 23:10 AEDT",
+    "id": "S26-00001-A",
+    "kind": "Fresh tissue",
+    "received": "03-Nov-2026 23:22 AEDT",
+    "robin_sample_id": "TEST001",
+    "site": "Brain, right frontal lobe"
+  },
+  "style": {
+    "fonts": {
+      "heading": [
+        "Libertinus Serif"
+      ],
+      "mono": [
+        "DejaVu Sans Mono"
+      ],
+      "text": [
+        "Libertinus Serif"
+      ]
+    },
+    "lang": "en",
+    "paper": "a4",
+    "region": "AU"
+  },
+  "timing": {
+    "cutoff": "04-Nov-2026 01:31 AEDT",
+    "line": "T0 + 2 h 00 min · data to 04-Nov-2026 01:31 AEDT",
+    "t0": "03-Nov-2026 23:31 AEDT",
+    "t0_source": "earliest run_time in master.csv",
+    "timepoint": "T0 + 2 h 00 min"
+  }
+}

@@ -7,6 +7,7 @@ not be used for patient reports.
 |---|---|---|
 | `rules.toml` | Validation lead | Expected panel and BED hash, time points, data gates, tier thresholds, stability, concordance, `auto_tier` |
 | `lab.toml` | Laboratory director | Name, address, jurisdiction (AU, UK, US, EU), time zone, report ID prefix, retention, accreditation, regulatory statement and TGA class, date style, paper, font set (`source` or `sarasa`); see [Decisions](../../docs/src/developer-guide/decisions.md) |
+| `request.json` | Laboratory information system or manual entry | Patient (names, identifier, date of birth, sex), specimen (number, ROBIN sample ID, type, site, collection and receipt times with offsets), requester, clinical details. Synthetic example only |
 | `labels.csv` | Neuropathologist | `classifier,raw_label,cns5_family,cns5_type,display_name`; the rows here are synthetic labels matching the test fixtures, not ROBIN's real class names |
 
 Check a configuration with:
@@ -15,5 +16,5 @@ Check a configuration with:
 batman config-check --rules rules.toml --labels labels.csv --lab lab.toml --sample <robin_work_dir>/<sample_id>
 ```
 
-`request.json` and `review.toml` arrive with report rendering and the report
-lifecycle (roadmap phases 2 and 3).
+Render a draft report with `batman render` (see the usage guide). `review.toml` arrives with the
+report lifecycle (roadmap phase 3).

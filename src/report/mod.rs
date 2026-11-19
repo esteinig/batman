@@ -1,0 +1,1004 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! The report model (`batman.report/1`): everything a template prints, already formatted.
+//!
+//! [`build`] is the only way to make one, and its only inputs are the frozen snapshot, the
+//! proposal decided from it, the configuration files and earlier snapshots of the same run.
+//! Templates lay the model out; they compute nothing.
+
+pub mod charts;
+pub mod headline;
+pub mod sections;
+pub mod status;
+
+use jiff::Timestamp;
+use jiff::tz::TimeZone;
+use serde::Serialize;
+
+use crate::decide::integrate::IntegratedState;
+use crate::decide::{ClassifierDecision, ProposedResult};
+use crate::error::{Error, Result};
+use crate::ingest::fsutil::sha256_hex;
+use crate::model::ClassifierId;
+use crate::model::jurisdiction::{DateStyle, Paper, format_civil_date, format_date_time};
+use crate::model::lab::{Fonts, Lab};
+use crate::model::labels::LabelMap;
+use crate::model::provenance::InputFile;
+use crate::model::request::Request;
+use crate::model::rules::{Loaded, Rules};
+use crate::model::snapshot::{ClassifierStatus, Snapshot, T0Source};
+use crate::report::charts::{Chart, thousands};
+use crate::report::headline::Headline;
+use crate::report::sections::Section;
+use crate::report::status::{ReportKind, ReportStatus};
+
+/// Schema identifier of the report model.
+pub const SCHEMA: &str = "batman.report/1";
+
+/// Title of the CNS methylation report.
+pub const TITLE: &str = "Nanopore DNA methylation classification of CNS tumour";
+
+/// The report model.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ReportModel {
+    /// Always [`SCHEMA`].
+    pub schema: &'static str,
+    /// Report record.
+    pub report: ReportInfo,
+    /// Page and type settings.
+    pub style: Style,
+    /// Issuing laboratory.
+    pub lab: LabBlock,
+    /// Patient banner.
+    pub patient: PatientBlock,
+    /// Specimen banner.
+    pub specimen: SpecimenBlock,
+    /// Requester.
+    pub requester: RequesterBlock,
+    /// Clinical details from the request.
+    pub clinical_details: String,
+    /// The assay (one per profile; v1 has only the CNS methylation assay).
+    pub assay: Assay,
+    /// Headline call box.
+    pub headline: Headline,
+    /// Time point and data cut-off line.
+    pub timing: Timing,
+    /// One row per classifier, in report order.
+    pub classifiers: Vec<ClassifierRow>,
+    /// Charts.
+    pub charts: Charts,
+    /// Earlier time points of the same run and this one.
+    pub ladder: Vec<LadderStep>,
+    /// Section registry.
+    pub sections: Vec<Section>,
+    /// Sequencing run facts.
+    pub run: RunBlock,
+    /// Decision values in force.
+    pub method: Method,
+    /// Signature slots.
+    pub signatures: Vec<SignatureSlot>,
+    /// Provenance appendix.
+    pub provenance: Provenance,
+    /// Notes for the reviewer of a draft (unapproved rules, fallback fonts, decision warnings).
+    pub notes: Vec<String>,
+}
+
+/// The report record.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ReportInfo {
+    /// Report ID; for a draft, `<prefix>-DRAFT-<8 hex digits>`.
+    pub id: String,
+    /// Version text, `draft` for a draft.
+    pub version: String,
+    /// Kind.
+    pub kind: ReportKind,
+    /// Kind badge text.
+    pub kind_label: String,
+    /// Status.
+    pub status: ReportStatus,
+    /// Status badge text.
+    pub status_label: String,
+    /// Watermark on every page.
+    pub watermark: Option<String>,
+    /// Title.
+    pub title: String,
+    /// Issue line of the footer.
+    pub issued: String,
+    /// Statement under the headline box.
+    pub caution: String,
+}
+
+/// Page and type settings.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Style {
+    /// Typst paper name.
+    pub paper: String,
+    /// ISO 639 language.
+    pub lang: String,
+    /// ISO 3166 region, if any.
+    pub region: Option<String>,
+    /// Font families with their fallbacks, most preferred first.
+    pub fonts: FontChoice,
+}
+
+/// Font families with fallbacks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct FontChoice {
+    /// Body text.
+    pub text: Vec<String>,
+    /// Headings.
+    pub heading: Vec<String>,
+    /// Identifiers and tables.
+    pub mono: Vec<String>,
+}
+
+/// Laboratory block of the header and footer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LabBlock {
+    /// Name.
+    pub name: String,
+    /// Address.
+    pub address: String,
+    /// Phone.
+    pub phone: String,
+    /// e.g. `NATA accreditation 0000`.
+    pub accreditation: String,
+    /// The laboratory's regulatory statement, printed in every footer.
+    pub statement: String,
+    /// Path of the logo inside the rendering world, if any.
+    pub logo: Option<String>,
+    /// Alternative text of the logo.
+    pub logo_alt: String,
+}
+
+/// Patient banner.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PatientBlock {
+    /// `FAMILY, Given`.
+    pub name: String,
+    /// Label of the identifier (`MRN`, `NHS number`, ...).
+    pub id_label: String,
+    /// The identifier.
+    pub id: String,
+    /// Date of birth.
+    pub dob: String,
+    /// Sex, one letter.
+    pub sex: String,
+}
+
+/// Specimen banner.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SpecimenBlock {
+    /// Laboratory specimen number.
+    pub id: String,
+    /// ROBIN sample ID (checked against the snapshot).
+    pub robin_sample_id: String,
+    /// Type.
+    pub kind: String,
+    /// Site.
+    pub site: String,
+    /// Collection time, or `not recorded`.
+    pub collected: String,
+    /// Receipt time, or `not recorded`.
+    pub received: String,
+}
+
+/// Requester.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RequesterBlock {
+    /// Name.
+    pub name: String,
+    /// Location.
+    pub location: String,
+    /// Contact.
+    pub contact: String,
+}
+
+/// The assay.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Assay {
+    /// Profile key.
+    pub id: &'static str,
+    /// Title.
+    pub title: &'static str,
+    /// Intended use.
+    pub intended_use: &'static str,
+    /// Method summary.
+    pub method: &'static str,
+    /// Known limitations.
+    pub limitations: Vec<&'static str>,
+}
+
+/// Time point and cut-off (plan §3.2 rule 2).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Timing {
+    /// e.g. `T0 + 2 h 00 min`.
+    pub timepoint: String,
+    /// e.g. `14:32 AEDT 03-Nov-2026`.
+    pub cutoff: String,
+    /// Sequencing start, local.
+    pub t0: String,
+    /// Where T0 came from.
+    pub t0_source: String,
+    /// Combined line, e.g. `T0 + 2 h 00 min · data to 03-Nov-2026 14:32 AEDT`.
+    pub line: String,
+}
+
+/// One classifier row (page 1 and section 2).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ClassifierRow {
+    /// Classifier name.
+    pub name: String,
+    /// Result availability, e.g. `result` or `no result at the cut-off`.
+    pub status: String,
+    /// Display name of the top class, or `—`.
+    pub call: String,
+    /// CNS5 family of the top class, or the reason it has none.
+    pub family: String,
+    /// Raw ROBIN label of the top class (always shown beside the family).
+    pub raw_label: String,
+    /// Score on the 0–100 scale, one decimal.
+    pub score: String,
+    /// Tier.
+    pub tier: String,
+    /// CpG sites, or `n/a`.
+    pub cpgs: String,
+    /// Data gate result.
+    pub gate: String,
+    /// Stability, e.g. `✔ 6 updates · 25 min`.
+    pub stable: String,
+    /// Whether the classifier contributed to the integrated result.
+    pub contributes: bool,
+    /// First time point at which it was reportable.
+    pub first_reportable: String,
+    /// Latest update time, local.
+    pub updated: String,
+    /// Top five classes of the latest update.
+    pub top5: Vec<TopClass>,
+    /// Detail chart.
+    pub trend: Chart,
+}
+
+/// One of the top classes of a classifier.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct TopClass {
+    /// Raw label.
+    pub raw_label: String,
+    /// Display name and family, or `not in label map`.
+    pub mapped: String,
+    /// Score, 0–100.
+    pub pct: f64,
+    /// Score text.
+    pub score: String,
+}
+
+/// Charts on page 1 and in section 2.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Charts {
+    /// Top-class score of every classifier.
+    pub overview: Chart,
+    /// CpG sites over time.
+    pub depth: Chart,
+}
+
+/// One step of the time-point ladder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LadderStep {
+    /// e.g. `T0 + 1 h 00 min`.
+    pub timepoint: String,
+    /// Short state, e.g. `No call (insufficient data)` or the class.
+    pub result: String,
+    /// Integrated state.
+    pub state: IntegratedState,
+    /// Snapshot ID.
+    pub snapshot_id: String,
+    /// Whether this is the report's own time point.
+    pub current: bool,
+}
+
+/// Sequencing run facts available at this time point.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RunBlock {
+    /// ROBIN sample ID.
+    pub sample_id: String,
+    /// Panel.
+    pub panel: String,
+    /// Sequencing start(s), local.
+    pub starts: Vec<String>,
+    /// Classifier updates at the cut-off, e.g. `Sturgeon 12`.
+    pub updates: Vec<String>,
+}
+
+/// Decision values in force (section 5).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Method {
+    /// Rules version.
+    pub rules_version: String,
+    /// Approval line.
+    pub approval: String,
+    /// Automated tiering on or off.
+    pub auto_tier: String,
+    /// Integration rule text.
+    pub integration: String,
+    /// One row per classifier.
+    pub thresholds: Vec<ThresholdRow>,
+}
+
+/// Decision values of one classifier.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ThresholdRow {
+    /// Classifier.
+    pub name: String,
+    /// High tier at or above.
+    pub high: String,
+    /// Medium tier at or above.
+    pub medium: String,
+    /// Minimum CpG sites.
+    pub min_cpgs: String,
+    /// Stability rule.
+    pub stability: String,
+}
+
+/// A signature slot (plan §8.5).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SignatureSlot {
+    /// `Reported by`, `Authorised by`, `Verbal communication`.
+    pub role: String,
+    /// What is printed in the slot.
+    pub text: String,
+}
+
+/// Provenance appendix (plan §4.5).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Provenance {
+    /// `name value` rows of the batman group.
+    pub batman: Vec<[String; 2]>,
+    /// Configuration files.
+    pub config: Vec<FileRow>,
+    /// Panel check.
+    pub panel: Vec<[String; 2]>,
+    /// Snapshot.
+    pub snapshot: Vec<[String; 2]>,
+    /// ROBIN inputs.
+    pub inputs: Vec<FileRow>,
+    /// Fonts embedded in the PDF.
+    pub fonts: Vec<FileRow>,
+}
+
+/// A file with its hash.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct FileRow {
+    /// What it is.
+    pub role: String,
+    /// Path.
+    pub path: String,
+    /// Size in bytes.
+    pub size: String,
+    /// SHA-256.
+    pub sha256: String,
+}
+
+impl FileRow {
+    /// A row for `file`.
+    #[must_use]
+    pub fn new(role: impl Into<String>, file: &InputFile) -> Self {
+        Self {
+            role: role.into(),
+            path: file.path.clone(),
+            size: thousands(file.size),
+            sha256: file.sha256.clone(),
+        }
+    }
+}
+
+/// Facts about the rendering environment that the model records.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Environment {
+    /// SHA-256 of the embedded template set.
+    pub template_sha256: String,
+    /// Fonts available to the renderer.
+    pub fonts: Vec<FileRow>,
+    /// Font families with fallbacks.
+    pub font_choice: FontChoice,
+    /// Notes about the environment (e.g. fallback fonts).
+    pub notes: Vec<String>,
+    /// Path of the logo inside the rendering world, if any.
+    pub logo: Option<String>,
+}
+
+/// Inputs of [`build`].
+#[derive(Debug, Clone, Copy)]
+pub struct Inputs<'a> {
+    /// The frozen snapshot.
+    pub snapshot: &'a Snapshot,
+    /// The snapshot file as read.
+    pub snapshot_file: &'a InputFile,
+    /// The proposal decided from it.
+    pub proposal: &'a ProposedResult,
+    /// Rules.
+    pub rules: &'a Loaded<Rules>,
+    /// Label map.
+    pub labels: &'a Loaded<LabelMap>,
+    /// Request.
+    pub request: &'a Loaded<Request>,
+    /// Laboratory.
+    pub lab: &'a Loaded<Lab>,
+    /// Earlier snapshots of the same run with their proposals.
+    pub history: &'a [(Snapshot, ProposedResult)],
+    /// Report kind.
+    pub kind: ReportKind,
+    /// Rendering environment.
+    pub environment: &'a Environment,
+}
+
+/// Builds the report model.
+///
+/// # Errors
+///
+/// [`Error::SampleMismatch`] if the request is for another sample, [`Error::Config`] if the
+/// laboratory's time zone is unknown or an earlier snapshot is not from the same run or not
+/// earlier.
+///
+/// Implements: SRS-RPT-002, SRS-RPT-004, SRS-RPT-005, SRS-RND-003
+#[expect(
+    clippy::too_many_lines,
+    reason = "one struct literal that lists every part of the model in order"
+)]
+pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
+    let Inputs {
+        snapshot,
+        proposal,
+        request,
+        lab,
+        kind,
+        ..
+    } = *inputs;
+    let req = &request.value;
+    req.check_sample(snapshot)?;
+    let lab_v = &lab.value;
+    let tz = lab_v
+        .zone()
+        .map_err(|e| Error::config(&lab.source.path, e))?;
+    let style = lab_v.date_style();
+    let when = |t: Timestamp| format_date_time(t, &tz, style);
+    let profile = lab_v.jurisdiction.profile();
+    let status = ReportStatus::Draft;
+    let id = draft_id(&lab_v.report_id_prefix, snapshot, req, kind);
+    let ladder = ladder(inputs)?;
+    let min_gate = inputs
+        .rules
+        .value
+        .classifier
+        .values()
+        .map(|c| c.min_probes)
+        .min()
+        .unwrap_or(0);
+    let timing = Timing {
+        timepoint: snapshot.timepoint.label(),
+        cutoff: when(snapshot.cutoff),
+        t0: when(snapshot.t0),
+        t0_source: match snapshot.t0_source {
+            T0Source::MasterCsv => "earliest run_time in master.csv".into(),
+            T0Source::CommandLine => "set on the command line (--t0)".into(),
+        },
+        line: format!(
+            "{} · data to {}",
+            snapshot.timepoint.label(),
+            when(snapshot.cutoff)
+        ),
+    };
+    let mut notes = inputs.environment.notes.clone();
+    if !proposal.rules_approved {
+        notes.push(format!(
+            "Rules {} are not approved: this draft must not be issued.",
+            proposal.rules_version
+        ));
+    }
+    notes.extend(proposal.warnings.iter().cloned());
+    let (lang, region) = split_language(profile.language);
+    Ok(ReportModel {
+        schema: SCHEMA,
+        report: ReportInfo {
+            id,
+            version: "draft".into(),
+            kind,
+            kind_label: kind.label().to_uppercase(),
+            status,
+            status_label: status.label().to_uppercase(),
+            watermark: status.watermark().map(str::to_owned),
+            title: TITLE.into(),
+            issued: "Not issued (draft for review)".into(),
+            caution: kind.caution().into(),
+        },
+        style: Style {
+            paper: match lab_v.paper() {
+                Paper::A4 => "a4".into(),
+                Paper::Letter => "us-letter".into(),
+            },
+            lang,
+            region,
+            fonts: inputs.environment.font_choice.clone(),
+        },
+        lab: LabBlock {
+            name: lab_v.name.clone(),
+            address: lab_v.address.clone(),
+            phone: lab_v.phone.clone(),
+            accreditation: accreditation(lab_v),
+            statement: lab_v.regulatory.statement.clone(),
+            logo: inputs.environment.logo.clone(),
+            logo_alt: format!("Logo of {}", lab_v.name),
+        },
+        patient: PatientBlock {
+            name: req.display_name(),
+            id_label: profile.patient_id_label.into(),
+            id: req.patient.mrn.trim().into(),
+            dob: format_civil_date(req.patient.date_of_birth, style),
+            sex: req.patient.sex.short().into(),
+        },
+        specimen: SpecimenBlock {
+            id: req.specimen.id.trim().into(),
+            robin_sample_id: req.specimen.robin_sample_id.trim().into(),
+            kind: req.specimen.kind.clone(),
+            site: req.specimen.site.clone(),
+            collected: req
+                .specimen
+                .collected
+                .map_or_else(|| "not recorded".into(), when),
+            received: req
+                .specimen
+                .received
+                .map_or_else(|| "not recorded".into(), when),
+        },
+        requester: RequesterBlock {
+            name: req.requester.name.clone(),
+            location: req.requester.location.clone(),
+            contact: req.requester.contact.clone(),
+        },
+        clinical_details: req.clinical_details.clone(),
+        assay: Assay {
+            id: "cns-methylation",
+            title: TITLE,
+            intended_use: sections::INTENDED_USE,
+            method: sections::METHOD,
+            limitations: sections::LIMITATIONS.to_vec(),
+        },
+        headline: headline::headline(proposal, min_gate),
+        timing,
+        classifiers: classifier_rows(inputs, &tz, style),
+        charts: Charts {
+            overview: charts::overview(
+                snapshot.t0,
+                f64::from(snapshot.timepoint.minutes()),
+                snapshot.classifiers.iter().map(|(id, c)| (*id, c)),
+            ),
+            depth: charts::data_depth(
+                snapshot.t0,
+                f64::from(snapshot.timepoint.minutes()),
+                snapshot.classifiers.iter().map(|(id, c)| {
+                    let gate = inputs
+                        .rules
+                        .value
+                        .for_classifier(*id)
+                        .map_or(0, |r| r.min_probes);
+                    (*id, c, gate)
+                }),
+            ),
+        },
+        ladder,
+        sections: sections::cns_sections(kind),
+        run: RunBlock {
+            sample_id: snapshot.sample_id.clone(),
+            panel: snapshot.panel.analysis_panel.clone(),
+            starts: snapshot.run.run_starts.iter().map(|t| when(*t)).collect(),
+            updates: ClassifierId::ALL
+                .iter()
+                .filter_map(|id| {
+                    snapshot
+                        .classifiers
+                        .get(id)
+                        .map(|c| format!("{} {}", id.display_name(), c.n_updates))
+                })
+                .collect(),
+        },
+        method: method(inputs.rules, proposal),
+        signatures: vec![
+            SignatureSlot {
+                role: "Reported by".into(),
+                text: "Not yet reported: draft for review".into(),
+            },
+            SignatureSlot {
+                role: "Authorised by".into(),
+                text: "Not authorised: a draft is never released outside the laboratory".into(),
+            },
+            SignatureSlot {
+                role: "Verbal communication".into(),
+                text: "None recorded".into(),
+            },
+        ],
+        provenance: provenance(inputs),
+        notes,
+    })
+}
+
+/// `<prefix>-DRAFT-<8 hex>` from the snapshot, specimen and kind, so re-rendering the same draft
+/// gives the same ID.
+fn draft_id(prefix: &str, snapshot: &Snapshot, request: &Request, kind: ReportKind) -> String {
+    let key = format!(
+        "{}\n{}\n{:?}",
+        snapshot.snapshot_id,
+        request.specimen.id.trim(),
+        kind
+    );
+    let hash = sha256_hex(key.as_bytes());
+    format!("{prefix}-DRAFT-{}", hash[..8].to_ascii_uppercase())
+}
+
+fn split_language(tag: &str) -> (String, Option<String>) {
+    let mut parts = tag.split('-');
+    let lang = parts.next().unwrap_or("en").to_owned();
+    (lang, parts.next().map(str::to_owned))
+}
+
+fn accreditation(lab: &Lab) -> String {
+    let body = lab.accreditation_body();
+    match (lab.accreditation.number.trim(), lab.identifiers.clia.trim()) {
+        ("", "") => String::new(),
+        ("", clia) => format!("CLIA {clia}"),
+        (number, "") => format!("{body} accreditation {number}"),
+        (number, clia) => format!("{body} accreditation {number} · CLIA {clia}"),
+    }
+}
+
+fn classifier_rows(inputs: &Inputs<'_>, tz: &TimeZone, style: DateStyle) -> Vec<ClassifierRow> {
+    let snapshot = inputs.snapshot;
+    let labels = &inputs.labels.value;
+    ClassifierId::ALL
+        .iter()
+        .filter_map(|id| {
+            let snap = snapshot.classifiers.get(id)?;
+            let decision = inputs.proposal.classifiers.get(id)?;
+            let rules = inputs.rules.value.for_classifier(*id)?;
+            let mapped = |raw: &str| {
+                labels.get(*id, raw).map_or_else(
+                    || format!("{raw} (not in label map)"),
+                    |l| l.display_name.clone(),
+                )
+            };
+            let mut top: Vec<(&String, &f64)> = snap.scores_pct.iter().collect();
+            top.sort_by(|a, b| b.1.total_cmp(a.1).then_with(|| a.0.cmp(b.0)));
+            let top5 = top
+                .into_iter()
+                .take(5)
+                .map(|(raw, pct)| TopClass {
+                    raw_label: raw.clone(),
+                    mapped: labels.get(*id, raw).map_or_else(
+                        || "not in label map".into(),
+                        |l| format!("{} ({})", l.display_name, l.cns5_family),
+                    ),
+                    pct: *pct,
+                    score: format!("{pct:.1}"),
+                })
+                .collect();
+            Some(ClassifierRow {
+                name: id.display_name().into(),
+                status: match snap.status {
+                    ClassifierStatus::Ok => "result available".into(),
+                    ClassifierStatus::NoResult => "no result at the cut-off".into(),
+                    ClassifierStatus::Missing => "score file missing".into(),
+                },
+                call: decision.label.as_ref().map_or_else(
+                    || {
+                        decision
+                            .top_class
+                            .as_deref()
+                            .map_or_else(|| "—".into(), mapped)
+                    },
+                    |l| l.display_name.clone(),
+                ),
+                family: family_text(decision),
+                raw_label: decision.top_class.clone().unwrap_or_else(|| "—".into()),
+                score: decision
+                    .top_pct
+                    .map_or_else(|| "—".into(), |p| format!("{p:.1}")),
+                tier: decision
+                    .tier
+                    .map_or_else(|| "—".into(), |t| capitalise(&t.to_string())),
+                cpgs: decision
+                    .gate
+                    .number_probes
+                    .map_or_else(|| "n/a".into(), thousands),
+                gate: if decision.gate.passed {
+                    "passed".into()
+                } else {
+                    format!(
+                        "not passed (minimum {})",
+                        thousands(decision.gate.min_probes)
+                    )
+                },
+                stable: stability_text(decision, snap.stable_s),
+                contributes: decision.contributes,
+                first_reportable: decision
+                    .first_reportable
+                    .map_or_else(|| "not yet".into(), |t| elapsed(snapshot.t0, t)),
+                updated: snap
+                    .result_time
+                    .map_or_else(|| "—".into(), |t| format_date_time(t, tz, style)),
+                top5,
+                trend: charts::classifier_trend(
+                    *id,
+                    snap,
+                    snapshot.t0,
+                    f64::from(snapshot.timepoint.minutes()),
+                    (rules.tier_high, rules.tier_medium),
+                    |raw| mapped(raw),
+                ),
+            })
+        })
+        .collect()
+}
+
+fn family_text(decision: &ClassifierDecision) -> String {
+    match (&decision.label, &decision.top_class) {
+        (Some(l), _) => l.cns5_family.clone(),
+        (None, Some(_)) => "not in label map".into(),
+        (None, None) => "—".into(),
+    }
+}
+
+fn stability_text(decision: &ClassifierDecision, stable_s: Option<i64>) -> String {
+    if decision.top_class.is_none() {
+        return "—".into();
+    }
+    let minutes = stable_s.map_or(0, |s| s / 60);
+    format!(
+        "{} {} update{} · {} min",
+        if decision.stable { "✔" } else { "✘" },
+        decision.stable_updates,
+        if decision.stable_updates == 1 {
+            ""
+        } else {
+            "s"
+        },
+        minutes
+    )
+}
+
+fn capitalise(s: &str) -> String {
+    let mut chars = s.chars();
+    chars
+        .next()
+        .map(|c| c.to_uppercase().chain(chars).collect())
+        .unwrap_or_default()
+}
+
+/// `T0 + 1 h 12 min`.
+fn elapsed(t0: Timestamp, t: Timestamp) -> String {
+    let m = t.duration_since(t0).as_secs().max(0) / 60;
+    format!("T0 + {} h {:02} min", m / 60, m % 60)
+}
+
+/// The time-point ladder: earlier snapshots of the same run, then this one.
+///
+/// Implements: SRS-RPT-007
+fn ladder(inputs: &Inputs<'_>) -> Result<Vec<LadderStep>> {
+    let current = inputs.snapshot;
+    let mut steps: Vec<(u32, LadderStep)> = Vec::new();
+    for (snap, proposal) in inputs.history {
+        if snap.sample_id != current.sample_id || snap.t0 != current.t0 {
+            return Err(Error::config(
+                &inputs.snapshot_file.path,
+                format!(
+                    "earlier snapshot {} is not from the same run (sample or T0 differs)",
+                    snap.snapshot_id
+                ),
+            ));
+        }
+        if snap.timepoint.minutes() >= current.timepoint.minutes() {
+            return Err(Error::config(
+                &inputs.snapshot_file.path,
+                format!(
+                    "earlier snapshot {} ({}) is not before this report's time point",
+                    snap.snapshot_id,
+                    snap.timepoint.label()
+                ),
+            ));
+        }
+        if steps.iter().any(|(m, _)| *m == snap.timepoint.minutes()) {
+            return Err(Error::config(
+                &inputs.snapshot_file.path,
+                format!("two earlier snapshots at {}", snap.timepoint.label()),
+            ));
+        }
+        steps.push((snap.timepoint.minutes(), step(snap, proposal, false)));
+    }
+    steps.sort_by_key(|(m, _)| *m);
+    steps.push((
+        current.timepoint.minutes(),
+        step(current, inputs.proposal, true),
+    ));
+    Ok(steps.into_iter().map(|(_, s)| s).collect())
+}
+
+fn step(snapshot: &Snapshot, proposal: &ProposedResult, current: bool) -> LadderStep {
+    let i = &proposal.integrated;
+    let class = i
+        .cns5_type
+        .clone()
+        .or_else(|| i.family.clone())
+        .unwrap_or_default();
+    LadderStep {
+        timepoint: snapshot.timepoint.label(),
+        result: match i.state {
+            IntegratedState::Concordant => format!("{class} (concordant)"),
+            IntegratedState::SingleClassifier => format!("{class} (single classifier)"),
+            IntegratedState::Discordant => "Discordant (no class)".into(),
+            IntegratedState::Indeterminate => "No call (indeterminate)".into(),
+            IntegratedState::InsufficientData => "No call (insufficient data)".into(),
+        },
+        state: i.state,
+        snapshot_id: snapshot.snapshot_id.clone(),
+        current,
+    }
+}
+
+fn method(rules: &Loaded<Rules>, proposal: &ProposedResult) -> Method {
+    let r = &rules.value;
+    Method {
+        rules_version: r.version.clone(),
+        approval: if proposal.rules_approved {
+            format!("approved by {}", r.approved_by)
+        } else {
+            "NOT APPROVED (draft rules)".into()
+        },
+        auto_tier: if r.auto_tier {
+            "on: batman proposes the tier, the reviewer accepts or overrides it".into()
+        } else {
+            "off: the reviewer sets every tier".into()
+        },
+        integration: format!(
+            "Concordant when at least {} contributing classifiers are high and stable in one class and none in another, compared at the {} level.",
+            r.integrate.concordant_min_high,
+            match r.integrate.level {
+                crate::model::rules::CompareLevel::Family => "CNS5 family",
+                crate::model::rules::CompareLevel::Type => "CNS5 type",
+            }
+        ),
+        thresholds: ClassifierId::ALL
+            .iter()
+            .filter_map(|id| {
+                r.for_classifier(*id).map(|c| ThresholdRow {
+                    name: id.display_name().into(),
+                    high: format!("{:.0}", c.tier_high),
+                    medium: format!("{:.0}", c.tier_medium),
+                    min_cpgs: thousands(c.min_probes),
+                    stability: format!(
+                        "{} updates, {} min",
+                        c.min_stable_updates, c.min_stable_minutes
+                    ),
+                })
+            })
+            .collect(),
+    }
+}
+
+/// Implements: SRS-RPT-008
+fn provenance(inputs: &Inputs<'_>) -> Provenance {
+    let s = inputs.snapshot;
+    let row = |a: &str, b: String| [a.to_owned(), b];
+    Provenance {
+        batman: vec![
+            row("batman version", env!("CARGO_PKG_VERSION").into()),
+            row(
+                "git commit",
+                option_env!("BATMAN_GIT_COMMIT")
+                    .unwrap_or("not recorded in this build")
+                    .into(),
+            ),
+            row(
+                "build profile",
+                if cfg!(debug_assertions) {
+                    "debug".into()
+                } else {
+                    "release".into()
+                },
+            ),
+            row(
+                "template set SHA-256",
+                inputs.environment.template_sha256.clone(),
+            ),
+            row("rules version", inputs.rules.value.version.clone()),
+            row(
+                "snapshot taken by batman",
+                s.provenance.versions.batman.clone(),
+            ),
+        ],
+        config: vec![
+            FileRow::new("rules.toml", &inputs.rules.source),
+            FileRow::new("labels.csv", &inputs.labels.source),
+            FileRow::new("lab.toml", &inputs.lab.source),
+            FileRow::new("request.json", &inputs.request.source),
+            FileRow::new("rules at snapshot", &s.provenance.rules),
+        ],
+        panel: vec![
+            row(
+                "analysis_panel (master.csv)",
+                s.panel.analysis_panel.clone(),
+            ),
+            row("expected_panel (rules)", s.panel.expected_panel.clone()),
+            row("panel BED", s.panel.bed.path.clone()),
+            row("panel BED SHA-256", s.panel.bed.sha256.clone()),
+            row(
+                "BED verified",
+                if s.panel
+                    .bed
+                    .sha256
+                    .eq_ignore_ascii_case(&s.panel.expected_bed_sha256)
+                {
+                    "✔ matches rules".into()
+                } else {
+                    "✘ differs from rules".into()
+                },
+            ),
+        ],
+        snapshot: vec![
+            row("snapshot ID", s.snapshot_id.clone()),
+            row("schema", s.schema.clone()),
+            row(
+                "time point",
+                format!("{} ({})", s.timepoint.label(), s.timepoint.iso8601()),
+            ),
+            row("cut-off (UTC)", s.cutoff.to_string()),
+            row("T0 (UTC)", s.t0.to_string()),
+            row("created (UTC)", s.created_at.to_string()),
+            row("snapshot file", inputs.snapshot_file.path.clone()),
+            row("snapshot file SHA-256", inputs.snapshot_file.sha256.clone()),
+            row(
+                "earlier snapshots",
+                if inputs.history.is_empty() {
+                    "none".into()
+                } else {
+                    inputs
+                        .history
+                        .iter()
+                        .map(|(h, _)| h.snapshot_id.clone())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                },
+            ),
+        ],
+        inputs: s
+            .provenance
+            .inputs
+            .iter()
+            .map(|f| FileRow::new("ROBIN", f))
+            .collect(),
+        fonts: inputs.environment.fonts.clone(),
+    }
+}
+
+/// The model as JSON, as written with `--model` and served to the templates.
+///
+/// # Errors
+///
+/// If serialisation fails (it does not for a built model).
+pub fn to_json(model: &ReportModel) -> Result<Vec<u8>> {
+    let mut json = serde_json::to_vec_pretty(model).map_err(|e| Error::Render {
+        message: format!("cannot serialise the report model: {e}"),
+    })?;
+    json.push(b'\n');
+    Ok(json)
+}
+
+/// Font families with fallbacks for `fonts`, given which families are available.
+#[must_use]
+pub fn font_choice(fonts: &Fonts) -> FontChoice {
+    FontChoice {
+        text: vec![fonts.text.clone(), FALLBACK_TEXT.into()],
+        heading: vec![fonts.heading.clone(), FALLBACK_TEXT.into()],
+        mono: vec![fonts.mono.clone(), FALLBACK_MONO.into()],
+    }
+}
+
+/// Embedded fallback for text and headings.
+pub const FALLBACK_TEXT: &str = "Libertinus Serif";
+/// Embedded fallback for identifiers and tables.
+pub const FALLBACK_MONO: &str = "DejaVu Sans Mono";

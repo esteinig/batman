@@ -40,6 +40,10 @@ in_house_ivd_class = 3
 # "sarasa" (Sarasa UI and Sarasa Mono; adds Chinese, Japanese and Korean).
 fonts = "source"
 # orthography = "SC"            # sarasa only: SC, TC, HC, J, K or CL
+# Font files of the chosen set (relative to this file); each is hashed into every report.
+# Without it, drafts use embedded fallback fonts and say so.
+# fonts_dir = "fonts"
+# logo = "logo.svg"             # PNG, JPEG or SVG
 
 # --- United Kingdom ---------------------------------------------------------
 # jurisdiction = "UK"

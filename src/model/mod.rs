@@ -7,6 +7,7 @@ pub mod jurisdiction;
 pub mod lab;
 pub mod labels;
 pub mod provenance;
+pub mod request;
 pub mod rules;
 pub mod snapshot;
 

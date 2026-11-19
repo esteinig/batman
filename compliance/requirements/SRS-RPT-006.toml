@@ -1,0 +1,12 @@
+id = "SRS-RPT-006"
+kind = "srs"
+title = "Classifier table and charts"
+status = "draft"
+text = """
+The report lists every classifier with its top class (CNS5 display name and family, with the raw ROBIN label in section 2), score, tier, CpG sites, data gate and stability, its top five classes, and charts of top-class score, class scores with tier thresholds, and CpG sites against time. Each series has at most 200 points, keeping the first and last; lines differ by dash pattern and legend as well as colour.
+"""
+source = ["Plan §4.4", "Plan §8.3"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

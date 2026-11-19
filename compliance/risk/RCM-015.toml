@@ -2,8 +2,8 @@ id = "RCM-015"
 kind = "rcm"
 title = "No PHI in logs or file names"
 status = "draft"
-implementation = "planned"
-text = "Logs name samples by ROBIN sample ID and reports by report ID only; v1 reads no patient data. A test over log output follows with request input in phase 2."
+implementation = "implemented"
+text = "Logs and error messages name samples by ROBIN sample ID and reports by report ID only; a test runs render at debug level and with an invalid request and finds no patient data in the output. Output file names are chosen by the user."
 
 [links]
-implemented-by = []
+implemented-by = ["SRS-LOG-003", "SRS-REQ-001"]

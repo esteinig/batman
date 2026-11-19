@@ -3,7 +3,7 @@ kind = "rcm"
 title = "Content identity and manifests"
 status = "draft"
 implementation = "partial"
-text = "Snapshots are write-once, read-only and carry a content ID checked on read. Report manifests and batman verify follow in phase 3."
+text = "Snapshots are write-once, read-only and carry a content ID checked on read; drafts are write-once and read-only and print the SHA-256 of their report model and every input. Report manifests and batman verify follow in phase 3."
 
 [links]
-implemented-by = ["SRS-SNP-004"]
+implemented-by = ["SRS-SNP-004", "SRS-RPT-008"]

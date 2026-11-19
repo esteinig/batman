@@ -509,3 +509,102 @@ fn replay_defaults_to_the_rules_replay_timepoints() {
             "give --at or set [timepoints] replay",
         ));
 }
+
+fn request() -> PathBuf {
+    fixture("config/request.json")
+}
+
+fn render_cmd(snapshot: &Path, request: &Path, output: &Path) -> Command {
+    let mut cmd = bin();
+    cmd.arg("render")
+        .arg("--snapshot")
+        .arg(snapshot)
+        .arg("--request")
+        .arg(request)
+        .arg("--lab")
+        .arg(fixture("config/lab.toml"))
+        .arg("--rules")
+        .arg(rules())
+        .arg("--labels")
+        .arg(labels())
+        .arg("-o")
+        .arg(output);
+    cmd
+}
+
+/// Verifies: SRS-RND-003, SRS-RND-002, SRS-RPT-002
+#[test]
+fn render_writes_a_read_only_draft_and_never_overwrites() {
+    let dir = tempfile::tempdir().unwrap();
+    let snap = snapshot(dir.path(), "2h");
+    let pdf = dir.path().join("draft.pdf");
+    let model = dir.path().join("model.json");
+    render_cmd(&snap, &request(), &pdf)
+        .arg("--model")
+        .arg(&model)
+        .assert()
+        .success();
+    assert!(fs::read(&pdf).unwrap().starts_with(b"%PDF-"));
+    assert!(fs::metadata(&pdf).unwrap().permissions().readonly());
+    let m: serde_json::Value = serde_json::from_str(&fs::read_to_string(&model).unwrap()).unwrap();
+    assert_eq!(m["report"]["status"], "draft");
+    assert_eq!(m["report"]["watermark"], "DRAFT");
+    render_cmd(&snap, &request(), &pdf)
+        .assert()
+        .code(4)
+        .stderr(predicate::str::contains("already exists"));
+}
+
+/// Verifies: SRS-REQ-002
+#[test]
+fn render_refuses_a_request_for_another_sample() {
+    let dir = tempfile::tempdir().unwrap();
+    let snap = snapshot(dir.path(), "2h");
+    let other = dir.path().join("request.json");
+    fs::write(
+        &other,
+        fs::read_to_string(request())
+            .unwrap()
+            .replace("\"TEST001\"", "\"TEST002\""),
+    )
+    .unwrap();
+    let pdf = dir.path().join("draft.pdf");
+    render_cmd(&snap, &other, &pdf)
+        .assert()
+        .code(4)
+        .stderr(predicate::str::contains("specimen check failed"));
+    assert!(!pdf.exists());
+}
+
+/// Verifies: SRS-LOG-003, SRS-REQ-001
+#[test]
+fn logs_and_errors_never_contain_patient_data() {
+    let dir = tempfile::tempdir().unwrap();
+    let snap = snapshot(dir.path(), "2h");
+    let pdf = dir.path().join("draft.pdf");
+    let out = render_cmd(&snap, &request(), &pdf)
+        .arg("-vv")
+        .assert()
+        .success()
+        .get_output()
+        .clone();
+    let bad = dir.path().join("bad.json");
+    fs::write(
+        &bad,
+        fs::read_to_string(request())
+            .unwrap()
+            .replace("\"1970-01-09\"", "\"1970-13-09\""),
+    )
+    .unwrap();
+    let err = render_cmd(&snap, &bad, &dir.path().join("x.pdf"))
+        .assert()
+        .code(3)
+        .get_output()
+        .clone();
+    for stream in [&out.stdout, &out.stderr, &err.stderr] {
+        let text = String::from_utf8_lossy(stream);
+        for phi in ["Testpatient", "TESTPATIENT", "Alex", "TST0000001", "1970"] {
+            assert!(!text.contains(phi), "{phi:?} in output: {text}");
+        }
+    }
+}

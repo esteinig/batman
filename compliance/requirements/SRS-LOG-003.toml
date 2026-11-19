@@ -1,0 +1,12 @@
+id = "SRS-LOG-003"
+kind = "srs"
+title = "No patient data in logs or errors"
+status = "draft"
+text = """
+Log messages and error messages name samples by ROBIN sample ID and reports by report ID only; no value from `request.json` is logged or quoted in an error.
+"""
+source = ["Plan §10 (PHI leakage)"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

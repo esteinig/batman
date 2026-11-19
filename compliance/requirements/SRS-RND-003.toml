@@ -1,0 +1,12 @@
+id = "SRS-RND-003"
+kind = "srs"
+title = "Draft reports only"
+status = "draft"
+text = """
+This version renders drafts only: status DRAFT, a DRAFT watermark on every page, a draft report ID `<prefix>-DRAFT-<8 hex digits>`, no issue time, and signature slots that state the report is not reported or authorised. PDF and model are written once and read-only.
+"""
+source = ["Plan §9.2", "Plan §12 phase 2"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

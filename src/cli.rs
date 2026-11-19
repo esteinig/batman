@@ -55,6 +55,36 @@ pub enum Command {
         #[arg(short, long, value_name = "PATH")]
         output: Option<PathBuf>,
     },
+    /// Render a DRAFT report (PDF/A-2a + PDF/UA-1) from a snapshot for review.
+    Render {
+        /// Snapshot file from `batman snapshot`.
+        #[arg(long, value_name = "PATH")]
+        snapshot: PathBuf,
+        /// Test request (`request.json`): patient, specimen and requester.
+        #[arg(long, value_name = "PATH")]
+        request: PathBuf,
+        /// Laboratory configuration.
+        #[arg(long, value_name = "PATH")]
+        lab: PathBuf,
+        /// Decision rules.
+        #[arg(long, value_name = "PATH")]
+        rules: PathBuf,
+        /// Label map.
+        #[arg(long, value_name = "PATH")]
+        labels: PathBuf,
+        /// Earlier snapshot of the same run, for the time-point ladder (repeatable).
+        #[arg(long = "history", value_name = "PATH")]
+        history: Vec<PathBuf>,
+        /// Report kind.
+        #[arg(long = "type", value_name = "KIND", default_value = "provisional")]
+        kind: crate::report::status::ReportKind,
+        /// PDF to write (must not exist).
+        #[arg(short, long, value_name = "PATH")]
+        output: PathBuf,
+        /// Also write the report model JSON here (must not exist).
+        #[arg(long, value_name = "PATH")]
+        model: Option<PathBuf>,
+    },
     /// Replay a finished run at fixed time points and write calls vs time as CSV.
     Replay {
         /// ROBIN sample output directory.

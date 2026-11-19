@@ -105,6 +105,14 @@ pub struct ReportStyle {
     /// Orthography of the Sarasa font set (`SC`, `TC`, `HC`, `J`, `K`, `CL`); `SC` when absent.
     #[serde(default)]
     pub orthography: Option<Orthography>,
+    /// Directory of the font files of the font set, relative to `lab.toml`. Every file is
+    /// hashed into the report's provenance. Without it, embedded fallback fonts are used and
+    /// the draft says so.
+    #[serde(default)]
+    pub fonts_dir: Option<std::path::PathBuf>,
+    /// Logo (PNG, JPEG or SVG), relative to `lab.toml`.
+    #[serde(default)]
+    pub logo: Option<std::path::PathBuf>,
 }
 
 /// Font set of the rendered report. Both are SIL Open Font License families, so the font files

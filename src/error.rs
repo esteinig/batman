@@ -94,6 +94,24 @@ pub enum Error {
         path: PathBuf,
     },
 
+    /// The request is for another specimen than the snapshot (RCM-002).
+    #[error(
+        "specimen check failed: request.json is for ROBIN sample {request:?}, the snapshot is of {snapshot:?}"
+    )]
+    SampleMismatch {
+        /// `specimen.robin_sample_id` in the request.
+        request: String,
+        /// `sample_id` of the snapshot.
+        snapshot: String,
+    },
+
+    /// The report could not be typeset or exported.
+    #[error("report rendering failed: {message}")]
+    Render {
+        /// Compiler diagnostics.
+        message: String,
+    },
+
     /// `config-check` found problems.
     #[error("configuration check failed with {errors} error(s)")]
     CheckFailed {
@@ -125,10 +143,12 @@ impl Error {
             Self::Missing { .. }
             | Self::Format { .. }
             | Self::Config { .. }
-            | Self::CheckFailed { .. } => 3,
+            | Self::CheckFailed { .. }
+            | Self::Render { .. } => 3,
             Self::UnstableInput { .. }
             | Self::PanelMismatch { .. }
             | Self::PanelBedMismatch { .. }
+            | Self::SampleMismatch { .. }
             | Self::Exists { .. } => 4,
         }
     }

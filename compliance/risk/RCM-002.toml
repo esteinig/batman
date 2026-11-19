@@ -2,8 +2,8 @@ id = "RCM-002"
 kind = "rcm"
 title = "Specimen ID cross-check"
 status = "draft"
-implementation = "planned"
-text = "The specimen ID in the request must match the ROBIN sample ID (or a mapping recorded in the request); a mismatch stops rendering."
+implementation = "implemented"
+text = "The request's ROBIN sample ID must equal the snapshot's sample ID; a mismatch stops rendering with exit code 4 before any report content is built."
 
 [links]
-implemented-by = []
+implemented-by = ["SRS-REQ-002"]

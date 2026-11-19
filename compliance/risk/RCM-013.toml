@@ -2,8 +2,8 @@ id = "RCM-013"
 kind = "rcm"
 title = "Icons, text and line styles"
 status = "draft"
-implementation = "planned"
-text = "Every state has an icon, text and border style; greyscale print test."
+implementation = "partial"
+text = "Every state has an icon, text and border style, and chart lines differ by dash pattern and legend as well as colour; the icons must be in a loaded font. A greyscale print review is part of the laboratory's template validation."
 
 [links]
-implemented-by = []
+implemented-by = ["SRS-RPT-003", "SRS-RPT-006", "SRS-RND-001"]

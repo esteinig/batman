@@ -1,0 +1,23 @@
+{
+  "patient": {
+    "family_name": "Testpatient",
+    "given_names": "Alex",
+    "mrn": "TST0000001",
+    "date_of_birth": "1970-01-09",
+    "sex": "female"
+  },
+  "specimen": {
+    "id": "S26-00001-A",
+    "robin_sample_id": "TEST001",
+    "kind": "Fresh tissue",
+    "site": "Brain, right frontal lobe",
+    "collected": "2026-11-03T23:10:00+11:00",
+    "received": "2026-11-03T23:22:00+11:00"
+  },
+  "requester": {
+    "name": "Dr A Surgeon",
+    "location": "Neurosurgery theatre 3",
+    "contact": "Provider 0000000A"
+  },
+  "clinical_details": "Synthetic example; replace every value."
+}

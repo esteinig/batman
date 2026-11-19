@@ -1,0 +1,12 @@
+id = "SRS-RND-001"
+kind = "srs"
+title = "Closed rendering world"
+status = "draft"
+text = """
+Reports are typeset by embedded Typst templates in a world that serves only the templates, the report model, a metadata file, the laboratory's logo and fonts from the laboratory's font directory or two embedded fallbacks. Host files, packages, system fonts and the clock are not available; the document date is the data cut-off. Every font and logo file is hashed. A character that carries meaning (state icons) must be in a loaded font.
+"""
+source = ["Plan §8.1", "Decision D9"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

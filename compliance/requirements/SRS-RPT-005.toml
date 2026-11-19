@@ -1,0 +1,12 @@
+id = "SRS-RPT-005"
+kind = "srs"
+title = "Time point and data cut-off"
+status = "draft"
+text = """
+The report shows the time point as elapsed time since T0 and the data cut-off as a date and time in the laboratory's zone (e.g. `T0 + 2 h 00 min · data to 04-Nov-2026 01:31 AEDT`), T0 and its source, and the specimen times, in the jurisdiction's date style.
+"""
+source = ["Plan §3.2 rule 2", "Decision D8"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

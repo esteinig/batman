@@ -1,0 +1,12 @@
+id = "SRS-RPT-007"
+kind = "srs"
+title = "Time-point ladder"
+status = "draft"
+text = """
+The report shows the integrated result at every earlier time point given with `--history` and at its own. Earlier snapshots must be of the same sample and T0, before the report's time point and at distinct time points.
+"""
+source = ["Plan §3.2 rule 3"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

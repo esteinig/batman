@@ -2,8 +2,8 @@ id = "RCM-012"
 kind = "rcm"
 title = "Wrap, never truncate"
 status = "draft"
-implementation = "planned"
-text = "Templates wrap long names; text-extraction tests on long-name fixtures."
+implementation = "implemented"
+text = "Templates wrap long names and never truncate them; a test renders a long class name and finds it whole in the page text."
 
 [links]
-implemented-by = []
+implemented-by = ["SRS-RPT-003"]

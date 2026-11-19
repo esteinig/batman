@@ -1,0 +1,12 @@
+id = "SRS-REQ-002"
+kind = "srs"
+title = "Refuse a request for another sample"
+status = "draft"
+text = """
+`render` refuses (exit code 4) when the request's `specimen.robin_sample_id` differs from the snapshot's sample ID, before any report content is built.
+"""
+source = ["Plan §10 (wrong patient)"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

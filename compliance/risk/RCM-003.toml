@@ -3,7 +3,7 @@ kind = "rcm"
 title = "T0 and cut-off control"
 status = "draft"
 implementation = "partial"
-text = "T0 is the earliest run_time with a UTC offset and its source is recorded; the cut-off is T0 plus the time point and never in the future; only updates at or before the cut-off are used. Printing T0 and cut-off and a max_age check at render follow in phase 2."
+text = "T0 is the earliest run_time with a UTC offset and its source is recorded; the cut-off is T0 plus the time point and never in the future; only updates at or before the cut-off are used. The report prints the time point, the cut-off, T0 and its source. A max_age check before issuing follows in phase 3."
 
 [links]
-implemented-by = ["SRS-ING-003", "SRS-SNP-001", "SRS-SNP-002"]
+implemented-by = ["SRS-ING-003", "SRS-SNP-001", "SRS-SNP-002", "SRS-RPT-005"]

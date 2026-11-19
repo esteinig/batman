@@ -15,10 +15,10 @@ supported as alternative profiles (D1).
 | D3 | Authoriser identity | Hospital single sign-on identity of the operating system account, mapped to a roster in `lab.toml` | Phase 3 |
 | D4 | Signature method | Electronic authorisation record bound to the report hash; no scanned signatures | Phase 3 |
 | D5 | Time points | 1 h, 2 h and 4 h provisional, then final. Validation replay at 30 min, 1, 2, 4, 8, 12 and 24 h | **Replay points decided** and in `rules.toml` (SRS-RPL-001) |
-| D6 | Embed `model.json` in the PDF | No; PDF/A-2a with a sidecar manifest | Phase 2–3 |
+| D6 | Embed `model.json` in the PDF | No; PDF/A-2a with a sidecar manifest | PDF/A-2a + PDF/UA-1 drafts implemented (SRS-RND-002); manifest in phase 3 |
 | D7 | Request input | Manual JSON in v1; HL7 V2 or AU FHIR from the LIS later | Phase 2, then phase 5 |
 | D8 | Language, dates and times | en-AU; `03-Nov-2026`; `14:32 AEDT` | Implemented (SRS-JUR-002, SRS-JUR-003) |
-| D9 | Branding and fonts | Source fonts by default, Sarasa Gothic as the alternative set; lab logo; colour-blind-safe palette | Font choice implemented (SRS-RPT-001); rendering in phase 2 |
+| D9 | Branding and fonts | Source fonts by default, Sarasa Gothic as the alternative set; lab logo; colour-blind-safe palette | Implemented in draft rendering (SRS-RPT-001, SRS-RND-001) |
 | D10 | Retention and store location | Reports and their records at least 10 years and past age 25 for children; raw data 4 years; append-only store on a backed-up laboratory share | Minimum enforced in `lab.toml`; store in phase 3 |
 | D11 | Multi-panel extension | Not before v1 is validated and in service | Deferred |
 | D12 | Thresholds and data gates | Set from `batman replay` at the D5 replay points on the laboratory's retrospective cohort | Open (laboratory) |
@@ -176,9 +176,11 @@ patient names or comments arrive in Chinese, Japanese or Korean script; with the
 those characters would not render. It is distributed under the SIL Open Font License according
 to its repository; confirm the licence file of the release you pin before deployment.
 
-Both sets are open-licensed so they can be embedded in PDF/A. In phase 2 the laboratory supplies
-the font files, batman records each file's SHA-256 in the report's provenance, and the renderer
-refuses fonts whose hash has changed. The Sarasa files are large (CJK coverage); the PDF embeds
+Both sets are open-licensed so they can be embedded in PDF/A. The laboratory supplies the font
+files in the directory named by `[report] fonts_dir` in `lab.toml`, and batman records each
+file's SHA-256 in the report's provenance. Until it does, drafts use two fallbacks embedded in
+batman (Libertinus Serif for text, DejaVu Sans Mono for tables) and say so in the reviewer
+notes; issuing a report with fallback fonts will be refused (phase 3). The Sarasa files are large (CJK coverage); the PDF embeds
 only the glyphs used.
 
 ## D10. Retention and store location

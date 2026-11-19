@@ -11,6 +11,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use jiff::Timestamp;
+use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use serde::{Deserialize, Serialize};
 
@@ -244,8 +245,15 @@ pub fn time_zone(name: &str) -> Result<TimeZone, String> {
 /// Implements: SRS-JUR-002
 #[must_use]
 pub fn format_date(ts: Timestamp, tz: &TimeZone, style: DateStyle) -> String {
-    let local = ts.to_zoned(tz.clone());
-    let (y, m, d) = (local.year(), local.month(), local.day());
+    format_civil_date(ts.to_zoned(tz.clone()).date(), style)
+}
+
+/// A calendar date without a time (e.g. a date of birth), written in `style`.
+///
+/// Implements: SRS-JUR-002
+#[must_use]
+pub fn format_civil_date(date: Date, style: DateStyle) -> String {
+    let (y, m, d) = (date.year(), date.month(), date.day());
     let mon = usize::try_from(m - 1)
         .ok()
         .and_then(|i| MONTHS.get(i))
@@ -318,6 +326,15 @@ mod tests {
         assert_eq!(format_date(t, &tz, DateStyle::DayMonYear), "04-Nov-2026");
         assert_eq!(format_date(t, &tz, DateStyle::MonDayYear), "Nov 04, 2026");
         assert_eq!(format_date(t, &tz, DateStyle::Iso), "2026-11-04");
+        let dob = jiff::civil::date(1970, 1, 9);
+        assert_eq!(
+            super::format_civil_date(dob, DateStyle::DayMonYear),
+            "09-Jan-1970"
+        );
+        assert_eq!(
+            super::format_civil_date(dob, DateStyle::MonDayYear),
+            "Jan 09, 1970"
+        );
         for style in [DateStyle::DayMonYear, DateStyle::MonDayYear, DateStyle::Iso] {
             assert!(!format_date(t, &tz, style).contains('/'));
         }

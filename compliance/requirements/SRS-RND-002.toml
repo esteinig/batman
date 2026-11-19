@@ -1,0 +1,12 @@
+id = "SRS-RND-002"
+kind = "srs"
+title = "PDF/A-2a and PDF/UA-1, deterministic"
+status = "draft"
+text = """
+Reports are exported as PDF/A-2a together with PDF/UA-1, with the document identifier derived from the report ID and version and the timestamp from the report date, so the same inputs give byte-identical PDFs. A template error or warning stops the render.
+"""
+source = ["Plan §8.2", "Decision D6"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

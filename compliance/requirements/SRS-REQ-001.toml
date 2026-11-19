@@ -1,0 +1,12 @@
+id = "SRS-REQ-001"
+kind = "srs"
+title = "Read request.json"
+status = "draft"
+text = """
+`request.json` is parsed strictly (unknown fields are errors): patient family and given names, patient identifier, date of birth and sex; specimen number, ROBIN sample ID, type, site and optional collection and receipt times with a UTC offset; requester name, location and contact; clinical details. Empty required fields and a receipt before collection are errors. Error messages name the field and never its value.
+"""
+source = ["Plan §5.3", "Decision D7", "NPAAC Requirements for Medical Pathology Services CA8.5"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

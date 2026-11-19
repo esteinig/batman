@@ -1,0 +1,12 @@
+id = "SRS-RPT-003"
+kind = "srs"
+title = "Headline call box states"
+status = "draft"
+text = """
+The headline box shows, per integrated state, its own icon, state text and border style (solid for calls, dashed for discordant, dashed grey for no-calls). Only concordant and single-classifier states name a class; discordant lists the candidate classes; insufficient data states the CpG sites and the minimum. Class names wrap and are never truncated. With `auto_tier = false` the box carries a banner that the reviewer sets the tier.
+"""
+source = ["Plan §4.3", "Plan §10"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

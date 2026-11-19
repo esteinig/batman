@@ -8,8 +8,9 @@ Clinical reporting for ROBIN nanopore methylation classification of CNS tumours.
 
 batman turns [ROBIN](https://github.com/LooseLab/ROBIN)'s live output for one sample into a
 frozen, time-pointed **snapshot**, applies laboratory-validated decision rules to it and
-proposes a result for human review. Report rendering (Typst, PDF/A-2a + PDF/UA-1),
-authorisation, amendment and the audit store follow in later versions; see the
+proposes a result for human review, and renders it as a draft PDF report (Typst, PDF/A-2a +
+PDF/UA-1) for the reviewer. Authorisation, amendment and the audit store follow in later
+versions; see the
 [architecture](docs/src/developer-guide/architecture.md) for the roadmap.
 
 > **Status: pre-release, not for clinical use.** ROBIN is research-use-only software. Reporting
@@ -30,12 +31,16 @@ cargo install --locked --git https://github.com/esteinig/batman
 
 ```sh
 # check the laboratory configuration
-batman config-check --rules rules.toml --labels labels.csv --sample <robin_work_dir>/<sample_id>
+batman config-check --rules rules.toml --labels labels.csv --lab lab.toml --sample <robin_work_dir>/<sample_id>
 
 # freeze a time point (T0 from master.csv) and decide on it
 batman snapshot <robin_work_dir>/<sample_id> --at 2h --rules rules.toml \
     --panel-bed <robin>/resources/rCNS2_panel_name_uniq.bed -o snap_2h.json
 batman decide --snapshot snap_2h.json --rules rules.toml --labels labels.csv
+
+# render a DRAFT report for review (earlier snapshots make the time-point ladder)
+batman render --snapshot snap_2h.json --history snap_1h.json --request request.json \
+    --lab lab.toml --rules rules.toml --labels labels.csv -o draft_2h.pdf
 
 # validation: replay a finished run at fixed time points
 batman replay <robin_work_dir>/<sample_id> --at 1h,2h,4h,8h,24h --rules rules.toml \

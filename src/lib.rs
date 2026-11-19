@@ -33,7 +33,9 @@ pub mod error;
 pub mod ingest;
 pub mod logging;
 pub mod model;
+pub mod render;
 pub mod replay;
+pub mod report;
 pub mod snapshot;
 
 use std::io::{self, Write as _};
@@ -54,6 +56,10 @@ use crate::model::rules::Rules;
 /// # Errors
 ///
 /// Any [`Error`] from the command.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one match arm per command; each arm only wires library calls"
+)]
 pub fn run(command: Command) -> Result<()> {
     match command {
         Command::Snapshot {
@@ -100,6 +106,39 @@ pub fn run(command: Command) -> Result<()> {
                 .map_err(|e| Error::format(&snapshot, e.to_string()))?;
             json.push(b'\n');
             emit(output.as_deref(), &json)?;
+        }
+        Command::Render {
+            snapshot,
+            request,
+            lab,
+            rules,
+            labels,
+            history,
+            kind,
+            output,
+            model,
+        } => {
+            let draft = render::draft(&render::DraftRequest {
+                snapshot: &snapshot,
+                request: &request,
+                lab: &lab,
+                rules: &rules,
+                labels: &labels,
+                history: &history,
+                kind,
+            })?;
+            write_new_read_only(&output, &draft.rendered.pdf)?;
+            if let Some(path) = &model {
+                write_new_read_only(path, &draft.rendered.model_json)?;
+            }
+            log::info!(
+                "{}: draft {} at {} ({} pages) written to {}",
+                draft.model.run.sample_id,
+                draft.model.report.id,
+                draft.model.timing.timepoint,
+                draft.rendered.pages.len(),
+                output.display()
+            );
         }
         Command::Replay {
             sample_dir,

@@ -1,0 +1,12 @@
+id = "SRS-RPT-008"
+kind = "srs"
+title = "Provenance appendix"
+status = "draft"
+text = """
+The last sections record the batman version, build, template set SHA-256, rules version, path, size and SHA-256 of every configuration file and of the request, the panel check, the snapshot ID, times and file hash, every ROBIN input, every font and logo file, and the SHA-256 of the report model.
+"""
+source = ["Plan §4.5"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

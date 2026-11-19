@@ -1,0 +1,12 @@
+id = "SRS-RPT-004"
+kind = "srs"
+title = "Frame on every page"
+status = "draft"
+text = """
+Every page shows the laboratory name, address, phone and accreditation; status and kind badge; report ID and version; the patient banner (name, identifier, date of birth, sex, specimen, collection and receipt times, requester); and a footer with report ID, version, patient identifier, issue status, page x of y, the laboratory's regulatory statement and a confidentiality line.
+"""
+source = ["Plan §4.2", "NPAAC Requirements for Medical Pathology Services SC8.2"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

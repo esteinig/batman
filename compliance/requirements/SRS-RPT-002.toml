@@ -1,0 +1,12 @@
+id = "SRS-RPT-002"
+kind = "srs"
+title = "Report model from frozen inputs only"
+status = "draft"
+text = """
+The report model (schema `batman.report/1`) is built only from one snapshot, the proposal decided from it, `rules.toml`, `labels.csv`, `request.json`, `lab.toml` and earlier snapshots of the same run. Every printed value is formatted in the model; the templates compute nothing. `render --model PATH` also writes the model as JSON.
+"""
+source = ["Plan §3.2 rule 1", "Plan §8.1"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

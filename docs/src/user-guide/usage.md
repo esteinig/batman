@@ -21,8 +21,8 @@ messages never contain patient identifiers.
 | 0 | Success |
 | 1 | File system or other runtime failure |
 | 2 | Invalid command line (including a time point whose cut-off is in the future) |
-| 3 | Invalid input data or laboratory configuration |
-| 4 | A safety check refused the run: wrong panel, changed panel BED, input changing while read, or an existing output file |
+| 3 | Invalid input data or laboratory configuration, or a report template failed |
+| 4 | A safety check refused the run: wrong panel, changed panel BED, input changing while read, a request for another sample, or an existing output file |
 
 ## Commands
 
@@ -42,6 +42,26 @@ Applies the decision rules (data gate, tier, stability, label harmonisation, int
 snapshot and prints the proposed result as JSON. The snapshot's content ID is checked first, so
 an edited snapshot is refused. The proposal is not a reported result: a reviewer must accept or
 override it (with the report lifecycle, a later version).
+
+### `render --snapshot <PATH> --request <PATH> --lab <PATH> --rules <PATH> --labels <PATH> [--history <PATH>]... [--type provisional|interim] -o <PATH> [--model <PATH>]`
+
+Renders a **draft** report for review: PDF/A-2a with PDF/UA-1, a DRAFT watermark on every page
+and no authorisation. The snapshot is decided again (so the panel check runs), and the request's
+`specimen.robin_sample_id` must equal the snapshot's sample ID or the render is refused (exit
+code 4). Earlier snapshots of the same run given with `--history` make up the time-point ladder.
+`--model` also writes the report model JSON. Both files are written once and read-only.
+
+```sh
+batman snapshot <robin_work_dir>/<sample_id> --at 1h --rules rules.toml --panel-bed <bed> -o snap_1h.json
+batman snapshot <robin_work_dir>/<sample_id> --at 2h --rules rules.toml --panel-bed <bed> -o snap_2h.json
+batman render --snapshot snap_2h.json --history snap_1h.json --request request.json \
+  --lab lab.toml --rules rules.toml --labels labels.csv -o draft_2h.pdf
+```
+
+The draft lists notes for the reviewer on page 1, for example unapproved rules or that the
+laboratory's fonts were not supplied (`[report] fonts_dir` in `lab.toml`) and embedded fallback
+fonts were used. The same inputs always give a byte-identical PDF. Final reports and issuing
+(review, authorisation, amendment) arrive with later versions.
 
 ### `replay <SAMPLE_DIR> [--at <TP,TP,...>] --rules <PATH> --labels <PATH> --panel-bed <PATH> [-o <PATH>]`
 

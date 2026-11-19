@@ -144,6 +144,59 @@ jobs:
           name: coverage
           path: target/lcov.info
 
+  pdf-standards:
+    name: PDF/A-2a and PDF/UA-1 (veraPDF)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0
+        with:
+          rustflags: ""
+      - name: Render a draft from the synthetic fixtures
+        run: |
+          set -euo pipefail
+          F=tests/fixtures
+          mkdir -p target/pdf
+          cargo run --locked -q -- snapshot "$F/robin/TEST001" --at 2h \
+            --rules "$F/config/rules.toml" \
+            --panel-bed "$F/robin/resources/rCNS2_panel_name_uniq.bed" -o target/pdf/snap_2h.json
+          cargo run --locked -q -- render --snapshot target/pdf/snap_2h.json \
+            --request "$F/config/request.json" --lab "$F/config/lab.toml" \
+            --rules "$F/config/rules.toml" --labels "$F/config/labels.csv" -o target/pdf/draft.pdf
+      - name: Fetch veraPDF 1.28.2 from Maven Central
+        # The runner image provides Java and Maven.
+        run: |
+          set -euo pipefail
+          mkdir -p target/verapdf
+          cat > target/verapdf/pom.xml <<'POM'
+          <project xmlns="http://maven.apache.org/POM/4.0.0">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>local</groupId><artifactId>verapdf-cli</artifactId><version>1</version>
+            <dependencies>
+              <dependency>
+                <groupId>org.verapdf.apps</groupId><artifactId>greenfield-apps</artifactId>
+                <version>1.28.2</version>
+              </dependency>
+            </dependencies>
+          </project>
+          POM
+          mvn -q -B -f target/verapdf/pom.xml dependency:copy-dependencies -DoutputDirectory=lib
+      - name: Validate the draft
+        run: |
+          set -euo pipefail
+          for flavour in 2a ua1; do
+            java -cp "target/verapdf/lib/*" org.verapdf.apps.GreenfieldCliWrapper \
+              --flavour "$flavour" --format text target/pdf/draft.pdf | tee "target/pdf/verapdf-$flavour.txt"
+            grep -q '^PASS' "target/pdf/verapdf-$flavour.txt"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: draft-report
+          path: target/pdf/
+
   supply-chain:
     name: Supply chain
     runs-on: ubuntu-24.04
