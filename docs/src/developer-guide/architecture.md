@@ -10,7 +10,8 @@ adds.
 
 Version 0.1 delivered roadmap **phases 0 and 1** of the plan (§12), version 0.2 **phase 2**, the
 draft provisional report, version 0.3 **phase 3**, the report lifecycle and audit, version 0.4
-**phase 4**, the final report, and version 0.5 adds **phase 5**, validation support:
+**phase 4**, the final report, version 0.5 **phase 5**, validation support, and version 0.6 adds
+the MGMT promoter CpG island figure to the final report (SRS-ING-008, SRS-RPT-012):
 
 | Phase | Content | State |
 |---|---|---|
