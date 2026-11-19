@@ -1,0 +1,9 @@
+id = "RCM-017"
+kind = "rcm"
+title = "Month names in every date"
+status = "draft"
+implementation = "partial"
+text = "Dates are always written with the month as a name or in ISO order, never as a numeric day and month. Use on rendered reports follows in phase 2."
+
+[links]
+implemented-by = ["SRS-JUR-002"]

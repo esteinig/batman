@@ -1,0 +1,12 @@
+id = "HS-017"
+kind = "hs"
+title = "A result is attributed to the wrong collection or report date"
+status = "draft"
+harm = "Wrong or delayed treatment decision"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "serious"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-017"]

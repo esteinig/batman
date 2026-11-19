@@ -1,0 +1,10 @@
+id = "HAZ-017"
+kind = "haz"
+title = "Date read in the wrong day and month order"
+status = "draft"
+text = "Cause: A numeric date such as 03/11/2026 read as 11 March by a reader used to another jurisdiction's order, or a report configured for one jurisdiction read in another."
+source = ["Decision D8", "NPAAC Information Communication and Reporting 6th ed. 2026 F2.11"]
+
+[links]
+leads-to = ["HS-017"]
+affects = ["SWI-REPORT"]

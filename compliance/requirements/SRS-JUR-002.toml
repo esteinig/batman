@@ -1,0 +1,12 @@
+id = "SRS-JUR-002"
+kind = "srs"
+title = "Unambiguous dates"
+status = "draft"
+text = """
+Dates are written as `03-Nov-2026` (AU, UK, EU), `Nov 03, 2026` (US) or ISO `2026-11-03`, in the time zone of the laboratory. Numeric day and month orders such as `03/11/2026` are never produced.
+"""
+source = ["Decision D8", "NPAAC Information Communication and Reporting 6th ed. 2026 F2.11"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

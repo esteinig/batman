@@ -128,6 +128,7 @@ pub fn run(command: Command) -> Result<()> {
             rules,
             labels,
             samples,
+            lab,
             require_approved,
         } => {
             check::run(
@@ -135,6 +136,7 @@ pub fn run(command: Command) -> Result<()> {
                     rules,
                     labels,
                     samples,
+                    lab,
                     require_approved,
                 },
                 io::stdout().lock(),

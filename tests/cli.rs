@@ -418,3 +418,39 @@ fn config_check_finds_unmapped_labels_in_samples() {
             "Random forest class \"MB\" is not in labels.csv",
         ));
 }
+
+/// Verifies: SRS-CFG-003
+#[test]
+fn config_check_validates_the_lab_against_its_jurisdiction() {
+    bin()
+        .args(["config-check", "--rules"])
+        .arg(rules())
+        .arg("--labels")
+        .arg(labels())
+        .arg("--lab")
+        .arg(fixture("config/lab.toml"))
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("0 error(s)"));
+    bin()
+        .args(["config-check", "--rules"])
+        .arg(rules())
+        .arg("--labels")
+        .arg(labels())
+        .arg("--lab")
+        .arg(fixture("config/lab_us_incomplete.toml"))
+        .assert()
+        .code(3)
+        .stdout(predicate::str::contains(
+            "[identifiers] clia is required in United States",
+        ));
+    bin()
+        .args(["config-check", "--rules"])
+        .arg(rules())
+        .arg("--labels")
+        .arg(labels())
+        .arg("--lab")
+        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("config/examples/lab.toml"))
+        .assert()
+        .stdout(predicate::str::contains("lab.toml").not());
+}

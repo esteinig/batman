@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use crate::error::Result;
 use crate::ingest::robin::RobinSample;
+use crate::model::lab::Lab;
 use crate::model::labels::LabelMap;
 use crate::model::rules::{Finding, Rules, Severity};
 
@@ -17,6 +18,8 @@ pub struct Check {
     pub labels: PathBuf,
     /// ROBIN sample directories whose class labels must all be mapped.
     pub samples: Vec<PathBuf>,
+    /// `lab.toml`, when given.
+    pub lab: Option<PathBuf>,
     /// Treat unapproved rules as an error.
     pub require_approved: bool,
 }
@@ -24,7 +27,7 @@ pub struct Check {
 /// Runs every check and returns all findings; a file that cannot be read or parsed is itself a
 /// finding.
 ///
-/// Implements: SRS-CFG-001, SRS-CFG-002
+/// Implements: SRS-CFG-001, SRS-CFG-002, SRS-CFG-003
 #[must_use]
 pub fn check(check: &Check) -> Vec<Finding> {
     let mut findings = Vec::new();
@@ -50,6 +53,12 @@ pub fn check(check: &Check) -> Vec<Finding> {
             None
         }
     };
+    if let Some(path) = &check.lab {
+        match Lab::parse_file(path) {
+            Ok(lab) => findings.extend(lab.value.validate().into_iter().map(|f| tag(path, f))),
+            Err(e) => findings.push(Finding::error(e.to_string())),
+        }
+    }
     for dir in &check.samples {
         match RobinSample::load(dir) {
             Ok(sample) => {

@@ -11,6 +11,7 @@
 
 - [Setup](developer-guide/setup.md)
 - [Architecture](developer-guide/architecture.md)
+- [Decisions](developer-guide/decisions.md)
 - [Testing and traceability](developer-guide/testing.md)
 - [Compliance](developer-guide/compliance.md)
 - [Releasing](developer-guide/releasing.md)

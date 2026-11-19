@@ -50,9 +50,12 @@ integrated state, family, type, supporting and agreeing classifiers, and per cla
 class, score, tier, CpG count, stability and first reportable time. Use it for the laboratory's
 validation (call rate, accuracy and time to call per time point).
 
-### `config-check --rules <PATH> --labels <PATH> [--sample <DIR>]... [--require-approved]`
+### `config-check --rules <PATH> --labels <PATH> [--lab <PATH>] [--sample <DIR>]... [--require-approved]`
 
-Checks the rules and the label map and lists every finding. With `--sample`, every class column
+Checks the rules and the label map and lists every finding. With `--lab`, `lab.toml` is checked
+against its jurisdiction (AU, UK, US or EU): the fields the jurisdiction requires, the time zone,
+the TGA in-house IVD class (AU), the CLIA number (US), the retention period and the font set
+(see `config/examples/lab.toml`). With `--sample`, every class column
 in the sample's score files must be in the label map. Draft rules, an empty `approved_by` and
 placeholder data gates are warnings, or errors with `--require-approved`. Exits with code 3 if
 any error was found.

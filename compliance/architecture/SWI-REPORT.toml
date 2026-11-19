@@ -2,9 +2,9 @@ id = "SWI-REPORT"
 kind = "swi"
 title = "Report model and rendering"
 status = "draft"
-lifecycle = "planned"
+lifecycle = "active"
 safety_class = "B"
 text = """
-Report model, section registry, lifecycle state machine, Typst rendering and templates (roadmap phases 2 and 3). A wrong patient or time point on the page is a serious hazard.
+Report model, section registry, lifecycle state machine, Typst rendering and templates (roadmap phases 2 and 3). A wrong patient or time point on the page is a serious hazard. Active so far: jurisdiction profiles, date and time formatting, and the laboratory configuration.
 """
-paths = []
+paths = ["src/model/jurisdiction.rs", "src/model/lab.rs"]

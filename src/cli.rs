@@ -88,6 +88,9 @@ pub enum Command {
         /// ROBIN sample directory whose class labels must all be mapped (repeatable).
         #[arg(long = "sample", value_name = "DIR")]
         samples: Vec<PathBuf>,
+        /// Laboratory configuration (`lab.toml`) to check against its jurisdiction.
+        #[arg(long, value_name = "PATH")]
+        lab: Option<PathBuf>,
         /// Fail when the rules are not approved.
         #[arg(long)]
         require_approved: bool,

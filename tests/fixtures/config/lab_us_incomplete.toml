@@ -1,0 +1,9 @@
+# Synthetic US laboratory missing its CLIA number (config-check must fail).
+name = "Test Laboratory"
+address = "1 Test Street, Chicago IL 60601"
+jurisdiction = "US"
+time_zone = "America/Chicago"
+report_id_prefix = "TST"
+
+[regulatory]
+statement = "Test statement: laboratory-developed test."

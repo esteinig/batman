@@ -3,6 +3,8 @@
 //! provenance. The types are plain data with `serde` support; behaviour lives in `ingest`,
 //! `snapshot` and `decide`.
 
+pub mod jurisdiction;
+pub mod lab;
 pub mod labels;
 pub mod provenance;
 pub mod rules;

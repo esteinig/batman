@@ -3,7 +3,7 @@ kind = "rcm"
 title = "UTC storage, zoned display"
 status = "draft"
 implementation = "partial"
-text = "Times without a UTC offset are rejected and all times are stored in UTC; local display with zone and DST fixture tests follow in phase 2."
+text = "Times without a UTC offset are rejected and all times are stored in UTC; times are shown on the 24-hour clock with the zone in force, from a bundled time zone database, with daylight saving tests for Australian, UK, US and EU zones. Use on rendered reports follows in phase 2."
 
 [links]
-implemented-by = ["SRS-ING-003"]
+implemented-by = ["SRS-ING-003", "SRS-JUR-003"]

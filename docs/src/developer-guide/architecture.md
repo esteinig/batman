@@ -63,8 +63,9 @@ These are the plan's principles (§7.1); each has a concrete form in the code.
 | `snapshot::{timepoint, asof, freeze}` | Time points, as-of selection and streaks, snapshot build/ID/write/read | SWI-INGEST | Done |
 | `decide::{gates, tiers, stability, harmonise, integrate}` | Decision engine | SWI-DECIDE | Done |
 | `replay` | Validation replay CSV | SWI-DECIDE | Done |
-| `check` | `config-check` | SWI-CLI | Done (rules, labels); `lab.toml` in phase 2 |
-| `model::{request, lab, review, report}` | Patient request, lab identity, review record, report model | SWI-REPORT | Phase 2–3 |
+| `check` | `config-check` | SWI-CLI | Done (rules, labels, `lab.toml`) |
+| `model::{jurisdiction, lab}` | AU/UK/US/EU profiles, date and time formats, `lab.toml` (identity, jurisdiction, time zone, font set) | SWI-REPORT | Done |
+| `model::{request, review, report}` | Patient request, review record, report model | SWI-REPORT | Phase 2–3 |
 | `report::{build, sections, status, ids, charts}` | Report model, section registry, lifecycle state machine | SWI-REPORT | Phase 2–3 |
 | `render::{world, fonts, assets, pdf}`, `templates/` | Typst world with embedded templates and fonts, PDF/A + PDF/UA export | SWI-REPORT | Phase 2 |
 | `audit::{store, manifest, verify}` | Append-only report store, manifest, `verify` | SWI-AUDIT | Phase 3 |
@@ -176,28 +177,28 @@ subcommands the workflows call (`scan`, `ingest`, `matrix`, `gate`, `gh annotate
 
 1. **Risk controls** RCM-002 (specimen ID cross-check), -004, -012, -013 and -015 completed with
    rendering, each with its own requirements.
-2. **Laboratory and request inputs:** `model::lab` (`lab.toml`: identity, roles, disclaimers,
-   time zone, report ID prefix), `model::request` (`request.json`), with `config-check` covering
-   `lab.toml`. Sample ID cross-check between request and snapshot.
+2. **Request input and roster:** `model::request` (`request.json`, D7) and the authoriser
+   roster in `lab.toml` (D3). `model::lab` (identity, jurisdiction, time zone, font set) and its
+   `config-check` are done. Sample ID cross-check between request and snapshot.
 3. **Report model:** `report::build(snapshot, proposal, request, lab, history) -> ReportModel`,
    the only input the templates see; `report::sections` with the fixed CNS section registry (the
    Appendix A seam); `report::charts` downsampling series to ≤ 200 points.
 4. **Rendering:** `typst` / `typst-pdf` 0.15 with a minimal own `World` that serves embedded
-   templates, embedded OFL fonts and `/data/report.json` only; PDF/A-2a + PDF/UA-1; document
+   templates, the laboratory's font set (D9: Source or Sarasa, each file pinned by SHA-256) and
+   `/data/report.json` only; PDF/A-2a + PDF/UA-1; document
    date and PDF identifier fixed from the report record. DRAFT watermark only in this phase.
 5. **Tests:** golden report-model JSON per call state, PDF text extraction (patient ID, call,
    time point, page x of y on every page), byte-identical determinism, veraPDF in CI.
 
-## 11. Decisions needed from the laboratory
+## 11. Decisions
 
-These come from the plan's §13 and block phase 2 or 3 where noted.
+The plan's open decisions (§13) are answered in [Decisions](decisions.md): Australia is the
+primary jurisdiction with UK, US and EU profiles; the integrated tier is reported with
+per-classifier detail; dates are `03-Nov-2026` and times `14:32 AEDT`; Source fonts are the
+default with Sarasa Gothic as the alternative. Still open for the laboratory:
 
 | Decision | Blocks |
 |---|---|
-| Jurisdiction (UK, EU, US) and the mandatory report fields that follow | Phase 2 (`lab.toml`, templates) |
-| Whether the integrated tier is reported or only per-classifier results | Phase 2 (headline box), SWI-DECIDE class |
-| Fonts and branding (logo, colours) | Phase 2 |
-| Report language and date format | Phase 2 |
-| Authoriser identity and signature method | Phase 3 |
-| Retention period and store location | Phase 3 |
-| Validated thresholds and data gates (`min_probes`, stability) from `batman replay` | Any non-draft report |
+| TGA in-house IVD class, TGA notification and NATA scope extension (D1) | Clinical use |
+| Acceptance of the recommendations in [Decisions](decisions.md) by the laboratory director | Phase 2 templates |
+| Validated thresholds and data gates (`min_probes`, stability) from `batman replay` (D12) | Any non-draft report |

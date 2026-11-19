@@ -1,0 +1,12 @@
+id = "SRS-CFG-003"
+kind = "srs"
+title = "Validate lab.toml against its jurisdiction"
+status = "draft"
+text = """
+`lab.toml` is parsed strictly (unknown keys are errors) and validated: name and report ID prefix (2 to 8 upper-case letters or digits) set, time zone known (a warning if outside the jurisdiction), every field the jurisdiction requires set, an AU in-house IVD class of 1 to 4 (a warning for class 4), a US CLIA number of the form `NNDNNNNNNN`, and a retention period not below the jurisdiction minimum. `config-check --lab PATH` reports every finding.
+"""
+source = ["Decision D1", "Decision D10", "TGA in-house IVD requirements v3.0 (2024)"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT", "SWI-CLI"]

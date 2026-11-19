@@ -1,0 +1,210 @@
+# Decisions
+
+This page records the answers to the open decisions in §13 of the reporting plan. Each entry
+gives the recommendation, why, what batman already does about it and what the laboratory still
+has to confirm. Recommendations are the developers' proposal; the laboratory director accepts or
+changes them, and the accepted version is the one the validation plan cites.
+
+Australia is the primary jurisdiction. The United Kingdom, United States and European Union are
+supported as alternative profiles (D1).
+
+| # | Decision | Recommendation | State |
+|---|---|---|---|
+| D1 | Jurisdiction | AU primary; UK, US and EU profiles | Implemented (SRS-JUR-001, SRS-CFG-003) |
+| D2 | Integrated tier or per-classifier only | Integrated tier with per-classifier detail; human review mandatory | Engine done; report in phase 2 |
+| D3 | Authoriser identity | Hospital single sign-on identity of the operating system account, mapped to a roster in `lab.toml` | Phase 3 |
+| D4 | Signature method | Electronic authorisation record bound to the report hash; no scanned signatures | Phase 3 |
+| D5 | Time points | 1 h, 2 h and 4 h provisional, then final | In `rules.toml` |
+| D6 | Embed `model.json` in the PDF | No; PDF/A-2a with a sidecar manifest | Phase 2–3 |
+| D7 | Request input | Manual JSON in v1; HL7 V2 or AU FHIR from the LIS later | Phase 2, then phase 5 |
+| D8 | Language, dates and times | en-AU; `03-Nov-2026`; `14:32 AEDT` | Implemented (SRS-JUR-002, SRS-JUR-003) |
+| D9 | Branding and fonts | Source fonts by default, Sarasa Gothic as the alternative set; lab logo; colour-blind-safe palette | Font choice implemented (SRS-RPT-001); rendering in phase 2 |
+| D10 | Retention and store location | Reports and their records at least 10 years and past age 25 for children; raw data 4 years; append-only store on a backed-up laboratory share | Minimum enforced in `lab.toml`; store in phase 3 |
+| D11 | Multi-panel extension | Not before v1 is validated and in service | Deferred |
+| D12 | Thresholds and data gates | Set from `batman replay` on the laboratory's retrospective cohort | Open (laboratory) |
+
+## D1. Jurisdiction
+
+**Recommendation:** Australia (`jurisdiction = "AU"` in `lab.toml`), with the UK, US and EU
+profiles kept so that the same build serves collaborating sites.
+
+A profile sets the defaults (language, paper, date style, usual accreditation body, labels) and
+the `lab.toml` fields that must be filled before a report can be issued:
+
+| | AU | UK | US | EU |
+|---|---|---|---|---|
+| Language | en-AU | en-GB | en-US | en |
+| Paper | A4 | A4 | Letter | A4 |
+| Date | `03-Nov-2026` | `03-Nov-2026` | `Nov 03, 2026` | `03-Nov-2026` |
+| Accreditation | NATA (AS ISO 15189) | UKAS (ISO 15189) | CAP, where held | National body (EN ISO 15189) |
+| Required in `lab.toml` | Address, accreditation number, regulatory statement, TGA in-house IVD class | Address, accreditation number, regulatory statement | Address, CLIA number, regulatory statement | Address, accreditation number, regulatory statement |
+| Framework | TGA in-house IVD; NPAAC | UK MDR 2002 health institution exemption | CLIA laboratory-developed test | IVDR Article 5(5) |
+| Report retention minimum enforced | 10 years | (lab policy) | (lab policy) | (lab policy) |
+
+The regulatory statement is always the laboratory's own wording; batman never writes regulatory
+text. `batman config-check --lab lab.toml` reports every missing or invalid field.
+
+**For Australia the laboratory still has to:**
+
+- Confirm the TGA in-house IVD class. The TGA lists human genetic tests as an example of a
+  Class 3 in-house IVD, so Class 3 is likely, but the class follows Schedule 2A of the
+  Therapeutic Goods (Medical Devices) Regulations 2002 and the laboratory's own assessment. A
+  Class 4 in-house IVD needs inclusion in the ARTG; `config-check` warns if class 4 is set.
+- Notify the TGA of the in-house IVD, naming batman and ROBIN with their versions (the TGA
+  notification template has a software and version column).
+- Extend the NATA scope of accreditation to cover the test.
+- Validate under the NPAAC *Requirements for the Development and Use of In-House IVDs* (5th
+  edition, 2025, in force April 2026). The methylation classifiers are non-transparent
+  algorithms, so the NPAAC multivariate index assay provisions probably apply.
+- Watch the 6th edition of those requirements and the new National Pathology Standards, both due
+  to commence in July 2027.
+- If any part of the test is not fully validated, the report must say that its diagnostic
+  validity has not been established (NPAAC *Requirements for Medical Pathology Services*). The
+  provisional template carries a slot for that statement.
+
+## D2. Integrated tier
+
+**Recommendation:** report the integrated state (concordant, single classifier, discordant,
+indeterminate, insufficient data) as the headline, with every classifier's top class, score,
+tier, CpG count and stability underneath.
+
+The integrated state is what a neurosurgeon will read first, and showing it with the evidence
+beneath is more transparent than leaving each reader to integrate four classifiers. The engine
+only proposes: a pathologist reviews and authorises every report (D3, D4), and `auto_tier =
+false` in `rules.toml` suspends automated tiering. SWI-DECIDE stays at safety class C until the
+ISO 14971 risk analysis shows the review and the risk controls justify a lower class.
+
+## D3. Authoriser identity
+
+**Recommendation:** batman takes the identity of the person running `authorise` from the
+operating system account, which the hospital's single sign-on already controls, and looks it up
+in a roster in `lab.toml` (name, role, AHPRA registration number). batman stores no passwords. A
+person not on the roster cannot authorise. Handing authorisation to the laboratory information
+system (LIS) is a later option once reports flow through it (D7).
+
+## D4. Signature method
+
+**Recommendation:** an electronic authorisation record: who authorised, their role and
+registration number, when, and the SHA-256 of the exact PDF released, kept in the append-only
+store. No scanned signature images. PAdES digital signatures can be added later if a recipient
+system requires them.
+
+ISO 15189 and NPAAC ask that the person releasing a result is identifiable and authorised; they
+do not ask for a handwritten or cryptographic signature. A record bound to the report hash shows
+who released which bytes.
+
+## D5. Time points
+
+**Recommendation:** keep the plan's 1 h, 2 h and 4 h provisional reports and a final report.
+They are set in `rules.toml` (`[timepoints]`), so the laboratory can change them without a code
+change; `batman replay` on the retrospective cohort shows how often each time point gives a
+reportable call and should confirm them.
+
+## D6. Embedding `model.json`
+
+**Recommendation:** do not embed it in v1. Produce PDF/A-2a (with PDF/UA) and keep the report
+model, snapshot and manifest next to the PDF in the store, each identified by SHA-256.
+Embedding needs PDF/A-3 and makes the PDF the only carrier of the data; a sidecar is easier to
+verify and to migrate.
+
+## D7. Request input
+
+**Recommendation:** a manual `request.json` (patient identifiers, requester, specimen) in v1,
+checked against the snapshot's sample ID. Later, take the request from the LIS. NPAAC's
+*Requirements for Information Communication and Reporting* (6th edition, 2026) make HL7 V2.4 the
+minimum for electronic exchange in Australia, with AU FHIR as an option, so an HL7 V2 order
+message or a FHIR ServiceRequest is the natural interface.
+
+## D8. Language, dates and times
+
+**Recommendation:** Australian English (en-AU), dates as `03-Nov-2026`, times on the 24-hour
+clock with the zone in force (`14:32 AEDT`).
+
+NPAAC's communication requirements show dates with a month abbreviation (`30-Jan-14`) rather
+than numerals; batman uses a four-digit year so no century is implied. Numeric dates such as
+`03/11/2026` are never produced, in any profile, because they read differently in Australia and
+the US (HAZ-017). Times are stored in UTC and shown in the laboratory's zone using a time zone
+database bundled with batman, so a report reads the same on every machine. The other profiles
+use en-GB, en-US (`Nov 03, 2026`) or en; ISO dates (`2026-11-03`) are available as an override.
+
+## D9. Branding and fonts
+
+**Recommendation:** use the `source` font set by default and offer Sarasa Gothic as the
+alternative set; take the logo from the laboratory; use a colour-blind-safe palette in which
+colour is never the only cue.
+
+The font set is chosen in `lab.toml`:
+
+```toml
+[report]
+fonts = "source"      # or "sarasa"
+# orthography = "SC"  # sarasa only: SC, TC, HC, J, K or CL
+```
+
+| Set | Text | Headings | Identifiers and tables | Scripts |
+|---|---|---|---|---|
+| `source` (default) | Source Sans 3 | Source Serif 4 | JetBrains Mono | Latin, Greek, Cyrillic |
+| `sarasa` | Sarasa UI | Sarasa UI | Sarasa Mono | Adds Chinese, Japanese and Korean |
+
+[Sarasa Gothic](https://picaq.github.io/sarasa/) (be5invis, built from Source Han Sans and
+Iosevka) comes in Gothic, UI, Mono, Term and Fixed families, five weights, and six regional
+orthographies (SC, TC, HC, J, K, CL). Its Mono family sets Latin at exactly half the width of a
+CJK character, so tables of IDs and scores stay aligned even with CJK text. Choose it when
+patient names or comments arrive in Chinese, Japanese or Korean script; with the `source` set
+those characters would not render. It is distributed under the SIL Open Font License according
+to its repository; confirm the licence file of the release you pin before deployment.
+
+Both sets are open-licensed so they can be embedded in PDF/A. In phase 2 the laboratory supplies
+the font files, batman records each file's SHA-256 in the report's provenance, and the renderer
+refuses fonts whose hash has changed. The Sarasa files are large (CJK coverage); the PDF embeds
+only the glyphs used.
+
+## D10. Retention and store location
+
+**Recommendation:**
+
+| Record | Keep at least | Basis (NPAAC *Retention*, 9th ed. 2022) |
+|---|---|---|
+| Reports, with their snapshot, report model, manifest and authorisation record | 10 years, and for a child until 7 years after they turn 18 if that is longer | Anatomical pathology reports (2.1); somatic genetic reports (6.1) |
+| Rules and label map versions in force for any report | As long as the reports that cite them | Methods kept 4 years after superseded with full history (1.4); kept longer here because reports refer to them |
+| Raw ROBIN inputs (FASTQ, BAM) | 4 years from the report | 6.7 |
+| VCF and other variant files | 10 years | 6.7 |
+| QC records, request forms | 4 years | 1.2, 1.5 |
+
+CNS tumours are common in children, so the paediatric rule matters. batman's store never
+deletes; disposal follows the laboratory's records policy. `lab.toml` refuses a
+`retention_years` below 10 in the AU profile. Store location: a laboratory-controlled network
+share with backups, not the sequencing workstation.
+
+## D11. Multi-panel extension
+
+**Recommendation:** not before v1 is validated and in clinical service. The section registry
+keeps the seam (plan Appendix A), and a second panel (for example AML) would be a separate
+validation.
+
+## D12. Thresholds and data gates
+
+The example `rules.toml` carries placeholder data gates (`min_probes = 0`), which
+`config-check` flags. The laboratory sets `tier_high`, `tier_medium`, `min_probes` and the
+stability rule from `batman replay` on its retrospective cohort, records the analysis in the
+validation report, and approves the file (`approved_by`). Non-draft reports need approved rules.
+
+## Sources
+
+- NPAAC, [Pathology standards](https://www.safetyandquality.gov.au/pathology) (current and
+  upcoming editions).
+- NPAAC, [Requirements for Information Communication and Reporting, 6th ed.
+  2026](https://www.safetyandquality.gov.au/sites/default/files/2026-08/Requirements-for-Information-Communication-and-Reporting-sixth-edition-2026.pdf).
+- NPAAC, [Requirements for the Retention of Laboratory Records and Diagnostic Material, 9th ed.
+  2022](https://www.safetyandquality.gov.au/sites/default/files/2022-04/retention_standard_ninth_edition_2022.pdf).
+- NPAAC, [Requirements for Medical Pathology Services, 3rd ed.
+  2018](https://www.safetyandquality.gov.au/sites/default/files/2026-08/requirements-for-medical-pathology-services-third-edition-2018.PDF)
+  (the report and not-fully-validated clauses should be checked against the PDF before they are
+  cited in the validation plan).
+- TGA, [Regulatory requirements for in-house IVDs, v3.0
+  (2024)](https://www.tga.gov.au/sites/default/files/regulatory-requirements-in-house-ivds.pdf).
+- ICCR, [CNS molecular information dataset, 2nd ed.
+  v2.1](https://www.iccr-cancer.org/wp-content/uploads/2026/03/ICCR-CNS-Molecular-Information-2nd-ed-v2.1-hyperlink.pdf)
+  (structured reporting reference used by the RCPA).
+- [Sarasa Gothic specimen](https://picaq.github.io/sarasa/) and
+  [repository](https://github.com/be5invis/Sarasa-Gothic).

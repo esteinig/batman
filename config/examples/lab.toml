@@ -1,0 +1,69 @@
+# Laboratory configuration for batman (example; replace every value).
+#
+# Owned by the laboratory. Every fact in a report header or footer comes from this file, which
+# batman hashes into each report's provenance. Check it with
+#   batman config-check --rules rules.toml --labels labels.csv --lab lab.toml
+#
+# jurisdiction selects the conventions and the fields that must be set:
+#   AU  NATA accreditation number, regulatory statement, TGA in-house IVD class, address;
+#       dates 03-Nov-2026, A4, en-AU, reports kept at least 10 years (NPAAC retention, 9th ed.)
+#   UK  UKAS accreditation number, regulatory statement, address; dates 03-Nov-2026, A4, en-GB
+#   US  CLIA number, regulatory statement, address; dates Nov 03, 2026, Letter, en-US
+#   EU  accreditation number, regulatory statement, address; dates 03-Nov-2026, A4
+# Times are always 24-hour with the zone in force, e.g. 14:32 AEDT. Numeric dates such as
+# 03/11/2026 are never used.
+
+name = "Example Neuropathology Laboratory"
+address = "1 Example Street, Sydney NSW 2000"
+phone = "+61 2 0000 0000"
+jurisdiction = "AU"
+time_zone = "Australia/Sydney"
+report_id_prefix = "BAT"
+retention_years = 10
+
+[accreditation]
+body = "NATA"
+number = "0000"
+standard = "AS ISO 15189:2023"
+
+[regulatory]
+# The laboratory's own wording; printed on every report.
+statement = "This test is an in-house in vitro diagnostic device developed and validated by Example Neuropathology Laboratory."
+# TGA in-house IVD class (1 to 4). Confirm against Schedule 2A of the Therapeutic Goods
+# (Medical Devices) Regulations 2002; class 4 needs ARTG inclusion.
+in_house_ivd_class = 3
+
+[report]
+# date_style = "day-mon-year"   # or "mon-day-year", "iso"
+# paper = "a4"                  # or "letter"
+# Font set: "source" (Source Sans 3, Source Serif 4, JetBrains Mono; Latin only) or
+# "sarasa" (Sarasa UI and Sarasa Mono; adds Chinese, Japanese and Korean).
+fonts = "source"
+# orthography = "SC"            # sarasa only: SC, TC, HC, J, K or CL
+
+# --- United Kingdom ---------------------------------------------------------
+# jurisdiction = "UK"
+# time_zone = "Europe/London"
+# [accreditation]
+# body = "UKAS"
+# number = "0000"
+# standard = "ISO 15189:2022"
+# [regulatory]
+# statement = "In-house device manufactured and used under the health institution exemption."
+
+# --- United States ----------------------------------------------------------
+# jurisdiction = "US"
+# time_zone = "America/New_York"
+# [identifiers]
+# clia = "00D0000000"
+# [regulatory]
+# statement = "This test was developed and its performance characteristics determined by the laboratory."
+
+# --- European Union ---------------------------------------------------------
+# jurisdiction = "EU"
+# time_zone = "Europe/Berlin"
+# [accreditation]
+# body = "DAkkS"
+# number = "D-ML-00000-00-00"
+# [regulatory]
+# statement = "In-house device under Article 5(5) of Regulation (EU) 2017/746."

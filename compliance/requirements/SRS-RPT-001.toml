@@ -1,0 +1,12 @@
+id = "SRS-RPT-001"
+kind = "srs"
+title = "Selectable report font set"
+status = "draft"
+text = """
+`lab.toml` selects the report font set: `source` (default: Source Sans 3 for text, Source Serif 4 for headings, JetBrains Mono for identifiers and tables) or `sarasa` (Sarasa UI for text and headings, Sarasa Mono for identifiers and tables, in the orthography SC, TC, HC, J, K or CL; SC by default), which adds Chinese, Japanese and Korean glyphs.
+"""
+source = ["Decision D9"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

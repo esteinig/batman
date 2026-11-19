@@ -1,0 +1,16 @@
+# Synthetic laboratory for the integration tests (not a real laboratory).
+name = "Test Neuropathology Laboratory"
+address = "1 Test Street, Sydney NSW 2000"
+phone = "+61 2 0000 0000"
+jurisdiction = "AU"
+time_zone = "Australia/Sydney"
+report_id_prefix = "TST"
+retention_years = 10
+
+[accreditation]
+number = "0000"
+standard = "AS ISO 15189:2023"
+
+[regulatory]
+statement = "Test statement: in-house IVD developed and validated by the laboratory."
+in_house_ivd_class = 3

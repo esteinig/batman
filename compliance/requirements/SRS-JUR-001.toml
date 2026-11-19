@@ -1,0 +1,12 @@
+id = "SRS-JUR-001"
+kind = "srs"
+title = "Jurisdiction profiles"
+status = "draft"
+text = """
+batman supports the jurisdictions AU (primary), UK, US and EU. Each has a profile with its default report language, paper size, date style, usual accreditation body, labels for professional registration and patient identifier, regulatory framework, the `lab.toml` fields it requires and, where published, the minimum report retention (AU: 10 years).
+"""
+source = ["Decision D1", "NPAAC Retention 9th ed. 2022 row 2.1"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

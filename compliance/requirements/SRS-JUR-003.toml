@@ -1,0 +1,12 @@
+id = "SRS-JUR-003"
+kind = "srs"
+title = "Zoned 24-hour times from a bundled time zone database"
+status = "draft"
+text = """
+Times are shown on the 24-hour clock with the abbreviation of the zone in force at that instant, including daylight saving (e.g. `14:32 AEDT`). Time zones come from the IANA database bundled with batman, not from the host. An unknown zone is an error.
+"""
+source = ["Decision D8", "Plan §10 (time zones)"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]
