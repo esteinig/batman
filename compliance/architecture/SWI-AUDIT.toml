@@ -2,9 +2,9 @@ id = "SWI-AUDIT"
 kind = "swi"
 title = "Report store and integrity"
 status = "draft"
-lifecycle = "planned"
+lifecycle = "active"
 safety_class = "B"
 text = """
-Append-only report store, manifest and verify (roadmap phase 3).
+Review checks, authorisation against the roster, amendment, the append-only report store with manifests, and verification (phase 3). A report released by the wrong person, or a changed or superseded report taken as the current one, is a serious hazard; controlled by the roster, issue checks, write-once storage and hashes.
 """
-paths = []
+paths = ["src/audit/", "src/model/review.rs"]

@@ -165,6 +165,11 @@ jobs:
           cargo run --locked -q -- render --snapshot target/pdf/snap_2h.json \
             --request "$F/config/request.json" --lab "$F/config/lab.toml" \
             --rules "$F/config/rules.toml" --labels "$F/config/labels.csv" -o target/pdf/draft.pdf
+      - name: Issue and amend a report from the synthetic fixtures
+        run: |
+          set -euo pipefail
+          cargo build --locked -q
+          .github/scripts/issue-example.sh target/pdf/issued target/debug/batman
       - name: Fetch veraPDF 1.28.2 from Maven Central
         # The runner image provides Java and Maven.
         run: |
@@ -183,18 +188,21 @@ jobs:
           </project>
           POM
           mvn -q -B -f target/verapdf/pom.xml dependency:copy-dependencies -DoutputDirectory=lib
-      - name: Validate the draft
+      - name: Validate the draft and the issued, amended and superseded reports
         run: |
           set -euo pipefail
-          for flavour in 2a ua1; do
-            java -cp "target/verapdf/lib/*" org.verapdf.apps.GreenfieldCliWrapper \
-              --flavour "$flavour" --format text target/pdf/draft.pdf | tee "target/pdf/verapdf-$flavour.txt"
-            grep -q '^PASS' "target/pdf/verapdf-$flavour.txt"
+          for pdf in target/pdf/draft.pdf target/pdf/issued/{reviewed-draft,issued,amended,superseded}.pdf; do
+            for flavour in 2a ua1; do
+              report="${pdf%.pdf}-verapdf-$flavour.txt"
+              java -cp "target/verapdf/lib/*" org.verapdf.apps.GreenfieldCliWrapper \
+                --flavour "$flavour" --format text "$pdf" | tee "$report"
+              grep -q '^PASS' "$report"
+            done
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: draft-report
+          name: example-reports
           path: target/pdf/
 
   supply-chain:

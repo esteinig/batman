@@ -1,0 +1,12 @@
+id = "SRS-REV-003"
+kind = "srs"
+title = "Proposed and reported confidence on the report"
+status = "draft"
+text = """
+A reviewed report prints the reported confidence in the headline box and a line with what batman proposed and, for an override, the reported confidence and the reason. A result reported as no call names no class in the box. An unreviewed draft says it is not yet reviewed.
+"""
+source = ["Plan §4.3", "Plan phase 3"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

@@ -1,0 +1,12 @@
+id = "SRS-AUD-004"
+kind = "srs"
+title = "Issue checks"
+status = "draft"
+text = """
+Authorising and amending are refused (exit code 4), listing every failed check, unless a review is given, the rules are approved, no embedded fallback font is used, the snapshot was taken with the rules in force and the decision has no warning (other than suspended automated tiering). Authorising also needs `[issue] max_age_minutes` in the rules and an authorisation no later than that after the data cut-off, and is refused when the store already holds a report of the same snapshot and kind.
+"""
+source = ["Plan phase 3", "RCM-003", "RCM-007"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-AUDIT"]

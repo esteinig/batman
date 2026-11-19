@@ -1,0 +1,12 @@
+id = "SRS-AUD-007"
+kind = "srs"
+title = "Verification"
+status = "draft"
+text = """
+`batman verify` recomputes the size and SHA-256 of every stored file against its manifest and checks that the authorisation is bound to the stored PDF, reporting each version as current, superseded or incomplete (never issued); with `--pdf` it says which stored version a PDF is and whether it is current. Any mismatch, or a PDF not issued from the store, exits with code 4.
+"""
+source = ["Plan §9.1"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-AUDIT"]

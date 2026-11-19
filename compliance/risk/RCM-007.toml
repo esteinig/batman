@@ -2,8 +2,8 @@ id = "RCM-007"
 kind = "rcm"
 title = "Rules approval and strict parsing"
 status = "draft"
-implementation = "partial"
-text = "rules.toml is parsed strictly and validated; draft or unapproved rules are flagged, the proposal records approval, version and hash, and a draft report built with unapproved rules says it must not be issued. Blocking issue with unapproved rules follows with authorisation in phase 3."
+implementation = "implemented"
+text = "rules.toml is parsed strictly and validated; draft or unapproved rules are flagged, the proposal records approval, version and hash, a draft built with unapproved rules says it must not be issued, and authorise and amend refuse unapproved rules."
 
 [links]
-implemented-by = ["SRS-CFG-001", "SRS-RND-003"]
+implemented-by = ["SRS-CFG-001", "SRS-RND-003", "SRS-AUD-004"]

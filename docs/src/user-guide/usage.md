@@ -22,7 +22,7 @@ messages never contain patient identifiers.
 | 1 | File system or other runtime failure |
 | 2 | Invalid command line (including a time point whose cut-off is in the future) |
 | 3 | Invalid input data or laboratory configuration, or a report template failed |
-| 4 | A safety check refused the run: wrong panel, changed panel BED, input changing while read, a request for another sample, or an existing output file |
+| 4 | A safety check refused the run: wrong panel, changed panel BED, input changing while read, a request for another sample, an existing output file, a person not on the roster, a failed issue check, a missing or foreign store, or a stored record that does not match its manifest |
 
 ## Commands
 
@@ -41,7 +41,7 @@ Time points: `90m`, `2h`, `1h30m` (1 minute to 7 days).
 Applies the decision rules (data gate, tier, stability, label harmonisation, integration) to a
 snapshot and prints the proposed result as JSON. The snapshot's content ID is checked first, so
 an edited snapshot is refused. The proposal is not a reported result: a reviewer must accept or
-override it (with the report lifecycle, a later version).
+override it with `review.toml` before it is issued.
 
 ### `render --snapshot <PATH> --request <PATH> --lab <PATH> --rules <PATH> --labels <PATH> [--history <PATH>]... [--type provisional|interim] -o <PATH> [--model <PATH>]`
 
@@ -60,8 +60,59 @@ batman render --snapshot snap_2h.json --history snap_1h.json --request request.j
 
 The draft lists notes for the reviewer on page 1, for example unapproved rules or that the
 laboratory's fonts were not supplied (`[report] fonts_dir` in `lab.toml`) and embedded fallback
-fonts were used. The same inputs always give a byte-identical PDF. Final reports and issuing
-(review, authorisation, amendment) arrive with later versions.
+fonts were used. The same inputs always give a byte-identical PDF. Final reports arrive with a
+later version.
+
+### `review <report inputs> --review <PATH> -o <PATH>`
+
+Checks the pathologist's `review.toml` (see `config/examples/review.toml`) against the snapshot
+and renders the reviewed **draft**: the reporter, the comment, every verbal communication, and
+the confidence reported next to the one batman proposed. The reporter and each giver of a verbal
+report must be on the roster (`[[staff]]` in `lab.toml`). An override in `[result]` can only lower
+the confidence (high, caution, no call) and needs a reason; with `auto_tier = false` it is
+required. Nothing from the review is logged.
+
+### `store-init --lab <PATH>`
+
+Creates the report store at `[store] path` in `lab.toml`: an empty or new directory gets the
+marker `batman-store.toml` and `reports/`. Every other command refuses a directory without the
+marker, so a share that is not mounted is never written to.
+
+### `authorise <report inputs> --review <PATH> [-o <PATH>]`
+
+Issues version 1 of a new report as the operating system account running it, which must be on
+the roster with `authorise = true` and a registration. batman refuses (exit code 4, listing every
+reason) unless the rules are approved, the laboratory's chosen fonts are used (no fallback), the
+snapshot was taken with the rules in force, the decision has no warning, the data cut-off is at
+most `[issue] max_age_minutes` old, and the store holds no report of the same snapshot and kind.
+The report gets the store's next ID (`<prefix>-<year>-<5 digits>`), the PROVISIONAL or INTERIM
+watermark, filled signature slots and the authorisation time as its date, and is stored with its
+model, snapshot, request, review and a manifest of SHA-256 values. `-o` also writes a copy to
+send. Standard output gives the ID, the stored path and the PDF's SHA-256.
+
+```sh
+batman store-init --lab lab.toml
+batman review    --snapshot snap_2h.json --request request.json --lab lab.toml --rules rules.toml \
+  --labels labels.csv --review review.toml -o reviewed_2h.pdf
+batman authorise --snapshot snap_2h.json --request request.json --lab lab.toml --rules rules.toml \
+  --labels labels.csv --review review.toml -o BAT-report.pdf
+```
+
+### `amend --report <ID> --reason <TEXT> <report inputs> --review <PATH> [-o <PATH>]`
+
+Issues the next version of an issued report, with the same checks except the age of the data.
+The request must be for the same patient and specimen, the snapshot of the same sample, and the
+kind the same. Page 1 states which version it replaces and why; section 6 lists every version.
+The replaced version gets `superseded.json` and a SUPERSEDED copy of its PDF; its own files are
+never changed.
+
+### `verify --store <DIR> [--report <ID>] [--pdf <PATH>]`
+
+Recomputes the size and SHA-256 of every stored file against its manifest and checks the
+authorisation is bound to the stored PDF, printing each version as current, SUPERSEDED or
+incomplete (an interrupted issue, never released). With `--pdf`, says which stored report and
+version a PDF is and whether it is current. Any mismatch, or a PDF not issued from the store,
+exits with code 4.
 
 ### `replay <SAMPLE_DIR> [--at <TP,TP,...>] --rules <PATH> --labels <PATH> --panel-bed <PATH> [-o <PATH>]`
 

@@ -30,7 +30,8 @@
     #v(3pt)
     #text(size: 10pt, weight: "bold")[#h.icon #h.state_text] \
     #text(size: 8.5pt, h.agreement) \
-    #text(size: 8.5pt)[Time point #text(weight: "bold", timing.timepoint) · data to #timing.cutoff]
+    #text(size: 8.5pt)[Time point #text(weight: "bold", timing.timepoint) · data to #timing.cutoff] \
+    #text(size: 8.5pt)[✎ #h.review_line]
     #if h.manual_tier != none {
       block(
         width: 100%,

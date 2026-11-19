@@ -41,6 +41,19 @@ pub struct Rules {
     /// CNV rules (used by the final report; parsed and kept for provenance in v1).
     #[serde(default)]
     pub cnv: Option<CnvRules>,
+    /// Rules for issuing a report; `authorise` refuses without them.
+    #[serde(default)]
+    pub issue: Option<IssueRules>,
+}
+
+/// `[issue]`: what `authorise` requires beyond the decision.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IssueRules {
+    /// Longest time from the data cut-off to authorisation, in minutes. A provisional result
+    /// authorised later than this is stale: newer data exist and a later time point should be
+    /// reported instead.
+    pub max_age_minutes: u32,
 }
 
 /// Report time points.
@@ -260,6 +273,15 @@ impl Rules {
             findings.push(Finding::warning(
                 "auto_tier = false: the reviewer must set every tier by hand",
             ));
+        }
+        match self.issue {
+            None => findings.push(Finding::warning(
+                "[issue] max_age_minutes is not set: reports cannot be authorised",
+            )),
+            Some(IssueRules { max_age_minutes: 0 }) => {
+                findings.push(Finding::error("[issue] max_age_minutes must be at least 1"));
+            }
+            Some(_) => {}
         }
         findings
     }

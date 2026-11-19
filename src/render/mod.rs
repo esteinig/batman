@@ -158,6 +158,24 @@ pub struct Rendered {
 /// Implements: SRS-RND-001, SRS-RND-002
 pub fn render(model: &ReportModel, assets: &Assets, date: jiff::Timestamp) -> Result<Rendered> {
     let model_json = to_json(model)?;
+    let ident = format!("{}/{}", model.report.id, model.report.version);
+    render_json(model_json, &ident, assets, date)
+}
+
+/// Typesets a report model given as JSON (e.g. a stored `model.json`) and exports PDF/A-2a with
+/// PDF/UA-1; `ident` is the PDF identifier.
+///
+/// # Errors
+///
+/// As [`render`].
+///
+/// Implements: SRS-RND-001, SRS-RND-002
+pub fn render_json(
+    model_json: Vec<u8>,
+    ident: &str,
+    assets: &Assets,
+    date: jiff::Timestamp,
+) -> Result<Rendered> {
     let model_sha256 = sha256_hex(&model_json);
     let meta = serde_json::json!({
         "model_sha256": model_sha256,
@@ -190,7 +208,7 @@ pub fn render(model: &ReportModel, assets: &Assets, date: jiff::Timestamp) -> Re
             message: e.message().to_string(),
         })?;
     let options = PdfOptions {
-        ident: Smart::Custom(format!("{}/{}", model.report.id, model.report.version)),
+        ident: Smart::Custom(ident.to_owned()),
         creator: Smart::Custom(Some(format!("batman {}", env!("CARGO_PKG_VERSION")))),
         timestamp: Some(typst_pdf::Timestamp::new_utc(datetime)),
         page_ranges: None,
@@ -291,6 +309,10 @@ pub struct DraftRequest<'a> {
     pub history: &'a [PathBuf],
     /// Report kind.
     pub kind: crate::report::status::ReportKind,
+    /// `review.toml`, for a reviewed draft.
+    pub review: Option<&'a Path>,
+    /// Current time: the latest a verbal communication in the review may be.
+    pub now: jiff::Timestamp,
 }
 
 /// A rendered draft and its model.
@@ -302,16 +324,50 @@ pub struct Draft {
     pub rendered: Rendered,
 }
 
+/// Every input of a report, loaded and decided.
+#[derive(Debug, Clone)]
+pub struct Prepared {
+    /// Rules.
+    pub rules: Loaded<crate::model::rules::Rules>,
+    /// Label map.
+    pub labels: Loaded<crate::model::labels::LabelMap>,
+    /// Laboratory.
+    pub lab: Loaded<Lab>,
+    /// Request.
+    pub request: Loaded<crate::model::request::Request>,
+    /// The snapshot file as read, with its bytes.
+    pub snapshot_bytes: Vec<u8>,
+    /// The snapshot file record.
+    pub snapshot_file: crate::model::provenance::InputFile,
+    /// The snapshot.
+    pub snapshot: crate::model::snapshot::Snapshot,
+    /// The proposal.
+    pub proposal: crate::decide::ProposedResult,
+    /// Earlier snapshots with their proposals, and their file bytes and records.
+    pub history: Vec<(
+        crate::model::snapshot::Snapshot,
+        crate::decide::ProposedResult,
+    )>,
+    /// Bytes and records of the earlier snapshot files.
+    pub history_files: Vec<(Vec<u8>, crate::model::provenance::InputFile)>,
+    /// The checked review.
+    pub review: Option<crate::audit::review::Reviewed>,
+    /// Fonts and logo.
+    pub assets: Assets,
+    /// Report kind.
+    pub kind: crate::report::status::ReportKind,
+}
+
 /// Loads every input, decides the snapshot (with the panel check), checks the request is for
-/// the snapshot's sample, builds the report model and renders it as a draft.
+/// the snapshot's sample, checks the review, and loads the fonts and logo.
 ///
 /// # Errors
 ///
-/// Any error of loading, deciding, building or rendering; a sample mismatch or panel mismatch
-/// refuses the render (exit code 4).
+/// Any error of loading or deciding; a sample mismatch, panel mismatch or a person not on the
+/// roster refuses (exit code 4).
 ///
-/// Implements: SRS-RND-003, SRS-REQ-002, SRS-LOG-003
-pub fn draft(req: &DraftRequest<'_>) -> Result<Draft> {
+/// Implements: SRS-RND-003, SRS-REQ-002
+pub fn prepare(req: &DraftRequest<'_>) -> Result<Prepared> {
     use crate::model::labels::LabelMap;
     use crate::model::request::Request;
     use crate::model::rules::Rules;
@@ -320,35 +376,86 @@ pub fn draft(req: &DraftRequest<'_>) -> Result<Draft> {
     let labels = LabelMap::load(req.labels)?;
     let lab = Lab::load(req.lab)?;
     let request = Request::load(req.request)?;
-    let (_, snapshot_file) = read_stable(req.snapshot)?;
+    let (snapshot_bytes, snapshot_file) = read_stable(req.snapshot)?;
     let snapshot = crate::snapshot::freeze::read(req.snapshot)?;
     // Refuse before anything else is built from the request (RCM-002).
     request.value.check_sample(&snapshot)?;
     let proposal = crate::decide::decide(&snapshot, &rules, &labels)?;
     let mut history = Vec::new();
+    let mut history_files = Vec::new();
     for path in req.history {
+        history_files.push(read_stable(path)?);
         let earlier = crate::snapshot::freeze::read(path)?;
         let decided = crate::decide::decide(&earlier, &rules, &labels)?;
         history.push((earlier, decided));
     }
+    let review = match req.review {
+        None => None,
+        Some(path) => {
+            let loaded = crate::model::review::Review::load(path)?;
+            Some(crate::audit::review::check(
+                &loaded, &lab.value, &proposal, req.now,
+            )?)
+        }
+    };
     let assets = assets(&lab)?;
-    let model = crate::report::build(&crate::report::Inputs {
-        snapshot: &snapshot,
-        snapshot_file: &snapshot_file,
-        proposal: &proposal,
-        rules: &rules,
-        labels: &labels,
-        request: &request,
-        lab: &lab,
-        history: &history,
+    Ok(Prepared {
+        rules,
+        labels,
+        lab,
+        request,
+        snapshot_bytes,
+        snapshot_file,
+        snapshot,
+        proposal,
+        history,
+        history_files,
+        review,
+        assets,
         kind: req.kind,
-        environment: &assets.environment,
-    })?;
+    })
+}
+
+impl Prepared {
+    /// Builds the report model for `release`.
+    ///
+    /// # Errors
+    ///
+    /// As [`crate::report::build`].
+    pub fn model(&self, release: &crate::report::Release) -> Result<ReportModel> {
+        crate::report::build(&crate::report::Inputs {
+            snapshot: &self.snapshot,
+            snapshot_file: &self.snapshot_file,
+            proposal: &self.proposal,
+            rules: &self.rules,
+            labels: &self.labels,
+            request: &self.request,
+            lab: &self.lab,
+            history: &self.history,
+            kind: self.kind,
+            environment: &self.assets.environment,
+            review: self.review.as_ref(),
+            release,
+        })
+    }
+}
+
+/// Loads every input, builds the report model and renders it as a draft, dated at the data
+/// cut-off so the same inputs give the same bytes.
+///
+/// # Errors
+///
+/// Any error of [`prepare`], building or rendering.
+///
+/// Implements: SRS-RND-003, SRS-REQ-002, SRS-LOG-003
+pub fn draft(req: &DraftRequest<'_>) -> Result<Draft> {
+    let prepared = prepare(req)?;
+    let model = prepared.model(&crate::report::Release::Draft)?;
     // Logs name the sample and the report ID only, never patient data (RCM-015).
     for note in &model.notes {
         log::warn!("{}: {note}", model.report.id);
     }
-    let rendered = render(&model, &assets, snapshot.cutoff)?;
+    let rendered = render(&model, &prepared.assets, prepared.snapshot.cutoff)?;
     log::debug!(
         "{}: report model SHA-256 {}, {} pages",
         model.report.id,

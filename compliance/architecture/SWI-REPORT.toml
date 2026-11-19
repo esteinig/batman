@@ -5,6 +5,6 @@ status = "draft"
 lifecycle = "active"
 safety_class = "B"
 text = """
-Report model, section registry, lifecycle state machine, Typst rendering and templates (roadmap phases 2 and 3). A wrong patient or time point on the page is a serious hazard. Active: jurisdiction profiles, date and time formatting, laboratory and request input, the report model and draft rendering (phase 2). Lifecycle states beyond DRAFT follow in phase 3.
+Report model, section registry, lifecycle state machine, Typst rendering and templates (roadmap phases 2 and 3). A wrong patient or time point on the page is a serious hazard. Active: jurisdiction profiles, date and time formatting, laboratory and request input, the report model and draft rendering (phase 2). Phase 3 adds the issued, amended and superseded layouts and the reviewed headline.
 """
 paths = ["src/model/jurisdiction.rs", "src/model/lab.rs", "src/model/request.rs", "src/report/", "src/render/", "templates/"]

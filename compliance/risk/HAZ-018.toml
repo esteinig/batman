@@ -1,0 +1,10 @@
+id = "HAZ-018"
+kind = "haz"
+title = "Report released by an unauthorised person"
+status = "draft"
+text = "Cause: A report issued by someone not entitled to authorise it, or without a record of who released which version."
+source = ["Plan §9.2", "Decision D3", "Decision D4"]
+
+[links]
+leads-to = ["HS-018"]
+affects = ["SWI-AUDIT"]

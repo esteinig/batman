@@ -1,4 +1,5 @@
 {
+  "amendment": null,
   "classifiers": [
     {
       "call": "Glioblastoma, IDH-wildtype",
@@ -141,6 +142,7 @@
       "updated": "04-Nov-2026 01:31 AEDT"
     }
   ],
+  "comment": "None (draft)",
   "headline": {
     "agreement": "4 of 4 contributing classifiers agree (2 high and stable: Sturgeon, NanoDX)",
     "candidates": [],
@@ -150,6 +152,8 @@
     "is_call": true,
     "kicker": "METHYLATION CLASS",
     "manual_tier": null,
+    "proposed": "Glioblastoma, IDH-wildtype · CONCORDANT · HIGH CONFIDENCE",
+    "review_line": "Proposed by batman; not yet reviewed by a pathologist.",
     "state": "concordant",
     "state_text": "CONCORDANT · HIGH CONFIDENCE",
     "style": "solid"
@@ -223,6 +227,7 @@
     "sex": "F"
   },
   "report": {
+    "badge": "DRAFT · PROVISIONAL INTRAOPERATIVE",
     "caution": "Provisional result. Must be interpreted together with histology. A final report will follow.",
     "id": "<draft id>",
     "issued": "Not issued (draft for review)",
@@ -336,5 +341,6 @@
     "t0": "03-Nov-2026 23:31 AEDT",
     "t0_source": "earliest run_time in master.csv",
     "timepoint": "T0 + 2 h 00 min"
-  }
+  },
+  "versions": []
 }

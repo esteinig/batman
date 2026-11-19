@@ -7,7 +7,7 @@
   stroke: 1pt + black,
   inset: (x: 5pt, y: 3pt),
   radius: 2pt,
-  text(weight: "bold", size: 8.5pt)[#d.report.status_label · #d.report.kind_label],
+  text(weight: "bold", size: 8.5pt, d.report.badge),
 )
 
 #let header(d) = {

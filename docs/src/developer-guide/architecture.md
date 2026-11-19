@@ -8,16 +8,16 @@ adds.
 
 ## 1. Scope of this version
 
-Version 0.1 delivered roadmap **phases 0 and 1** of the plan (§12); version 0.2 adds **phase 2**,
-the draft provisional report:
+Version 0.1 delivered roadmap **phases 0 and 1** of the plan (§12), version 0.2 **phase 2**, the
+draft provisional report, and version 0.3 adds **phase 3**, the report lifecycle and audit:
 
 | Phase | Content | State |
 |---|---|---|
 | 0. Foundations | medtrace repository layout, CI, docs, branch rulesets, register (requirements, software items, hazards, SOUP), traceability gate | Done; register awaiting review and approval |
 | 1. Snapshot + decide | `ingest` (ROBIN CSV formats), `snapshot`, `decide`, `replay`, `config-check` | Done |
 | 2. Provisional report | `request.json`, report model, `render` with Typst (PDF/A-2a + PDF/UA-1), DRAFT only | Done |
-| 3. Lifecycle and audit | `review`, `authorise`, `amend`, `verify`, report store, manifest | Next |
-| 4. Final report | Python exporter; MGMT, CNV, fusions, coverage | Planned |
+| 3. Lifecycle and audit | `review`, `authorise`, `amend`, `verify`, `store-init`, report store, manifest | Done |
+| 4. Final report | Python exporter; MGMT, CNV, fusions, coverage | Next |
 | 5–7 | Validation reports, integrations, other panels (Appendix A) | Planned |
 
 The CLI exposes only implemented commands, so nothing a user can call is a stub.
@@ -56,7 +56,13 @@ These are the plan's principles (§7.1); each has a concrete form in the code.
  earlier snapshots ─▶ decide (ladder)            logo, hashes)┘                              │
                                                                                             ▼
                          render::world (closed Typst world) ▸ typst::compile ▸ typst_pdf ──▶ DRAFT PDF/A-2a + UA-1
-                                                                       (phase 3) ▸ review ▸ authorise ▸ audit store
+                                                                                            │
+ review.toml ───────▶ model::review ▸ audit::review (roster, overrides) ──▶ reviewed DRAFT  │
+ OS account ────────▶ audit::identity (roster) ─┐                                           ▼
+                                                └─▶ audit::lifecycle::{authorise, amend} ▸ issue checks
+                                                       ▸ PDF dated at authorisation ──▶ audit::store
+                                                         reports/<id>/v<n>/{report.pdf, model.json, snapshot.json,
+                                                         request.json, review.toml, manifest.json}  ◀── verify
 ```
 
 ## 4. Module map
@@ -74,10 +80,10 @@ These are the plan's principles (§7.1); each has a concrete form in the code.
 | `check` | `config-check` | SWI-CLI | Done (rules, labels, `lab.toml`) |
 | `model::{jurisdiction, lab}` | AU/UK/US/EU profiles, date and time formats, `lab.toml` (identity, jurisdiction, time zone, font set) | SWI-REPORT | Done |
 | `model::request` | `request.json`: patient, specimen, requester; sample cross-check | SWI-REPORT | Done |
-| `report::{build, headline, sections, status, charts}` | Report model, headline states, section registry, DRAFT status, chart data | SWI-REPORT | Done (DRAFT only) |
+| `report::{build, headline, sections, status, charts}` | Report model, headline states (proposed and reported), section registry, DRAFT/ISSUED/AMENDED/SUPERSEDED, signatures, amendment history, timelines | SWI-REPORT | Done |
 | `render::{world, fonts, assets, render, draft}`, `templates/` | Closed Typst world, laboratory fonts and logo, PDF/A-2a + PDF/UA-1 export | SWI-REPORT | Done |
-| `model::review`, `report::ids`, lifecycle states | Review record, issued report IDs, ISSUED/AMENDED/SUPERSEDED | SWI-REPORT | Phase 3 |
-| `audit::{store, manifest, verify}` | Append-only report store, manifest, `verify` | SWI-AUDIT | Phase 3 |
+| `model::review`, `audit::review` | `review.toml` and its checks against the proposal and the roster | SWI-AUDIT | Done |
+| `audit::{identity, store, manifest, lifecycle}` | Operating system account and roster, append-only store and report IDs, manifests, `authorise`, `amend`, `verify` | SWI-AUDIT | Done |
 | `tools/robin_export.py` | Pickled CNV/fusion data → JSON | SWI-EXPORT | Phase 4 |
 
 ## 5. Data contracts
@@ -121,7 +127,8 @@ status, watermark), page style (paper, language, font families with fallbacks), 
 patient, specimen and requester blocks, the assay texts, the headline box, the time point line,
 one row per classifier (with top five classes and its timeline), the overview and CpG timelines,
 the time-point ladder, the section registry, the run facts, the decision values in force, the
-signature slots, the provenance appendix and the notes for the reviewer. All values are
+signature slots, the report comment, the amendment statement and version history (issued
+reports), the provenance appendix and the notes for the reviewer (printed on drafts only). All values are
 display-ready strings; numbers for charts are already scaled and downsampled.
 
 The charts are clinical timelines (`report::charts`). The time points are the laboratory's
@@ -136,7 +143,28 @@ statistics; points that support the call (overview), are reportable (classifier 
 are past their data gate (CpG timeline) are ringed. Page 1 shows the overview timeline in place
 of the ladder chips; the ladder table stays in section 6.
 
-### 5.5 Rendering
+### 5.5 Review, store and manifest
+
+`review.toml` (`model::review`, example in `config/examples/review.toml`): `reported_by` (roster
+account), `comment`, optional `[result] confidence` (`high`, `caution`, `no_call`) with `reason`,
+and `[[verbal]]` entries (`given_by`, `given_to`, `at`, `read_back`, `note`). `audit::review::check`
+requires the reporter and givers on the roster, lets an override only lower the confidence the
+integrated state supports (concordant: high; single classifier: caution; otherwise no call),
+requires a confidence when `auto_tier = false`, and keeps verbal times between the cut-off and now.
+
+The store (`audit::store`) is a directory with `batman-store.toml` (schema `batman.store/1`,
+laboratory, prefix) and `reports/<id>/v<n>/`. IDs are `<prefix>-<year>-<5 digits>`, the year in
+the laboratory's time zone. The report directory and each version directory are created with an
+exclusive `create_dir`, every file with `create_new` and then made read-only, and
+`manifest.json` (`batman.manifest/1`, `audit::manifest`) last: report ID, version, kind,
+status, specimen and sample, snapshot ID, time point and cut-off, reporter, the authorisation
+(`by`, `at`, `pdf_sha256`), `amends`, the stored files with size and SHA-256, the input and
+asset files with their path and SHA-256, the template set hash and the batman version, commit,
+executable path and executable SHA-256. A version directory without a manifest was interrupted
+and was never issued. An amendment adds `superseded.json` (`batman.superseded/1`) and
+`report-superseded.pdf` to the replaced version; nothing in it changes.
+
+### 5.6 Rendering
 
 `render::draft` loads every input, decides the snapshot (so the panel check runs again), checks
 the request's sample, loads the laboratory's fonts and logo, builds the model and compiles
@@ -191,13 +219,17 @@ replaying the gate, tier and streak rules update by update.
 | D7 | Panel BED found in the ROBIN install | Passed explicitly with `--panel-bed` | Locating the ROBIN install belongs with the ROBIN version and asset checks (`ingest::robin::versions`, phase 3–4); until then the operator names the file and its hash is recorded. |
 | D8 | — | `rules.toml` must define all four classifiers | A missing section would silently drop a classifier from integration. |
 | D9 | MSRV 1.92 | MSRV 1.92, toolchain pinned to 1.97.0 | Typst 0.15 needs 1.92; CI checks the MSRV separately. |
-| D10 | Report IDs from the store (`BAT-2026-00412`) | Drafts get `<prefix>-DRAFT-<8 hex>` from the snapshot ID, specimen and kind | Issued IDs need the append-only store (phase 3); a hashed draft ID is stable across re-renders and cannot be mistaken for an issued one. |
-| D11 | PDF date from the authorisation time | A draft's document date is the data cut-off | A draft is not authorised; the cut-off keeps drafts byte-identical across re-renders. Issued reports will use the authorisation time. |
-| D12 | Laboratory fonts embedded | The laboratory's font files (`[report] fonts_dir`), else embedded Libertinus Serif and DejaVu Sans Mono from `typst-assets` | A draft must render before the laboratory supplies its fonts; the draft lists the fallback in its reviewer notes and provenance. Issuing (phase 3) will refuse fallback fonts. |
-| D13 | Time-point ladder from the report store | Earlier snapshots passed with `--history` | The store arrives in phase 3; the snapshots are the same records the store will hold. |
+| D10 | Report IDs from the store (`BAT-2026-00412`) | Issued reports get them from the store; drafts get `<prefix>-DRAFT-<8 hex>` from the snapshot ID, specimen and kind | A hashed draft ID is stable across re-renders and cannot be mistaken for an issued one. |
+| D11 | PDF date from the authorisation time | A draft's document date is the data cut-off | A draft is not authorised; the cut-off keeps drafts byte-identical across re-renders. Issued reports use the authorisation time. |
+| D12 | Laboratory fonts embedded | The laboratory's font files (`[report] fonts_dir`), else embedded Libertinus Serif and DejaVu Sans Mono from `typst-assets` | A draft must render before the laboratory supplies its fonts; the draft lists the fallback in its reviewer notes and provenance. Issuing refuses fallback fonts. |
+| D13 | Time-point ladder from the report store | Earlier snapshots passed with `--history` | The ladder from the store's issued reports follows in phase 4; the snapshots are the records the store holds. |
 | D14 | Sequencing QC, bases sequenced and the ROBIN asset check in provisional reports | Section 4 prints the run facts in the snapshot and says QC metrics are not read yet; the headline gives CpG sites only | ROBIN's QC and asset files are not read by `ingest` yet (`ingest::robin::versions`, `coverage`). |
-| D15 | `max_age` check at render | Not in drafts | It guards issuing a stale result; it belongs with `authorise` in phase 3. |
+| D15 | `max_age` check at render | Checked by `authorise` (`[issue] max_age_minutes` in `rules.toml`), not by drafts or amendments | It guards issuing a stale result. An amendment corrects an issued report, often days later, so its age is not a reason to refuse it. |
 | D16 | Charts of value against time to scale, with a time-point ladder on page 1 | Timelines with equal spacing per time point, the call at each time point as a heading, and haloed points labelled with their statistics; earlier calls are recomputed from the report's snapshot | Reviewers read the report by time point; equal spacing keeps the early time points readable next to 24 h. Rewinding gives the same values as a snapshot at the earlier cut-off (tested), so the headings need no extra input files. |
+| D17 | A `review` command that records the review | `review.toml` is written by the pathologist; `batman review` checks it and renders the reviewed draft, and `authorise` stores it | A file the pathologist edits is easier to review and correct than a long command line, and the stored copy is the record. |
+| D18 | Report store location from the command line | `[store] path` in `lab.toml`, and a marker file the store must have | One configured store keeps the ID sequence unique; the marker stops writes to an unmounted share's empty mount point. |
+| D19 | A tier override in either direction | An override can only lower the confidence the classifiers support, to high, caution or no call | batman must not be the vehicle for a class it did not call; the pathologist can still report any diagnosis in the integrated report. |
+| D20 | Only the laboratory's own font files for issued reports | The `embedded` font set (Libertinus Serif, DejaVu Sans Mono, built in) may be chosen in `lab.toml`; a fallback is refused | Choosing the built-in fonts is a laboratory decision recorded in the hashed `lab.toml`; a silent fallback is not. |
 
 ## 8. Error handling
 
@@ -213,10 +245,10 @@ The medtrace register in `compliance/` is the single source (see [Compliance](co
 
 | Register | Count | Notes |
 |---|---|---|
-| Software requirements | 42 | `SRS-CLI`, `-LOG`, `-ING`, `-SNP`, `-DEC`, `-CFG`, `-RPL`, `-JUR`, `-REQ`, `-RPT`, `-RND`; each with its plan source or decision and software item |
-| Software items | 6 | 4 active (CLI B, INGEST B, DECIDE C, REPORT B), 2 planned (AUDIT, EXPORT) |
-| Hazards, situations, controls | 17 each | From plan §10 plus HAZ-017 (dates). 10 controls implemented, 6 partial, 1 planned |
-| SOUP | 352 | 351 crates from `Cargo.lock` (Typst brings most) and the Rust toolchain, all unreviewed |
+| Software requirements | 53 | `SRS-CLI`, `-LOG`, `-ING`, `-SNP`, `-DEC`, `-CFG`, `-RPL`, `-JUR`, `-REQ`, `-RPT`, `-RND`, `-REV`, `-AUD`; each with its plan source or decision and software item |
+| Software items | 6 | 5 active (CLI B, INGEST B, DECIDE C, REPORT B, AUDIT B), 1 planned (EXPORT) |
+| Hazards, situations, controls | 19 each | From plan §10 plus HAZ-017 (dates), HAZ-018 (unauthorised release) and HAZ-019 (superseded or duplicate report). 16 controls implemented, 2 partial, 1 planned |
+| SOUP | 357 | 356 crates from `Cargo.lock` (Typst brings most) and the Rust toolchain, all unreviewed |
 
 Every item is `draft`. The release gate fails until they are reviewed and approved, the SOUP is
 reviewed, and the hazards' probabilities are set in the ISO 14971 analysis.
@@ -230,26 +262,21 @@ differences, for example in the `setup-medtrace` action's asset names or the med
 subcommands the workflows call (`scan`, `ingest`, `matrix`, `gate`, `gh annotate`,
 `gh impact`, `release prepare`, `doc build all`).
 
-## 10. Next version (phase 3: lifecycle and audit)
+## 10. Next version (phase 4: final report)
 
-1. **Store:** `audit::store` writes `reports/<id>/v<n>/{report.pdf, model.json, snapshot.json,
-   manifest.json}` once and read-only; `manifest.json` holds the SHA-256 of every file, config,
-   the template set and the batman binary, and who issued it and when. batman never deletes
-   (D10 retention).
-2. **Lifecycle:** `review` records the reporter's comment, verbal communications (giver,
-   receiver, time, read-back) and tier overrides with reasons in `review.toml`; `authorise`
-   issues the next report ID and version from the store, takes the authoriser's identity from
-   the operating system account and checks it against a roster in `lab.toml` (D3), and records
-   an electronic authorisation bound to the PDF hash (D4). `amend` issues a new version with a
-   mandatory reason and marks the old one SUPERSEDED.
-3. **Issue checks:** approved rules, the laboratory's own fonts (no fallback), a `max_age`
-   between cut-off and authorisation, and the proposed and reported tier both on the report.
-4. **Report changes:** status badges and watermarks for PROVISIONAL, AMENDED and SUPERSEDED,
-   filled signature slots, the amendment history table, the PDF date from the authorisation
-   time.
-5. **`verify`:** recomputes the hashes of an issued PDF against its manifest.
-6. **Tests:** end-to-end draft → review → authorise → amend → verify on the fixtures; the
-   amendment history renders; veraPDF on issued reports in CI.
+1. **Exporter:** `tools/robin_export.py` (SWI-EXPORT) turns ROBIN's pickled CNV and fusion data
+   into JSON with a schema and a version, run by the laboratory, hashed into the snapshot.
+2. **Inputs:** `ingest::robin::{mgmt, coverage, export, versions}`: MGMT promoter methylation,
+   target coverage, the exporter's CNV and fusion JSON, the ROBIN version and the asset hashes
+   (RCM-010, D14), and the sequencing QC metrics for section 4.
+3. **Decisions:** MGMT methylated, unmethylated or borderline from `[mgmt]`; CNV calls (7+/10−,
+   EGFR, CDKN2A/B and the other panel genes) from `[cnv]`; fusions with read support.
+4. **Report:** `ReportKind::Final` at `[timepoints] final`: section 3 is printed instead of gated,
+   the final report closes the provisional ones (their section 6 rows) and the integrated
+   diagnosis line is filled by the pathologist in `review.toml`.
+5. **Store:** the time-point ladder from the store (D13): earlier issued reports of the specimen
+   instead of `--history`.
+6. **Tests:** fixtures with MGMT, CNV and fusion outputs; veraPDF on final reports in CI.
 
 ## 11. Decisions
 
@@ -261,6 +288,6 @@ default with Sarasa Gothic as the alternative. Still open for the laboratory:
 | Decision | Blocks |
 |---|---|
 | TGA notification (Class 3 decided) and the NATA scope extension application (D1) | Clinical use |
-| Acceptance of the recommendations in [Decisions](decisions.md) by the laboratory director | Issued reports (phase 3) |
-| Review of the draft report layout (page 1, sections, wording of fixed texts) | Issued reports (phase 3) |
+| Acceptance of the recommendations in [Decisions](decisions.md) by the laboratory director | Clinical use of issued reports |
+| Review of the report layout (page 1, sections, wording of fixed texts) and of the roster, store location and `max_age_minutes` | Clinical use of issued reports |
 | Validated thresholds and data gates (`min_probes`, stability) from `batman replay` at 30m–24h (D5, D12) | Any non-draft report |

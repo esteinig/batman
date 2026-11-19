@@ -1,0 +1,12 @@
+id = "SRS-REV-002"
+kind = "srs"
+title = "Review checks"
+status = "draft"
+text = """
+The reporter must be on the roster with `report = true` and every giver of a verbal report on the roster. An override can only lower the confidence the classifiers support (high, interpret with caution, no call) and must differ from the proposal; with `auto_tier = false` the review must set it. A verbal report must be after the data cut-off and not in the future.
+"""
+source = ["Plan §7.4", "Decision D2"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-AUDIT"]

@@ -608,3 +608,144 @@ fn logs_and_errors_never_contain_patient_data() {
         }
     }
 }
+
+/// Report inputs as command-line arguments.
+fn report_args(cmd: &mut Command, snap: &Path, lab: &Path, rules: &Path) {
+    cmd.arg("--snapshot")
+        .arg(snap)
+        .arg("--request")
+        .arg(request())
+        .arg("--lab")
+        .arg(lab)
+        .arg("--rules")
+        .arg(rules)
+        .arg("--labels")
+        .arg(labels());
+}
+
+/// Verifies: SRS-AUD-001, SRS-AUD-002, SRS-AUD-003, SRS-AUD-007, SRS-CLI-001
+#[test]
+#[allow(clippy::unwrap_used, reason = "test")]
+#[expect(clippy::too_many_lines, reason = "one scenario")]
+fn authorise_as_the_signed_in_account_then_amend_and_verify() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path();
+    // Approved rules whose max_age allows the fixture's 2026 cut-off to be issued today.
+    let rules_path = d.join("rules.toml");
+    fs::write(
+        &rules_path,
+        fs::read_to_string(rules())
+            .unwrap()
+            .replace("version = \"2026.1-draft\"", "version = \"2026.1\"")
+            .replace(
+                "approved_by = \"\"",
+                "approved_by = \"Test validation lead\"",
+            )
+            .replace("max_age_minutes = 60", "max_age_minutes = 4000000000"),
+    )
+    .unwrap();
+    let account = batman::audit::identity::current_account().unwrap();
+    let lab = d.join("lab.toml");
+    fs::write(
+        &lab,
+        fs::read_to_string(fixture("config/lab.toml")).unwrap()
+            + &format!(
+                "\n[report]\nfonts = \"embedded\"\n\n[store]\npath = \"store\"\n\n[[staff]]\naccount = {account:?}\nname = \"Dr P One\"\nrole = \"Neuropathologist\"\nregistration = \"MED0000000001\"\nreport = true\nauthorise = true\n"
+            ),
+    )
+    .unwrap();
+    let review = d.join("review.toml");
+    fs::write(&review, format!("reported_by = {account:?}\n")).unwrap();
+    let out = d.join("snap_2h.json");
+    bin()
+        .arg("snapshot")
+        .arg(sample())
+        .args(["--at", "2h", "--rules"])
+        .arg(&rules_path)
+        .arg("--panel-bed")
+        .arg(bed())
+        .arg("-o")
+        .arg(&out)
+        .assert()
+        .success();
+
+    // Without a store, nothing is issued.
+    let mut cmd = bin();
+    cmd.arg("authorise");
+    report_args(&mut cmd, &out, &lab, &rules_path);
+    cmd.arg("--review")
+        .arg(&review)
+        .assert()
+        .code(4)
+        .stderr(predicate::str::contains("not a batman store"));
+    bin()
+        .args(["store-init", "--lab"])
+        .arg(&lab)
+        .assert()
+        .success();
+
+    // The reviewed draft.
+    let mut cmd = bin();
+    cmd.arg("review");
+    report_args(&mut cmd, &out, &lab, &rules_path);
+    cmd.arg("--review")
+        .arg(&review)
+        .arg("-o")
+        .arg(d.join("reviewed.pdf"))
+        .assert()
+        .success();
+
+    let copy = d.join("issued.pdf");
+    let mut cmd = bin();
+    cmd.arg("authorise");
+    report_args(&mut cmd, &out, &lab, &rules_path);
+    let year = jiff::Zoned::now()
+        .with_time_zone(jiff::tz::TimeZone::get("Australia/Sydney").unwrap())
+        .year();
+    cmd.arg("--review")
+        .arg(&review)
+        .arg("-o")
+        .arg(&copy)
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(format!(
+            "TST-{year}-00001 v1 issued"
+        )));
+    let id = format!("TST-{year}-00001");
+
+    let mut cmd = bin();
+    cmd.args(["amend", "--report", &id, "--reason", "Comment added"]);
+    report_args(&mut cmd, &out, &lab, &rules_path);
+    cmd.arg("--review")
+        .arg(&review)
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(format!("{id} v2 issued")));
+
+    let store = d.join("store");
+    bin()
+        .args(["verify", "--store"])
+        .arg(&store)
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(format!("{id} v1: ok, SUPERSEDED")))
+        .stdout(predicate::str::contains(format!("{id} v2: ok, current")));
+    bin()
+        .args(["verify", "--store"])
+        .arg(&store)
+        .arg("--pdf")
+        .arg(&copy)
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(format!("{id} v1, SUPERSEDED")));
+    bin()
+        .args(["verify", "--store"])
+        .arg(&store)
+        .arg("--pdf")
+        .arg(d.join("reviewed.pdf"))
+        .assert()
+        .code(4)
+        .stderr(predicate::str::contains(
+            "not a report issued from this store",
+        ));
+}

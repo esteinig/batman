@@ -1,0 +1,12 @@
+id = "HS-018"
+kind = "hs"
+title = "An unreviewed or unauthorised result reaches the clinician"
+status = "draft"
+harm = "Wrong or delayed diagnosis"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "serious"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-018"]

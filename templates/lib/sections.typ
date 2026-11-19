@@ -7,7 +7,7 @@
 
 #let title(s) = heading(level: 1)[#s.number #h(4pt) #s.title]
 
-#let notes(d) = if d.notes.len() > 0 {
+#let notes(d) = if d.report.status == "draft" and d.notes.len() > 0 {
   block(
     width: 100%,
     inset: 6pt,
@@ -23,11 +23,19 @@
   columns: (auto, 1fr),
   column-gutter: 8pt,
   row-gutter: 4pt,
-  ..d.signatures.map(s => (text(weight: "bold", s.role), s.text)).flatten(),
+  ..d.signatures.map(s => (text(weight: "bold", s.role), s.text.split("\n").join(linebreak()))).flatten(),
 )
 
 #let summary(d, meta, s) = {
   title(s)
+  if d.amendment != none {
+    block(
+      width: 100%,
+      inset: 6pt,
+      stroke: 1.4pt + black,
+      text(size: 9pt, weight: "bold", d.amendment),
+    )
+  }
   callbox(d.headline, d.timing, d.report.caution)
   v(4pt)
   classifier-table(d.classifiers)
@@ -44,7 +52,7 @@
       text(weight: "bold")[Clinical details],
       if d.clinical_details != "" { d.clinical_details } else [None given],
       text(weight: "bold")[Comment],
-      [None (draft)],
+      d.comment,
     ),
     signatures(d),
   )
@@ -148,7 +156,14 @@
       .flatten(),
   )
   heading(level: 2)[Issued versions]
-  [None: this is a draft for review.]
+  if d.versions.len() == 0 [None: this is a draft for review.] else {
+    table(
+      columns: (auto, auto, auto, 1fr, 1fr),
+      ..plain,
+      head[Version][Status][Authorised][By][Reason],
+      ..d.versions.map(v => (v.version, v.status, v.issued, v.by, v.reason)).flatten(),
+    )
+  }
 }
 
 #let provenance(d, meta, s) = {

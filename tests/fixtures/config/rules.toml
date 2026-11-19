@@ -42,3 +42,6 @@ min_stable_minutes = 30
 concordant_min_high = 2
 level = "family"
 discordant_if_high_in_other_family = true
+
+[issue]
+max_age_minutes = 60

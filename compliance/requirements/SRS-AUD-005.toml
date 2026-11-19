@@ -1,0 +1,12 @@
+id = "SRS-AUD-005"
+kind = "srs"
+title = "Issued report layout"
+status = "draft"
+text = """
+An issued report has the badge of its kind (and AMENDED for an amendment), the watermark of its kind (PROVISIONAL or INTERIM) instead of DRAFT, the store's ID and version, the authorisation time in the footer and as the PDF date, filled signature slots (reporter, authoriser with role, registration and time, every verbal report), the review comment, no notes for the reviewer, and in section 6 every issued version with time, authoriser and reason. An amendment states on page 1 which version it replaces and why.
+"""
+source = ["Plan §8.5", "Plan §9.2"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

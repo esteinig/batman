@@ -1,0 +1,10 @@
+id = "HAZ-019"
+kind = "haz"
+title = "Superseded or duplicate report used"
+status = "draft"
+text = "Cause: An amended report's earlier version, or a second report of the same result, is read as the current one."
+source = ["Plan §9.2"]
+
+[links]
+leads-to = ["HS-019"]
+affects = ["SWI-AUDIT", "SWI-REPORT"]

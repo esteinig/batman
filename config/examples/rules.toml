@@ -51,6 +51,12 @@ concordant_min_high = 2     # >= 2 classifiers high and stable, same family
 level = "family"            # compare at cns5_family
 discordant_if_high_in_other_family = true
 
+[issue]
+# Longest time from the data cut-off to authorisation; a provisional result authorised later
+# is stale and a later time point should be reported instead. PLACEHOLDER: set from the
+# laboratory's turnaround validation.
+max_age_minutes = 60
+
 [mgmt]
 cutoff_pct = 25.0
 grey_zone_pct = 5.0         # +-5 % around the cutoff reported as "borderline"

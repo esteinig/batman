@@ -2,8 +2,8 @@ id = "RCM-008"
 kind = "rcm"
 title = "Human review and kill switch"
 status = "draft"
-implementation = "partial"
-text = "The engine only proposes; auto_tier = false suspends automated tiering and the report says so; every rendered report is a draft for review. Recording proposed and reported tier and the override path follow in phase 3."
+implementation = "implemented"
+text = "The engine only proposes; every report is reviewed by a pathologist on the roster before a rostered authoriser issues it; an override can only lower the proposed confidence and needs a reason; the report prints the proposed and the reported confidence; auto_tier = false suspends automated tiering and the review must then set it."
 
 [links]
-implemented-by = ["SRS-DEC-006", "SRS-RPT-003", "SRS-RND-003"]
+implemented-by = ["SRS-DEC-006", "SRS-RPT-003", "SRS-RND-003", "SRS-REV-002", "SRS-REV-003", "SRS-AUD-004"]

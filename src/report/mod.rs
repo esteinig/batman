@@ -14,13 +14,14 @@ use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use serde::Serialize;
 
+use crate::audit::review::Reviewed;
 use crate::decide::integrate::IntegratedState;
 use crate::decide::{ClassifierDecision, ProposedResult};
 use crate::error::{Error, Result};
 use crate::ingest::fsutil::sha256_hex;
 use crate::model::ClassifierId;
 use crate::model::jurisdiction::{DateStyle, Paper, format_civil_date, format_date_time};
-use crate::model::lab::{Fonts, Lab};
+use crate::model::lab::{Fonts, Lab, Staff};
 use crate::model::labels::LabelMap;
 use crate::model::provenance::InputFile;
 use crate::model::request::Request;
@@ -77,6 +78,12 @@ pub struct ReportModel {
     pub method: Method,
     /// Signature slots.
     pub signatures: Vec<SignatureSlot>,
+    /// Report comment from the review, or `None (draft)` / `None`.
+    pub comment: String,
+    /// Statement on page 1 that this version replaces an earlier one, with the reason.
+    pub amendment: Option<String>,
+    /// Every issued version of this report, oldest first (empty for a draft).
+    pub versions: Vec<VersionRow>,
     /// Provenance appendix.
     pub provenance: Provenance,
     /// Notes for the reviewer of a draft (unapproved rules, fallback fonts, decision warnings).
@@ -98,6 +105,8 @@ pub struct ReportInfo {
     pub status: ReportStatus,
     /// Status badge text.
     pub status_label: String,
+    /// Badge, e.g. `DRAFT · PROVISIONAL INTRAOPERATIVE`.
+    pub badge: String,
     /// Watermark on every page.
     pub watermark: Option<String>,
     /// Title.
@@ -339,6 +348,64 @@ pub struct ThresholdRow {
     pub stability: String,
 }
 
+/// One issued version in the amendment history (plan §9.2).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct VersionRow {
+    /// `v1`.
+    pub version: String,
+    /// `Issued`, `Amended`, plus `superseded` or `this report`.
+    pub status: String,
+    /// Authorisation time, local.
+    pub issued: String,
+    /// Authoriser.
+    pub by: String,
+    /// `Original report` or the reason for the amendment.
+    pub reason: String,
+}
+
+/// How a report is released.
+#[derive(Debug, Clone)]
+pub enum Release {
+    /// A draft for review, never released.
+    Draft,
+    /// An authorised report.
+    Issued(Issue),
+}
+
+/// An authorised report version.
+#[derive(Debug, Clone)]
+pub struct Issue {
+    /// Report ID from the store, e.g. `BAT-2026-00412`.
+    pub id: String,
+    /// Version, from 1.
+    pub version: u32,
+    /// [`ReportStatus::Issued`] for version 1, [`ReportStatus::Amended`] after.
+    pub status: ReportStatus,
+    /// The authoriser's roster entry.
+    pub authorised_by: Staff,
+    /// Authorisation time; also the PDF date.
+    pub authorised_at: Timestamp,
+    /// Earlier versions, oldest first.
+    pub earlier: Vec<EarlierVersion>,
+    /// Reason for this amendment.
+    pub reason: Option<String>,
+}
+
+/// An earlier issued version, from its manifest.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EarlierVersion {
+    /// Version.
+    pub version: u32,
+    /// Status it was issued with.
+    pub status: ReportStatus,
+    /// Authorisation time.
+    pub at: Timestamp,
+    /// Authoriser, as printed.
+    pub by: String,
+    /// Reason for its amendment, if it was one.
+    pub reason: Option<String>,
+}
+
 /// A signature slot (plan §8.5).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SignatureSlot {
@@ -429,6 +496,10 @@ pub struct Inputs<'a> {
     pub kind: ReportKind,
     /// Rendering environment.
     pub environment: &'a Environment,
+    /// The pathologist's review, if any.
+    pub review: Option<&'a Reviewed>,
+    /// Draft or issued.
+    pub release: &'a Release,
 }
 
 /// Builds the report model.
@@ -462,9 +533,31 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
     let style = lab_v.date_style();
     let when = |t: Timestamp| format_date_time(t, &tz, style);
     let profile = lab_v.jurisdiction.profile();
-    let status = ReportStatus::Draft;
-    let id = draft_id(&lab_v.report_id_prefix, snapshot, req, kind);
-    let ladder = ladder(inputs)?;
+    let (id, version, status, issued) = match inputs.release {
+        Release::Draft => (
+            draft_id(&lab_v.report_id_prefix, snapshot, req, kind),
+            "draft".to_owned(),
+            ReportStatus::Draft,
+            "Not issued (draft for review)".to_owned(),
+        ),
+        Release::Issued(i) => (
+            i.id.clone(),
+            format!("v{}", i.version),
+            i.status,
+            format!("Issued {}", when(i.authorised_at)),
+        ),
+    };
+    let mut ladder = ladder(inputs)?;
+    if let Some(r) = inputs.review
+        && r.reason.is_some()
+        && let Some(step) = ladder.iter_mut().find(|s| s.current)
+    {
+        step.result = format!(
+            "{}; reported as {} on review",
+            step.result,
+            r.reported.label().to_lowercase()
+        );
+    }
     let stages = stages(inputs)?;
     let minutes: Vec<u32> = stages.iter().map(|s| s.timepoint.minutes()).collect();
     let axis = TimeAxis::new(&minutes);
@@ -491,7 +584,7 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
         ),
     };
     let mut notes = inputs.environment.notes.clone();
-    if !proposal.rules_approved {
+    if !proposal.rules_approved && matches!(inputs.release, Release::Draft) {
         notes.push(format!(
             "Rules {} are not approved: this draft must not be issued.",
             proposal.rules_version
@@ -503,14 +596,15 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
         schema: SCHEMA,
         report: ReportInfo {
             id,
-            version: "draft".into(),
+            version,
             kind,
             kind_label: kind.label().to_uppercase(),
             status,
             status_label: status.label().to_uppercase(),
-            watermark: status.watermark().map(str::to_owned),
+            badge: status.badge(kind),
+            watermark: Some(status.watermark(kind).to_owned()),
             title: TITLE.into(),
-            issued: "Not issued (draft for review)".into(),
+            issued,
             caution: kind.caution().into(),
         },
         style: Style {
@@ -565,11 +659,17 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
             method: sections::METHOD,
             limitations: sections::LIMITATIONS.to_vec(),
         },
-        headline: headline::headline(proposal, min_gate),
+        headline: match inputs.review {
+            None => headline::headline(proposal, min_gate),
+            Some(r) => headline::headline(proposal, min_gate).reviewed(r),
+        },
         timing,
         classifiers: classifier_rows(inputs, &stages, &axis, &tz, style),
         charts: Charts {
-            overview: charts::overview(snapshot, &stages, &axis),
+            overview: match inputs.review {
+                Some(r) => charts::overview(snapshot, &stages, &axis).reviewed(r),
+                None => charts::overview(snapshot, &stages, &axis),
+            },
             depth: charts::data_depth(snapshot, &stages, &axis, &inputs.rules.value),
         },
         ladder,
@@ -589,23 +689,117 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
                 .collect(),
         },
         method: method(inputs.rules, proposal),
-        signatures: vec![
-            SignatureSlot {
-                role: "Reported by".into(),
-                text: "Not yet reported: draft for review".into(),
-            },
-            SignatureSlot {
-                role: "Authorised by".into(),
-                text: "Not authorised: a draft is never released outside the laboratory".into(),
-            },
-            SignatureSlot {
-                role: "Verbal communication".into(),
-                text: "None recorded".into(),
-            },
-        ],
+        signatures: signatures(inputs, &when),
+        comment: match (inputs.review, inputs.release) {
+            (Some(r), _) if !r.review.value.comment.trim().is_empty() => {
+                r.review.value.comment.trim().to_owned()
+            }
+            (_, Release::Draft) => "None (draft)".into(),
+            _ => "None".into(),
+        },
+        amendment: match inputs.release {
+            Release::Issued(Issue {
+                version,
+                reason: Some(reason),
+                ..
+            }) => Some(format!(
+                "AMENDED REPORT: this version (v{version}) replaces v{}. Reason: {reason}",
+                version - 1
+            )),
+            _ => None,
+        },
+        versions: versions(inputs.release, &when),
         provenance: provenance(inputs),
         notes,
     })
+}
+
+/// The signature slots: reporter and authoriser with role and registration (decision D4), and
+/// every verbal communication.
+///
+/// Implements: SRS-AUD-005
+fn signatures(inputs: &Inputs<'_>, when: &impl Fn(Timestamp) -> String) -> Vec<SignatureSlot> {
+    let reported = match inputs.review {
+        Some(r) => r.reporter.signature(),
+        None => "Not yet reported: draft for review".into(),
+    };
+    let authorised = match inputs.release {
+        Release::Draft => "Not authorised: a draft is never released outside the laboratory".into(),
+        Release::Issued(i) => format!(
+            "{} · {} · electronic authorisation recorded with the report's SHA-256",
+            i.authorised_by.signature(),
+            when(i.authorised_at)
+        ),
+    };
+    let verbal = match inputs.review {
+        Some(r) if !r.verbal.is_empty() => r
+            .verbal
+            .iter()
+            .map(|(v, giver)| {
+                let note = if v.note.trim().is_empty() {
+                    String::new()
+                } else {
+                    format!(": {}", v.note.trim())
+                };
+                format!(
+                    "{} by {} to {}, {}{note}",
+                    when(v.at),
+                    giver.name,
+                    v.given_to.trim(),
+                    if v.read_back {
+                        "read back"
+                    } else {
+                        "NOT read back"
+                    }
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
+        _ => "None recorded".into(),
+    };
+    vec![
+        SignatureSlot {
+            role: "Reported by".into(),
+            text: reported,
+        },
+        SignatureSlot {
+            role: "Authorised by".into(),
+            text: authorised,
+        },
+        SignatureSlot {
+            role: "Verbal communication".into(),
+            text: verbal,
+        },
+    ]
+}
+
+/// The amendment history: earlier versions and this one.
+///
+/// Implements: SRS-AUD-005
+fn versions(release: &Release, when: &impl Fn(Timestamp) -> String) -> Vec<VersionRow> {
+    let Release::Issued(issue) = release else {
+        return Vec::new();
+    };
+    let reason = |r: &Option<String>| r.clone().unwrap_or_else(|| "Original report".into());
+    let mut rows: Vec<VersionRow> = issue
+        .earlier
+        .iter()
+        .map(|e| VersionRow {
+            version: format!("v{}", e.version),
+            status: format!("{}, superseded", e.status.label()),
+            issued: when(e.at),
+            by: e.by.clone(),
+            reason: reason(&e.reason),
+        })
+        .collect();
+    rows.push(VersionRow {
+        version: format!("v{}", issue.version),
+        status: format!("{}, this report", issue.status.label()),
+        issued: when(issue.authorised_at),
+        by: issue.authorised_by.signature(),
+        reason: reason(&issue.reason),
+    });
+    rows
 }
 
 /// `<prefix>-DRAFT-<8 hex>` from the snapshot, specimen and kind, so re-rendering the same draft
@@ -956,7 +1150,14 @@ fn provenance(inputs: &Inputs<'_>) -> Provenance {
             FileRow::new("lab.toml", &inputs.lab.source),
             FileRow::new("request.json", &inputs.request.source),
             FileRow::new("rules at snapshot", &s.provenance.rules),
-        ],
+        ]
+        .into_iter()
+        .chain(
+            inputs
+                .review
+                .map(|r| FileRow::new("review.toml", &r.review.source)),
+        )
+        .collect(),
         panel: vec![
             row(
                 "analysis_panel (master.csv)",

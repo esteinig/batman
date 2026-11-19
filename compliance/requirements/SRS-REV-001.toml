@@ -1,0 +1,12 @@
+id = "SRS-REV-001"
+kind = "srs"
+title = "Review file"
+status = "draft"
+text = """
+`review.toml` names the reporting pathologist by roster account and may hold the report comment, verbal communications (giver by roster account, receiver, time with offset, read-back, note) and a `[result]` override of the confidence with a reason. It is parsed strictly; an override without a reason, a verbal entry without giver or receiver, or entries out of time order are refused, and errors give the line or field, never a value.
+"""
+source = ["Plan §9.2", "Plan §8.5"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-AUDIT"]

@@ -1,0 +1,12 @@
+id = "SRS-AUD-006"
+kind = "srs"
+title = "Amendment and supersession"
+status = "draft"
+text = """
+`batman amend` issues the next version of an issued report with a mandatory reason, only for the same patient, specimen, sample and kind; the manifest records the version replaced and the reason. The replaced version gets a supersession record and a copy of its PDF, typeset from its stored model, with the SUPERSEDED watermark; its own files are not changed.
+"""
+source = ["Plan §9.2"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-AUDIT"]

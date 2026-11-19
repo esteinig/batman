@@ -36,14 +36,39 @@ in_house_ivd_class = 3
 [report]
 # date_style = "day-mon-year"   # or "mon-day-year", "iso"
 # paper = "a4"                  # or "letter"
-# Font set: "source" (Source Sans 3, Source Serif 4, JetBrains Mono; Latin only) or
-# "sarasa" (Sarasa UI and Sarasa Mono; adds Chinese, Japanese and Korean).
+# Font set: "source" (Source Sans 3, Source Serif 4, JetBrains Mono; Latin only),
+# "sarasa" (Sarasa UI and Sarasa Mono; adds Chinese, Japanese and Korean) or "embedded"
+# (Libertinus Serif and DejaVu Sans Mono, built into batman; no font files needed).
+# Reports are only issued with the laboratory's chosen fonts, never a fallback.
 fonts = "source"
 # orthography = "SC"            # sarasa only: SC, TC, HC, J, K or CL
 # Font files of the chosen set (relative to this file); each is hashed into every report.
 # Without it, drafts use embedded fallback fonts and say so.
 # fonts_dir = "fonts"
 # logo = "logo.svg"             # PNG, JPEG or SVG
+
+[store]
+# Append-only report store (decision D10): a laboratory share with backups, not the sequencing
+# workstation. Create it once with `batman store-init --lab lab.toml`. batman refuses a
+# directory without its marker file, so an unmounted share is never written to.
+path = "/srv/batman-store"
+
+# Roster (decision D3): who may report and authorise. `account` is the operating system
+# (hospital sign-on) account, matched exactly; batman reads it from the operating system.
+# Authorising needs a registration (AU: the AHPRA number, three letters and ten digits).
+[[staff]]
+account = "apathologist"
+name = "Dr A Pathologist"
+role = "Neuropathologist"
+registration = "MED0000000000"
+report = true
+authorise = true
+
+[[staff]]
+account = "aregistrar"
+name = "Dr A Registrar"
+role = "Pathology registrar"
+report = true
 
 # --- United Kingdom ---------------------------------------------------------
 # jurisdiction = "UK"

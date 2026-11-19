@@ -6,8 +6,9 @@ not be used for patient reports.
 | File | Owner | Content |
 |---|---|---|
 | `rules.toml` | Validation lead | Expected panel and BED hash, time points, data gates, tier thresholds, stability, concordance, `auto_tier` |
-| `lab.toml` | Laboratory director | Name, address, jurisdiction (AU, UK, US, EU), time zone, report ID prefix, retention, accreditation, regulatory statement and TGA class, date style, paper, font set (`source` or `sarasa`); see [Decisions](../../docs/src/developer-guide/decisions.md) |
+| `lab.toml` | Laboratory director | Name, address, jurisdiction (AU, UK, US, EU), time zone, report ID prefix, retention, accreditation, regulatory statement and TGA class, date style, paper, font set (`source`, `sarasa` or `embedded`), report store and the roster of who may report and authorise; see [Decisions](../../docs/src/developer-guide/decisions.md) |
 | `request.json` | Laboratory information system or manual entry | Patient (names, identifier, date of birth, sex), specimen (number, ROBIN sample ID, type, site, collection and receipt times with offsets), requester, clinical details. Synthetic example only |
+| `review.toml` | Reporting pathologist, per report | Reporter (roster account), comment, verbal communications, optional override of the proposed confidence with a reason |
 | `labels.csv` | Neuropathologist | `classifier,raw_label,cns5_family,cns5_type,display_name`; the rows here are synthetic labels matching the test fixtures, not ROBIN's real class names |
 
 Check a configuration with:
@@ -16,5 +17,5 @@ Check a configuration with:
 batman config-check --rules rules.toml --labels labels.csv --lab lab.toml --sample <robin_work_dir>/<sample_id>
 ```
 
-Render a draft report with `batman render` (see the usage guide). `review.toml` arrives with the
-report lifecycle (roadmap phase 3).
+Render a draft with `batman render`, check a review with `batman review`, and issue with
+`batman authorise` (see the usage guide).

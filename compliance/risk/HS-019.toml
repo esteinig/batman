@@ -1,0 +1,12 @@
+id = "HS-019"
+kind = "hs"
+title = "A clinician acts on a replaced result"
+status = "draft"
+harm = "Wrong diagnosis"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "serious"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-019"]

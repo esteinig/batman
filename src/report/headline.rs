@@ -4,9 +4,11 @@
 
 use serde::Serialize;
 
+use crate::audit::review::Reviewed;
 use crate::decide::ProposedResult;
 use crate::decide::integrate::IntegratedState;
 use crate::model::ClassifierId;
+use crate::model::review::Confidence;
 use crate::report::charts::thousands;
 
 /// Border of the headline box.
@@ -46,6 +48,11 @@ pub struct Headline {
     pub style: BoxStyle,
     /// Banner when the tier must be set by hand (`auto_tier = false`).
     pub manual_tier: Option<String>,
+    /// What batman proposed, e.g. `Glioblastoma, IDH-wildtype · CONCORDANT · HIGH CONFIDENCE`.
+    pub proposed: String,
+    /// How the review treated the proposal: not yet reviewed, accepted, or the override and
+    /// its reason.
+    pub review_line: String,
 }
 
 /// Builds the headline from a proposal. `min_gate` is the smallest data gate in force.
@@ -144,6 +151,69 @@ pub fn headline(proposal: &ProposedResult, min_gate: u64) -> Headline {
         style,
         manual_tier: (!proposal.auto_tier)
             .then(|| "✎ Automated tiering is suspended: the reviewer sets the tier.".to_owned()),
+        proposed: String::new(),
+        review_line: "Proposed by batman; not yet reviewed by a pathologist.".into(),
+    }
+    .with_proposed()
+}
+
+impl Headline {
+    fn with_proposed(mut self) -> Self {
+        self.proposed = if self.is_call {
+            format!("{} · {}", self.headline, self.state_text)
+        } else {
+            self.state_text.clone()
+        };
+        self
+    }
+
+    /// Applies the pathologist's review: the reported confidence replaces the proposed one,
+    /// which stays on the report with the reason (a no-call never names a class in the box).
+    ///
+    /// Implements: SRS-REV-003
+    #[must_use]
+    pub fn reviewed(mut self, review: &Reviewed) -> Self {
+        let reason = review.reason.clone().unwrap_or_default();
+        match (review.proposed, review.reported) {
+            (Some(p), r) if p == r => {
+                self.review_line = "Proposed by batman and accepted on review.".into();
+                return self;
+            }
+            (None, _) => {
+                self.review_line = format!(
+                    "Automated tiering is off; confidence {} set on review: {reason}",
+                    review.reported.label()
+                );
+            }
+            (Some(_), r) => {
+                self.review_line = format!(
+                    "batman proposed {}. Reported as {} on review: {reason}",
+                    self.proposed,
+                    r.label()
+                );
+            }
+        }
+        match review.reported {
+            Confidence::High => {
+                self.icon = "✔".into();
+                self.state_text = "HIGH CONFIDENCE · set on review".into();
+            }
+            Confidence::Caution => {
+                self.icon = "◐".into();
+                self.state_text = "INTERPRET WITH CAUTION · set on review".into();
+            }
+            Confidence::NoCall => {
+                self.is_call = false;
+                self.kicker = "RESULT".into();
+                self.headline = "NO CALL · no class reported on review".into();
+                self.family = None;
+                self.candidates.clear();
+                self.icon = "○".into();
+                self.state_text = "NO CALL · set on review".into();
+                self.style = BoxStyle::DashedGrey;
+            }
+        }
+        self
     }
 }
 

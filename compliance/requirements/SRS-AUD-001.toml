@@ -1,0 +1,12 @@
+id = "SRS-AUD-001"
+kind = "srs"
+title = "Append-only report store"
+status = "draft"
+text = """
+`batman store-init` creates a store with a marker file; every command refuses a directory without the marker, or of another report ID prefix. Report IDs are `<prefix>-<year>-<5 digits>` in issue order per year, and each report and version directory is created exclusively, so no two issues share an ID or version. Every stored file is written once and made read-only; batman never deletes or changes a stored file.
+"""
+source = ["Plan §9.1", "Decision D10"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-AUDIT"]

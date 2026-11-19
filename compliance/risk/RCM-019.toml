@@ -1,0 +1,9 @@
+id = "RCM-019"
+kind = "rcm"
+title = "One report per result, amended with supersession"
+status = "draft"
+implementation = "implemented"
+text = "authorise refuses a second report of the same snapshot and kind; amend keeps the report ID, needs a reason, states on page 1 which version it replaces and why, lists every version in section 6, and marks the replaced version superseded with a SUPERSEDED copy; batman verify --pdf says whether a PDF is the current version."
+
+[links]
+implemented-by = ["SRS-AUD-004", "SRS-AUD-005", "SRS-AUD-006", "SRS-AUD-007"]

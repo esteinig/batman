@@ -1,0 +1,12 @@
+id = "SRS-AUD-002"
+kind = "srs"
+title = "Authorisation"
+status = "draft"
+text = """
+`batman authorise` issues version 1 of a new report: it renders the reviewed report dated at the authorisation time with the store's next ID, and stores the PDF, report model, snapshot, request, review and earlier snapshots with a manifest written last that records the SHA-256 of every stored file, of every configuration file, font and logo, of the template set and of the batman executable, and the electronic authorisation (who, role, registration, when, SHA-256 of the PDF).
+"""
+source = ["Plan §9.2", "Decision D4"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-AUDIT"]

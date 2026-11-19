@@ -1,0 +1,12 @@
+id = "SRS-AUD-003"
+kind = "srs"
+title = "Authoriser identity"
+status = "draft"
+text = """
+The person authorising or amending is the operating system account running batman, read from the operating system (never from an argument or environment variable) and looked up exactly in the `[[staff]]` roster of `lab.toml`; an account not on the roster, or without `authorise = true`, is refused. Authorising requires a professional registration, which in the AU profile must be an AHPRA number.
+"""
+source = ["Decision D3"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-AUDIT"]

@@ -10,10 +10,12 @@
 use jiff::Timestamp;
 use serde::Serialize;
 
+use crate::audit::review::Reviewed;
 use crate::decide::integrate::IntegratedState;
 use crate::decide::tiers::Tier;
 use crate::decide::{ClassifierDecision, ProposedResult};
 use crate::model::ClassifierId;
+use crate::model::review::Confidence;
 use crate::model::rules::Rules;
 use crate::model::snapshot::{ClassifierSnapshot, Snapshot};
 use crate::report::headline::BoxStyle;
@@ -525,6 +527,43 @@ fn gate_milestone(stage: &Stage, decisions: &[(ClassifierId, &ClassifierDecision
             BoxStyle::DashedGrey
         },
         current: stage.current,
+    }
+}
+
+impl Chart {
+    /// Shows the reviewed result at the report's own time point when the review overrode the
+    /// proposal, so the timeline never names a class the report does not.
+    ///
+    /// Implements: SRS-REV-003
+    #[must_use]
+    pub fn reviewed(mut self, review: &Reviewed) -> Self {
+        if review.reason.is_none() {
+            return self;
+        }
+        if let Some(m) = self.milestones.iter_mut().find(|m| m.current) {
+            match review.reported {
+                Confidence::NoCall => {
+                    m.call = "No call".into();
+                    m.detail = "set on review".into();
+                    m.icon = "○".into();
+                    m.style = BoxStyle::DashedGrey;
+                }
+                Confidence::Caution => {
+                    m.detail = "interpret with caution · set on review".into();
+                    m.icon = "◐".into();
+                }
+                Confidence::High => {
+                    m.detail = "high confidence · set on review".into();
+                    m.icon = "✔".into();
+                }
+            }
+        }
+        self.alt = format!(
+            "{} At this report's time point the reviewer reported {}.",
+            self.alt,
+            review.reported.label().to_lowercase()
+        );
+        self
     }
 }
 

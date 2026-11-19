@@ -112,6 +112,36 @@ pub enum Error {
         message: String,
     },
 
+    /// The person running the command may not do it (not on the roster, or no permission).
+    #[error("not authorised: {message}")]
+    NotAuthorised {
+        /// Who and what.
+        message: String,
+    },
+
+    /// A report may not be issued or amended (plan §9.2, phase 3 issue checks).
+    #[error("issue refused: {}", problems.join("; "))]
+    IssueRefused {
+        /// Every check that failed.
+        problems: Vec<String>,
+    },
+
+    /// The report store is missing, not a batman store, or does not hold what was asked for.
+    #[error("{path}: {message}")]
+    Store {
+        /// The store or the record in it.
+        path: PathBuf,
+        /// What is wrong.
+        message: String,
+    },
+
+    /// A stored record does not match its manifest.
+    #[error("integrity check failed: {message}")]
+    Integrity {
+        /// What differs.
+        message: String,
+    },
+
     /// `config-check` found problems.
     #[error("configuration check failed with {errors} error(s)")]
     CheckFailed {
@@ -132,7 +162,7 @@ impl Error {
     /// | 1 | File system or other runtime failure |
     /// | 2 | Invalid command line or logging set-up |
     /// | 3 | Invalid input data or laboratory configuration |
-    /// | 4 | A safety check refused the run (panel, hashes, unstable input, existing record) |
+    /// | 4 | A safety check refused the run (panel, hashes, unstable input, existing record, roster, issue checks, store integrity) |
     ///
     /// Implements: SRS-CLI-002
     #[must_use]
@@ -149,6 +179,10 @@ impl Error {
             | Self::PanelMismatch { .. }
             | Self::PanelBedMismatch { .. }
             | Self::SampleMismatch { .. }
+            | Self::NotAuthorised { .. }
+            | Self::IssueRefused { .. }
+            | Self::Store { .. }
+            | Self::Integrity { .. }
             | Self::Exists { .. } => 4,
         }
     }

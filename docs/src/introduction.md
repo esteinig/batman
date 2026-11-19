@@ -4,7 +4,8 @@ Clinical reporting for ROBIN nanopore methylation classification of CNS tumours.
 
 batman turns ROBIN's live output for one sample into a frozen, time-pointed snapshot, applies
 laboratory-validated decision rules to it, proposes a result for human review and renders it as
-a draft PDF report. It is
+a PDF report, which a pathologist on the laboratory's roster reviews and authorises into an
+append-only, verifiable report store. It is
 designed to support ISO 15189:2022 reporting requirements; conformity comes from the
 laboratory's validation, procedures and accreditation, not from the software alone.
 

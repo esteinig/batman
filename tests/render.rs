@@ -57,6 +57,8 @@ fn render(snapshot: &Path, history: &[PathBuf], labels: &Path, lab: &Path) -> Dr
         labels,
         history,
         kind: ReportKind::Provisional,
+        review: None,
+        now: "2026-11-19T00:00:00Z".parse().unwrap(),
     })
     .unwrap()
 }
@@ -92,6 +94,9 @@ fn draft_model_matches_the_golden_file() {
         "sections",
         "method",
         "signatures",
+        "comment",
+        "amendment",
+        "versions",
     ] {
         portable.insert(key.into(), model[key].clone());
     }

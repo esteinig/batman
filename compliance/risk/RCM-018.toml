@@ -1,0 +1,9 @@
+id = "RCM-018"
+kind = "rcm"
+title = "Roster-checked authorisation bound to the PDF"
+status = "draft"
+implementation = "implemented"
+text = "Only an operating system account on the lab.toml roster with authorise = true can issue or amend; the reporter must be on the roster too; the manifest records who authorised, their role and registration, when, and the SHA-256 of the exact PDF released."
+
+[links]
+implemented-by = ["SRS-AUD-002", "SRS-AUD-003", "SRS-REV-002"]

@@ -26,6 +26,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod audit;
 pub mod check;
 pub mod cli;
 pub mod decide;
@@ -108,38 +109,82 @@ pub fn run(command: Command) -> Result<()> {
             emit(output.as_deref(), &json)?;
         }
         Command::Render {
-            snapshot,
-            request,
-            lab,
-            rules,
-            labels,
-            history,
-            kind,
+            report,
             output,
             model,
         } => {
-            let draft = render::draft(&render::DraftRequest {
-                snapshot: &snapshot,
-                request: &request,
-                lab: &lab,
-                rules: &rules,
-                labels: &labels,
-                history: &history,
-                kind,
-            })?;
-            write_new_read_only(&output, &draft.rendered.pdf)?;
+            let draft = render::draft(&report.request(None, Timestamp::now()))?;
+            write_draft(&draft, &output)?;
             if let Some(path) = &model {
                 write_new_read_only(path, &draft.rendered.model_json)?;
             }
-            log::info!(
-                "{}: draft {} at {} ({} pages) written to {}",
-                draft.model.run.sample_id,
-                draft.model.report.id,
-                draft.model.timing.timepoint,
-                draft.rendered.pages.len(),
-                output.display()
-            );
         }
+        Command::Review {
+            report,
+            review,
+            output,
+        } => {
+            let draft = render::draft(&report.request(Some(&review), Timestamp::now()))?;
+            // The state text is fixed wording; the review's own text is never logged.
+            log::info!(
+                "{}: review checked; reported {}",
+                draft.model.run.sample_id,
+                draft.model.headline.state_text
+            );
+            write_draft(&draft, &output)?;
+        }
+        Command::StoreInit { lab } => {
+            let lab = model::lab::Lab::load(&lab)?;
+            let root = lab_store_path(&lab)?;
+            audit::store::Store::init(
+                &root,
+                &lab.value.name,
+                &lab.value.report_id_prefix,
+                Timestamp::now(),
+            )?;
+            log::info!("report store created at {}", root.display());
+        }
+        Command::Authorise {
+            report,
+            review,
+            output,
+        } => {
+            let account = audit::identity::current_account()?;
+            let now = Timestamp::now();
+            let issued = audit::lifecycle::authorise(
+                &audit::lifecycle::IssueRequest {
+                    inputs: report.request(Some(&review), now),
+                    account: &account,
+                },
+                now,
+            )?;
+            finish_issue(&issued, output.as_deref())?;
+        }
+        Command::Amend {
+            report_id,
+            reason,
+            report,
+            review,
+            output,
+        } => {
+            let account = audit::identity::current_account()?;
+            let now = Timestamp::now();
+            let issued = audit::lifecycle::amend(
+                &audit::lifecycle::IssueRequest {
+                    inputs: report.request(Some(&review), now),
+                    account: &account,
+                },
+                &report_id,
+                &reason,
+                now,
+            )?;
+            finish_issue(&issued, output.as_deref())?;
+        }
+        Command::Verify {
+            store,
+            report_id,
+            pdf,
+        } => verify(&store, report_id.as_deref(), pdf.as_deref())?,
         Command::Replay {
             sample_dir,
             at,
@@ -186,6 +231,100 @@ pub fn run(command: Command) -> Result<()> {
                 io::stdout().lock(),
             )?;
         }
+    }
+    Ok(())
+}
+
+fn write_draft(draft: &render::Draft, output: &Path) -> Result<()> {
+    write_new_read_only(output, &draft.rendered.pdf)?;
+    log::info!(
+        "{}: draft {} at {} ({} pages) written to {}",
+        draft.model.run.sample_id,
+        draft.model.report.id,
+        draft.model.timing.timepoint,
+        draft.rendered.pages.len(),
+        output.display()
+    );
+    Ok(())
+}
+
+/// `[store] path` of `lab.toml`, relative to the file.
+fn lab_store_path(lab: &model::rules::Loaded<model::lab::Lab>) -> Result<std::path::PathBuf> {
+    let config = lab
+        .value
+        .store
+        .as_ref()
+        .ok_or_else(|| Error::config(&lab.source.path, "[store] path is not set"))?;
+    Ok(if config.path.is_absolute() {
+        config.path.clone()
+    } else {
+        Path::new(&lab.source.path)
+            .parent()
+            .unwrap_or_else(|| Path::new("."))
+            .join(&config.path)
+    })
+}
+
+fn finish_issue(issued: &audit::lifecycle::Issued, output: Option<&Path>) -> Result<()> {
+    if let Some(path) = output {
+        write_new_read_only(path, &issued.rendered.pdf)?;
+    }
+    let m = &issued.manifest;
+    let line = format!(
+        "{} {} issued: {} (SHA-256 {})\n",
+        m.report_id,
+        issued.model.report.version,
+        issued.dir.join(audit::manifest::names::PDF).display(),
+        m.authorisation.pdf_sha256
+    );
+    emit(None, line.as_bytes())
+}
+
+/// Prints the state of stored versions, or which version `pdf` is.
+fn verify(store: &Path, report_id: Option<&str>, pdf: Option<&Path>) -> Result<()> {
+    use audit::lifecycle::VersionState;
+    use std::fmt::Write as _;
+    let store = audit::store::Store::open(store, None)?;
+    let state = |s: &VersionState| match s {
+        VersionState::Current => "current",
+        VersionState::Superseded => "SUPERSEDED",
+        VersionState::Incomplete => "incomplete (never issued)",
+    };
+    if let Some(pdf) = pdf {
+        return match audit::lifecycle::identify(&store, pdf)? {
+            Some((id, version, s)) => emit(
+                None,
+                format!("{}: {id} v{version}, {}\n", pdf.display(), state(&s)).as_bytes(),
+            ),
+            None => Err(Error::Integrity {
+                message: format!("{} is not a report issued from this store", pdf.display()),
+            }),
+        };
+    }
+    let checks = audit::lifecycle::verify(&store, report_id)?;
+    let mut out = String::new();
+    let mut bad = 0;
+    for c in &checks {
+        if c.problems.is_empty() {
+            let _ = writeln!(
+                out,
+                "{} v{}: ok, {}",
+                c.report_id,
+                c.version,
+                state(&c.state)
+            );
+        } else {
+            bad += 1;
+            for p in &c.problems {
+                let _ = writeln!(out, "{} v{}: FAILED: {p}", c.report_id, c.version);
+            }
+        }
+    }
+    emit(None, out.as_bytes())?;
+    if bad > 0 {
+        return Err(Error::Integrity {
+            message: format!("{bad} stored version(s) do not match their manifest"),
+        });
     }
     Ok(())
 }

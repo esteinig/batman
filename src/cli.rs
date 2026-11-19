@@ -57,33 +57,75 @@ pub enum Command {
     },
     /// Render a DRAFT report (PDF/A-2a + PDF/UA-1) from a snapshot for review.
     Render {
-        /// Snapshot file from `batman snapshot`.
-        #[arg(long, value_name = "PATH")]
-        snapshot: PathBuf,
-        /// Test request (`request.json`): patient, specimen and requester.
-        #[arg(long, value_name = "PATH")]
-        request: PathBuf,
-        /// Laboratory configuration.
-        #[arg(long, value_name = "PATH")]
-        lab: PathBuf,
-        /// Decision rules.
-        #[arg(long, value_name = "PATH")]
-        rules: PathBuf,
-        /// Label map.
-        #[arg(long, value_name = "PATH")]
-        labels: PathBuf,
-        /// Earlier snapshot of the same run, for the time-point ladder (repeatable).
-        #[arg(long = "history", value_name = "PATH")]
-        history: Vec<PathBuf>,
-        /// Report kind.
-        #[arg(long = "type", value_name = "KIND", default_value = "provisional")]
-        kind: crate::report::status::ReportKind,
+        /// Report inputs.
+        #[command(flatten)]
+        report: ReportArgs,
         /// PDF to write (must not exist).
         #[arg(short, long, value_name = "PATH")]
         output: PathBuf,
         /// Also write the report model JSON here (must not exist).
         #[arg(long, value_name = "PATH")]
         model: Option<PathBuf>,
+    },
+    /// Check the pathologist's review.toml against the snapshot and render the reviewed DRAFT.
+    Review {
+        /// Report inputs.
+        #[command(flatten)]
+        report: ReportArgs,
+        /// The review: reporter, comment, verbal communications, confidence override.
+        #[arg(long, value_name = "PATH")]
+        review: PathBuf,
+        /// PDF to write (must not exist).
+        #[arg(short, long, value_name = "PATH")]
+        output: PathBuf,
+    },
+    /// Create an empty report store at `[store] path` of lab.toml.
+    StoreInit {
+        /// Laboratory configuration.
+        #[arg(long, value_name = "PATH")]
+        lab: PathBuf,
+    },
+    /// Authorise and issue a new report into the store, as the operating system account.
+    Authorise {
+        /// Report inputs.
+        #[command(flatten)]
+        report: ReportArgs,
+        /// The review.
+        #[arg(long, value_name = "PATH")]
+        review: PathBuf,
+        /// Also copy the issued PDF here (must not exist).
+        #[arg(short, long, value_name = "PATH")]
+        output: Option<PathBuf>,
+    },
+    /// Issue a new version of an issued report, with a reason; the old version is superseded.
+    Amend {
+        /// Report ID, e.g. BAT-2026-00412.
+        #[arg(long = "report", value_name = "ID")]
+        report_id: String,
+        /// Why the report is amended (printed on the new version).
+        #[arg(long, value_name = "TEXT")]
+        reason: String,
+        /// Report inputs.
+        #[command(flatten)]
+        report: ReportArgs,
+        /// The review of the new version.
+        #[arg(long, value_name = "PATH")]
+        review: PathBuf,
+        /// Also copy the issued PDF here (must not exist).
+        #[arg(short, long, value_name = "PATH")]
+        output: Option<PathBuf>,
+    },
+    /// Recompute the hashes of stored reports against their manifests, or identify a PDF.
+    Verify {
+        /// Report store directory.
+        #[arg(long, value_name = "DIR")]
+        store: PathBuf,
+        /// Only this report.
+        #[arg(long = "report", value_name = "ID")]
+        report_id: Option<String>,
+        /// Say which stored report and version this PDF is, and whether it is current.
+        #[arg(long, value_name = "PATH")]
+        pdf: Option<PathBuf>,
     },
     /// Replay a finished run at fixed time points and write calls vs time as CSV.
     Replay {
@@ -121,6 +163,54 @@ pub enum Command {
         #[arg(long)]
         require_approved: bool,
     },
+}
+
+/// The inputs of a report.
+#[derive(Debug, Args)]
+pub struct ReportArgs {
+    /// Snapshot file from `batman snapshot`.
+    #[arg(long, value_name = "PATH")]
+    pub snapshot: PathBuf,
+    /// Test request (`request.json`): patient, specimen and requester.
+    #[arg(long, value_name = "PATH")]
+    pub request: PathBuf,
+    /// Laboratory configuration.
+    #[arg(long, value_name = "PATH")]
+    pub lab: PathBuf,
+    /// Decision rules.
+    #[arg(long, value_name = "PATH")]
+    pub rules: PathBuf,
+    /// Label map.
+    #[arg(long, value_name = "PATH")]
+    pub labels: PathBuf,
+    /// Earlier snapshot of the same run, for the time-point ladder (repeatable).
+    #[arg(long = "history", value_name = "PATH")]
+    pub history: Vec<PathBuf>,
+    /// Report kind.
+    #[arg(long = "type", value_name = "KIND", default_value = "provisional")]
+    pub kind: crate::report::status::ReportKind,
+}
+
+impl ReportArgs {
+    /// The library request for these inputs.
+    #[must_use]
+    pub fn request<'a>(
+        &'a self,
+        review: Option<&'a std::path::Path>,
+        now: jiff::Timestamp,
+    ) -> crate::render::DraftRequest<'a> {
+        crate::render::DraftRequest {
+            snapshot: &self.snapshot,
+            request: &self.request,
+            lab: &self.lab,
+            rules: &self.rules,
+            labels: &self.labels,
+            history: &self.history,
+            kind: self.kind,
+            review,
+            now,
+        }
+    }
 }
 
 /// Options for commands that read a ROBIN sample.

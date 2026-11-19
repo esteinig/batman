@@ -1,0 +1,28 @@
+# The pathologist's review of one report (example; synthetic).
+#
+# Written by the reporting pathologist for each report, then passed to
+#   batman review    --review review.toml ... -o reviewed-draft.pdf   (check it, see the draft)
+#   batman authorise --review review.toml ...                         (issue the report)
+# Free text here can name the patient, so batman never logs it or quotes it in an error.
+
+# Roster account ([[staff]] in lab.toml) of the reporting pathologist; needs report = true.
+reported_by = "apathologist"
+
+# Report comment, printed on page 1.
+comment = "The methylation class supports the frozen-section impression. Correlate with the final histology."
+
+# Override of the proposed confidence. Leave it out to accept batman's proposal. An override can
+# only lower the confidence (high > caution > no_call) and needs a reason; both the proposed and
+# the reported confidence are printed. With auto_tier = false in rules.toml it is required.
+# [result]
+# confidence = "caution"     # high, caution or no_call
+# reason = "Low tumour content on the frozen section."
+
+# Each verbal communication of the result (NPAAC): who gave it (roster account), to whom, when
+# (with the UTC offset; after the data cut-off), and whether it was read back.
+[[verbal]]
+given_by = "apathologist"
+given_to = "Dr A Surgeon, neurosurgeon, theatre 3"
+at = "2026-11-04T01:45:00+11:00"
+read_back = true
+note = "Provisional methylation class: glioblastoma, IDH-wildtype."

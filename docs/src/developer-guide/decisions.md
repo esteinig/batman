@@ -11,15 +11,15 @@ supported as alternative profiles (D1).
 | # | Decision | Recommendation | State |
 |---|---|---|---|
 | D1 | Jurisdiction | AU primary; UK, US and EU profiles. Class 3 TGA in-house IVD; NATA scope extension | **Decided.** Profiles implemented (SRS-JUR-001, SRS-CFG-003) |
-| D2 | Integrated tier or per-classifier only | Integrated tier with per-classifier detail; human review mandatory | Engine done; report in phase 2 |
-| D3 | Authoriser identity | Hospital single sign-on identity of the operating system account, mapped to a roster in `lab.toml` | Phase 3 |
-| D4 | Signature method | Electronic authorisation record bound to the report hash; no scanned signatures | Phase 3 |
+| D2 | Integrated tier or per-classifier only | Integrated tier with per-classifier detail; human review mandatory | Implemented; overrides only lower the confidence and both are printed (SRS-REV-002, SRS-REV-003) |
+| D3 | Authoriser identity | Hospital single sign-on identity of the operating system account, mapped to a roster in `lab.toml` | Implemented (SRS-AUD-003); roster entries to be set by the laboratory |
+| D4 | Signature method | Electronic authorisation record bound to the report hash; no scanned signatures | Implemented in the manifest (SRS-AUD-002) |
 | D5 | Time points | 1 h, 2 h and 4 h provisional, then final. Validation replay at 30 min, 1, 2, 4, 8, 12 and 24 h | **Replay points decided** and in `rules.toml` (SRS-RPL-001) |
-| D6 | Embed `model.json` in the PDF | No; PDF/A-2a with a sidecar manifest | PDF/A-2a + PDF/UA-1 drafts implemented (SRS-RND-002); manifest in phase 3 |
+| D6 | Embed `model.json` in the PDF | No; PDF/A-2a with a sidecar manifest | Implemented: PDF/A-2a + PDF/UA-1 (SRS-RND-002) with the model, snapshot and manifest beside it in the store (SRS-AUD-002) |
 | D7 | Request input | Manual JSON in v1; HL7 V2 or AU FHIR from the LIS later | Phase 2, then phase 5 |
 | D8 | Language, dates and times | en-AU; `03-Nov-2026`; `14:32 AEDT` | Implemented (SRS-JUR-002, SRS-JUR-003) |
 | D9 | Branding and fonts | Source fonts by default, Sarasa Gothic as the alternative set; lab logo; colour-blind-safe palette | Implemented in draft rendering (SRS-RPT-001, SRS-RND-001) |
-| D10 | Retention and store location | Reports and their records at least 10 years and past age 25 for children; raw data 4 years; append-only store on a backed-up laboratory share | Minimum enforced in `lab.toml`; store in phase 3 |
+| D10 | Retention and store location | Reports and their records at least 10 years and past age 25 for children; raw data 4 years; append-only store on a backed-up laboratory share | Minimum enforced in `lab.toml`; append-only store implemented (SRS-AUD-001); share to be chosen by the laboratory |
 | D11 | Multi-panel extension | Not before v1 is validated and in service | Deferred |
 | D12 | Thresholds and data gates | Set from `batman replay` at the D5 replay points on the laboratory's retrospective cohort | Open (laboratory) |
 

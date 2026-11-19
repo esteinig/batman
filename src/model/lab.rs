@@ -50,6 +50,55 @@ pub struct Lab {
     /// Report appearance; every field defaults from the jurisdiction profile.
     #[serde(default)]
     pub report: ReportStyle,
+    /// Report store; `authorise` and `amend` refuse without it.
+    #[serde(default)]
+    pub store: Option<StoreConfig>,
+    /// People who may report or authorise (decision D3).
+    #[serde(default)]
+    pub staff: Vec<Staff>,
+}
+
+/// `[store]`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoreConfig {
+    /// Directory of the append-only report store, relative to `lab.toml`; a laboratory share
+    /// with backups (decision D10). Created with `batman store-init`.
+    pub path: std::path::PathBuf,
+}
+
+/// One `[[staff]]` entry of the roster.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Staff {
+    /// Operating system account (the hospital sign-on), matched exactly.
+    pub account: String,
+    /// Name as printed on reports, e.g. `Dr A Pathologist`.
+    pub name: String,
+    /// Role, e.g. `Neuropathologist`.
+    pub role: String,
+    /// Professional registration, e.g. an AHPRA number (`MED0000000000`); required to
+    /// authorise.
+    #[serde(default)]
+    pub registration: String,
+    /// May be named as the reporter in `review.toml`.
+    #[serde(default)]
+    pub report: bool,
+    /// May run `authorise` and `amend`.
+    #[serde(default)]
+    pub authorise: bool,
+}
+
+impl Staff {
+    /// `Dr A Pathologist, Neuropathologist (MED0000000001)`.
+    #[must_use]
+    pub fn signature(&self) -> String {
+        if self.registration.trim().is_empty() {
+            format!("{}, {}", self.name, self.role)
+        } else {
+            format!("{}, {} ({})", self.name, self.role, self.registration)
+        }
+    }
 }
 
 /// `[accreditation]`.
@@ -128,6 +177,9 @@ pub enum FontSet {
     /// headings, Sarasa Mono for identifiers and tables. Adds Chinese, Japanese and Korean, for
     /// laboratories whose patient names or comments use those scripts.
     Sarasa,
+    /// The fonts built into batman: Libertinus Serif (text and headings) and `DejaVu Sans Mono`.
+    /// Needs no font files; chosen by the laboratory, so not a fallback.
+    Embedded,
 }
 
 /// Regional orthography of Sarasa Gothic's CJK glyphs.
@@ -189,6 +241,11 @@ impl FontSet {
                 text: "Source Sans 3".into(),
                 heading: "Source Serif 4".into(),
                 mono: "JetBrains Mono".into(),
+            },
+            Self::Embedded => Fonts {
+                text: "Libertinus Serif".into(),
+                heading: "Libertinus Serif".into(),
+                mono: "DejaVu Sans Mono".into(),
             },
             Self::Sarasa => {
                 let o = orthography.code();
@@ -292,12 +349,59 @@ impl Lab {
                 profile.name
             )));
         }
+        self.validate_staff(&mut findings);
         if self.report.orthography.is_some() && self.report.fonts != FontSet::Sarasa {
             findings.push(Finding::warning(
                 "[report] orthography applies to the sarasa font set only and is ignored",
             ));
         }
         findings
+    }
+
+    fn validate_staff(&self, findings: &mut Vec<Finding>) {
+        let mut seen = std::collections::BTreeSet::new();
+        for (i, p) in self.staff.iter().enumerate() {
+            let at = format!("[[staff]] entry {}", i + 1);
+            if p.account.trim().is_empty() || p.account.trim() != p.account {
+                findings.push(Finding::error(format!(
+                    "{at}: account must be set, without spaces around it"
+                )));
+            }
+            if !seen.insert(p.account.as_str()) {
+                findings.push(Finding::error(format!(
+                    "{at}: account {:?} is listed twice",
+                    p.account
+                )));
+            }
+            if p.name.trim().is_empty() || p.role.trim().is_empty() {
+                findings.push(Finding::error(format!("{at}: name and role must be set")));
+            }
+            if p.authorise && p.registration.trim().is_empty() {
+                findings.push(Finding::error(format!(
+                    "{at}: registration is required to authorise"
+                )));
+            }
+            if self.jurisdiction == Jurisdiction::Au
+                && !p.registration.is_empty()
+                && !is_ahpra(&p.registration)
+            {
+                findings.push(Finding::error(format!(
+                    "{at}: registration {:?} is not an AHPRA number (three letters and ten digits)",
+                    p.registration
+                )));
+            }
+            if !p.report && !p.authorise {
+                findings.push(Finding::warning(format!(
+                    "{at}: neither report nor authorise is set"
+                )));
+            }
+        }
+    }
+
+    /// The roster entry of `account`.
+    #[must_use]
+    pub fn staff_member(&self, account: &str) -> Option<&Staff> {
+        self.staff.iter().find(|s| s.account == account)
     }
 
     fn validate_regulatory(&self, findings: &mut Vec<Finding>) {
@@ -387,6 +491,14 @@ impl Lab {
             .fonts
             .families(self.report.orthography.unwrap_or_default())
     }
+}
+
+/// `AAANNNNNNNNNN`: an AHPRA registration number (profession code and ten digits).
+fn is_ahpra(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() == 13
+        && b[..3].iter().all(u8::is_ascii_uppercase)
+        && b[3..].iter().all(u8::is_ascii_digit)
 }
 
 /// `NNDNNNNNNN`: the CLIA certificate number format.
