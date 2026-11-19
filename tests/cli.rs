@@ -454,3 +454,58 @@ fn config_check_validates_the_lab_against_its_jurisdiction() {
         .assert()
         .stdout(predicate::str::contains("lab.toml").not());
 }
+
+/// Verifies: SRS-RPL-001
+#[test]
+fn replay_defaults_to_the_rules_replay_timepoints() {
+    let out = bin()
+        .arg("replay")
+        .arg(sample())
+        .arg("--rules")
+        .arg(rules())
+        .arg("--labels")
+        .arg(labels())
+        .arg("--panel-bed")
+        .arg(bed())
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let mut reader = csv::Reader::from_reader(out.as_slice());
+    let col = reader
+        .headers()
+        .unwrap()
+        .iter()
+        .position(|h| h == "timepoint")
+        .unwrap();
+    let timepoints: Vec<String> = reader
+        .records()
+        .map(|r| r.unwrap().get(col).unwrap().to_owned())
+        .collect();
+    assert_eq!(timepoints, ["30m", "1h", "2h", "4h", "8h", "12h", "24h"]);
+
+    let dir = tempfile::tempdir().unwrap();
+    let without = dir.path().join("rules.toml");
+    let text = fs::read_to_string(rules()).unwrap();
+    let text = text
+        .lines()
+        .filter(|l| !l.starts_with("replay"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    fs::write(&without, text).unwrap();
+    bin()
+        .arg("replay")
+        .arg(sample())
+        .arg("--rules")
+        .arg(&without)
+        .arg("--labels")
+        .arg(labels())
+        .arg("--panel-bed")
+        .arg(bed())
+        .assert()
+        .code(3)
+        .stderr(predicate::str::contains(
+            "give --at or set [timepoints] replay",
+        ));
+}

@@ -9,6 +9,7 @@ panel_bed_sha256 = "b3a70fb69f575e9cdfff29d979a50228ffb0062f58fddb17f5ba2aec2dca
 provisional = ["1h", "2h", "4h"]
 interim = ["8h"]
 final = "24h"
+replay = ["30m", "1h", "2h", "4h", "8h", "12h", "24h"]
 
 [classifier.sturgeon]
 tier_high = 95.0

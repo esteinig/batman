@@ -29,8 +29,8 @@ standard = "AS ISO 15189:2023"
 [regulatory]
 # The laboratory's own wording; printed on every report.
 statement = "This test is an in-house in vitro diagnostic device developed and validated by Example Neuropathology Laboratory."
-# TGA in-house IVD class (1 to 4). Confirm against Schedule 2A of the Therapeutic Goods
-# (Medical Devices) Regulations 2002; class 4 needs ARTG inclusion.
+# TGA in-house IVD class (1 to 4); class 4 needs ARTG inclusion. batman is validated as a
+# Class 3 in-house IVD (decision D1).
 in_house_ivd_class = 3
 
 [report]

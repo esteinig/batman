@@ -43,12 +43,14 @@ snapshot and prints the proposed result as JSON. The snapshot's content ID is ch
 an edited snapshot is refused. The proposal is not a reported result: a reviewer must accept or
 override it (with the report lifecycle, a later version).
 
-### `replay <SAMPLE_DIR> --at <TP,TP,...> --rules <PATH> --labels <PATH> --panel-bed <PATH> [-o <PATH>]`
+### `replay <SAMPLE_DIR> [--at <TP,TP,...>] --rules <PATH> --labels <PATH> --panel-bed <PATH> [-o <PATH>]`
 
 Snapshots and decides a finished run at each time point and writes one CSV row per time point:
 integrated state, family, type, supporting and agreeing classifiers, and per classifier its top
 class, score, tier, CpG count, stability and first reportable time. Use it for the laboratory's
-validation (call rate, accuracy and time to call per time point).
+validation (call rate, accuracy and time to call per time point). Without `--at`, the time
+points are `[timepoints] replay` in `rules.toml`; the laboratory's validation uses 30m, 1h, 2h,
+4h, 8h, 12h and 24h.
 
 ### `config-check --rules <PATH> --labels <PATH> [--lab <PATH>] [--sample <DIR>]... [--require-approved]`
 

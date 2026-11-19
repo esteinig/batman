@@ -153,3 +153,28 @@ pub fn write_csv(results: &[ProposedResult], out: impl Write, name: &Path) -> Re
     writer.flush().map_err(Error::io(name))?;
     Ok(())
 }
+
+/// The replay time points of `rules` (`[timepoints] replay`), used when `--at` is not given.
+///
+/// # Errors
+///
+/// [`Error::Config`] if the rules set no replay time points or one does not parse.
+///
+/// Implements: SRS-RPL-001
+pub fn default_timepoints(rules: &Rules, path: &Path) -> Result<Vec<Timepoint>> {
+    if rules.timepoints.replay.is_empty() {
+        return Err(Error::config(
+            path,
+            "no replay time points: give --at or set [timepoints] replay",
+        ));
+    }
+    rules
+        .timepoints
+        .replay
+        .iter()
+        .map(|tp| {
+            tp.parse::<Timepoint>()
+                .map_err(|e| Error::config(path, format!("timepoints: {e}")))
+        })
+        .collect()
+}

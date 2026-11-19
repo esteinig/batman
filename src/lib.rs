@@ -110,6 +110,11 @@ pub fn run(command: Command) -> Result<()> {
         } => {
             let rules = Rules::load(&inputs.rules)?;
             let labels = LabelMap::load(&labels)?;
+            let at = if at.is_empty() {
+                replay::default_timepoints(&rules.value, &inputs.rules)?
+            } else {
+                at
+            };
             let results = replay::replay(&replay::Replay {
                 sample_dir: &sample_dir,
                 timepoints: &at,

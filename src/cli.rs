@@ -59,13 +59,9 @@ pub enum Command {
     Replay {
         /// ROBIN sample output directory.
         sample_dir: PathBuf,
-        /// Comma-separated time points, e.g. 1h,2h,4h,8h,24h.
-        #[arg(
-            long,
-            value_name = "TIMEPOINTS",
-            value_delimiter = ',',
-            required = true
-        )]
+        /// Comma-separated time points, e.g. 30m,1h,2h,4h,8h,12h,24h; `[timepoints] replay` in
+        /// the rules when not given.
+        #[arg(long, value_name = "TIMEPOINTS", value_delimiter = ',')]
         at: Vec<Timepoint>,
         /// Shared options.
         #[command(flatten)]

@@ -199,6 +199,6 @@ default with Sarasa Gothic as the alternative. Still open for the laboratory:
 
 | Decision | Blocks |
 |---|---|
-| TGA in-house IVD class, TGA notification and NATA scope extension (D1) | Clinical use |
+| TGA notification (Class 3 decided) and the NATA scope extension application (D1) | Clinical use |
 | Acceptance of the recommendations in [Decisions](decisions.md) by the laboratory director | Phase 2 templates |
-| Validated thresholds and data gates (`min_probes`, stability) from `batman replay` (D12) | Any non-draft report |
+| Validated thresholds and data gates (`min_probes`, stability) from `batman replay` at 30m–24h (D5, D12) | Any non-draft report |

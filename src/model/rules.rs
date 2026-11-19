@@ -55,6 +55,10 @@ pub struct Timepoints {
     /// Final report time point.
     #[serde(rename = "final")]
     pub final_: String,
+    /// Validation replay time points, used by `batman replay` when `--at` is not given, e.g.
+    /// `["30m", "1h", "2h", "4h", "8h", "12h", "24h"]`.
+    #[serde(default)]
+    pub replay: Vec<String>,
 }
 
 /// Thresholds for one classifier (scores on the 0–100 scale).
@@ -239,7 +243,8 @@ impl Rules {
             .provisional
             .iter()
             .chain(&self.timepoints.interim)
-            .chain(std::iter::once(&self.timepoints.final_));
+            .chain(std::iter::once(&self.timepoints.final_))
+            .chain(&self.timepoints.replay);
         for tp in all_timepoints {
             if let Err(e) = tp.parse::<Timepoint>() {
                 findings.push(Finding::error(format!("timepoints: {e}")));
@@ -424,10 +429,12 @@ discordant_if_high_in_other_family = true
             .remove(&crate::model::ClassifierId::RandomForest);
         rules.panel_bed_sha256 = "<sha256 of the BED>".into();
         rules.timepoints.provisional.push("soon".into());
+        rules.timepoints.replay.push("8d".into());
         let errors = errors(&rules);
         assert!(errors.iter().any(|m| m.contains("random_forest")));
         assert!(errors.iter().any(|m| m.contains("not a SHA-256")));
         assert!(errors.iter().any(|m| m.contains("soon")));
+        assert!(errors.iter().any(|m| m.contains("8d")));
     }
 
     /// Verifies: SRS-CFG-001

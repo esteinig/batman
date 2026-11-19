@@ -3,9 +3,9 @@ kind = "srs"
 title = "Replay a finished run at fixed time points"
 status = "draft"
 text = """
-`replay` snapshots and decides a finished run at each given time point and writes one CSV row per time point with the integrated state and, per classifier, top class, score, tier, CpG count, stability and first reportable time.
+`replay` snapshots and decides a finished run at each time point given with `--at`, or else at the `[timepoints] replay` points of `rules.toml` (an error if neither is set), and writes one CSV row per time point with the integrated state and, per classifier, top class, score, tier, CpG count, stability and first reportable time.
 """
-source = ["Plan §7.5", "Plan §11.3"]
+source = ["Plan §7.5", "Plan §11.3", "Decision D5"]
 verification = "test"
 
 [links]

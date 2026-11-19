@@ -10,18 +10,18 @@ supported as alternative profiles (D1).
 
 | # | Decision | Recommendation | State |
 |---|---|---|---|
-| D1 | Jurisdiction | AU primary; UK, US and EU profiles | Implemented (SRS-JUR-001, SRS-CFG-003) |
+| D1 | Jurisdiction | AU primary; UK, US and EU profiles. Class 3 TGA in-house IVD; NATA scope extension | **Decided.** Profiles implemented (SRS-JUR-001, SRS-CFG-003) |
 | D2 | Integrated tier or per-classifier only | Integrated tier with per-classifier detail; human review mandatory | Engine done; report in phase 2 |
 | D3 | Authoriser identity | Hospital single sign-on identity of the operating system account, mapped to a roster in `lab.toml` | Phase 3 |
 | D4 | Signature method | Electronic authorisation record bound to the report hash; no scanned signatures | Phase 3 |
-| D5 | Time points | 1 h, 2 h and 4 h provisional, then final | In `rules.toml` |
+| D5 | Time points | 1 h, 2 h and 4 h provisional, then final. Validation replay at 30 min, 1, 2, 4, 8, 12 and 24 h | **Replay points decided** and in `rules.toml` (SRS-RPL-001) |
 | D6 | Embed `model.json` in the PDF | No; PDF/A-2a with a sidecar manifest | Phase 2–3 |
 | D7 | Request input | Manual JSON in v1; HL7 V2 or AU FHIR from the LIS later | Phase 2, then phase 5 |
 | D8 | Language, dates and times | en-AU; `03-Nov-2026`; `14:32 AEDT` | Implemented (SRS-JUR-002, SRS-JUR-003) |
 | D9 | Branding and fonts | Source fonts by default, Sarasa Gothic as the alternative set; lab logo; colour-blind-safe palette | Font choice implemented (SRS-RPT-001); rendering in phase 2 |
 | D10 | Retention and store location | Reports and their records at least 10 years and past age 25 for children; raw data 4 years; append-only store on a backed-up laboratory share | Minimum enforced in `lab.toml`; store in phase 3 |
 | D11 | Multi-panel extension | Not before v1 is validated and in service | Deferred |
-| D12 | Thresholds and data gates | Set from `batman replay` on the laboratory's retrospective cohort | Open (laboratory) |
+| D12 | Thresholds and data gates | Set from `batman replay` at the D5 replay points on the laboratory's retrospective cohort | Open (laboratory) |
 
 ## D1. Jurisdiction
 
@@ -44,15 +44,21 @@ the `lab.toml` fields that must be filled before a report can be issued:
 The regulatory statement is always the laboratory's own wording; batman never writes regulatory
 text. `batman config-check --lab lab.toml` reports every missing or invalid field.
 
-**For Australia the laboratory still has to:**
+**Decided for Australia (19-Nov-2026):**
 
-- Confirm the TGA in-house IVD class. The TGA lists human genetic tests as an example of a
-  Class 3 in-house IVD, so Class 3 is likely, but the class follows Schedule 2A of the
-  Therapeutic Goods (Medical Devices) Regulations 2002 and the laboratory's own assessment. A
-  Class 4 in-house IVD needs inclusion in the ARTG; `config-check` warns if class 4 is set.
+- The test is a **Class 3 TGA in-house IVD** (`in_house_ivd_class = 3`). The TGA lists human
+  genetic tests as an example of a Class 3 in-house IVD. Class 3 is exempt from ARTG inclusion
+  but needs NATA accreditation to ISO 15189, compliance with the NPAAC standards and notification
+  to the TGA. `config-check` warns if class 4 (which needs ARTG inclusion) is ever set.
+- The laboratory will apply for a **NATA scope extension** to cover the test.
+
+**Still to do for Australia:**
+
+- Record the classification rationale against Schedule 2A of the Therapeutic Goods (Medical
+  Devices) Regulations 2002 in the validation file.
 - Notify the TGA of the in-house IVD, naming batman and ROBIN with their versions (the TGA
-  notification template has a software and version column).
-- Extend the NATA scope of accreditation to cover the test.
+  notification template has a software and version column), and update the notification when
+  a new batman version is released for clinical use.
 - Validate under the NPAAC *Requirements for the Development and Use of In-House IVDs* (5th
   edition, 2025, in force April 2026). The methylation classifiers are non-transparent
   algorithms, so the NPAAC multivariate index assay provisions probably apply.
@@ -97,8 +103,24 @@ who released which bytes.
 
 **Recommendation:** keep the plan's 1 h, 2 h and 4 h provisional reports and a final report.
 They are set in `rules.toml` (`[timepoints]`), so the laboratory can change them without a code
-change; `batman replay` on the retrospective cohort shows how often each time point gives a
-reportable call and should confirm them.
+change.
+
+**Decided (19-Nov-2026):** the validation replays every retrospective run at **30 min, 1 h, 2 h,
+4 h, 8 h, 12 h and 24 h**. These are `[timepoints] replay` in `rules.toml`, and `batman replay`
+uses them when `--at` is not given:
+
+```toml
+[timepoints]
+provisional = ["1h", "2h", "4h"]
+interim = ["8h"]
+final = "24h"
+replay = ["30m", "1h", "2h", "4h", "8h", "12h", "24h"]
+```
+
+The replay shows the call rate, accuracy and time to a reportable call at each point. The 30 min
+and 12 h points bracket the reported ones: if 30 min already gives reliable calls, an earlier
+provisional report can be considered; if 12 h adds little over 8 h, the interim report can
+stay at 8 h. The provisional schedule is confirmed or changed from those results.
 
 ## D6. Embedding `model.json`
 
@@ -186,7 +208,7 @@ validation.
 
 The example `rules.toml` carries placeholder data gates (`min_probes = 0`), which
 `config-check` flags. The laboratory sets `tier_high`, `tier_medium`, `min_probes` and the
-stability rule from `batman replay` on its retrospective cohort, records the analysis in the
+stability rule from `batman replay` at the D5 replay points on its retrospective cohort, records the analysis in the
 validation report, and approves the file (`approved_by`). Non-draft reports need approved rules.
 
 ## Sources
