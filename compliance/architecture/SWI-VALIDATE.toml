@@ -1,0 +1,10 @@
+id = "SWI-VALIDATE"
+kind = "swi"
+title = "Validation support"
+status = "draft"
+lifecycle = "active"
+safety_class = "B"
+text = """
+Replays a cohort of finished runs with known diagnoses at fixed time points, measures the proposals against the diagnoses (call rate, accuracy, wrong-call and discordance rates, time to call, MGMT agreement), sweeps candidate rule values against the laboratory's acceptance criteria and writes the results and a validation report (roadmap phase 5). It touches no patient report, but wrong metrics could lead the laboratory to approve thresholds that perform worse than measured; controlled by listing every run and its outcome, intervals, hashed inputs, tests on cohorts with known results and the laboratory's sign-off.
+"""
+paths = ["src/validate/"]

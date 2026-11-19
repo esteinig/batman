@@ -1,0 +1,12 @@
+id = "SRS-VAL-004"
+kind = "srs"
+title = "Threshold sweep and acceptance criteria"
+status = "draft"
+text = """
+`sweep.toml` names candidate values for classifier tiers, data gates and stability, `concordant_min_high` and the MGMT cut-off, grey zone and site minimum, and the laboratory's acceptance criteria (highest wrong-call rate, lowest family accuracy, lowest call rate at named time points, lowest MGMT agreement). Each grid point is the rules file with its values set; a point the rules checks reject is reported as invalid and not evaluated. Every grid point's metrics are written, and points meeting every criterion are marked. Unknown keys, non-numeric, fractional or out-of-range values and more than 10 000 points are errors.
+"""
+source = ["Plan §11.3 step 4", "Plan §12 phase 5", "Decision D12"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-VALIDATE"]

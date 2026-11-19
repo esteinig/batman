@@ -45,6 +45,13 @@ impl ReportWorld {
         }
     }
 
+    /// The same world compiling `path` instead of [`MAIN`].
+    #[must_use]
+    pub fn with_main(mut self, path: &str) -> Self {
+        self.main = id(path);
+        self
+    }
+
     fn lookup(&self, id: FileId) -> FileResult<&Bytes> {
         let rooted = id.get();
         if !matches!(rooted.root(), VirtualRoot::Project) {

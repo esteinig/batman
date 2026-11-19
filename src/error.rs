@@ -105,6 +105,17 @@ pub enum Error {
         snapshot: String,
     },
 
+    /// The exporter's JSON in a sample directory is of another sample.
+    #[error("{path}: the export is of ROBIN sample {export:?}, the directory is of {sample:?}")]
+    ExportSampleMismatch {
+        /// The export file.
+        path: PathBuf,
+        /// `sample_id` in the export.
+        export: String,
+        /// `sample_id` of the sample directory.
+        sample: String,
+    },
+
     /// The report could not be typeset or exported.
     #[error("report rendering failed: {message}")]
     Render {
@@ -179,6 +190,7 @@ impl Error {
             | Self::PanelMismatch { .. }
             | Self::PanelBedMismatch { .. }
             | Self::SampleMismatch { .. }
+            | Self::ExportSampleMismatch { .. }
             | Self::NotAuthorised { .. }
             | Self::IssueRefused { .. }
             | Self::Store { .. }

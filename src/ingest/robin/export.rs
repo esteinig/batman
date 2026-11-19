@@ -222,7 +222,7 @@ pub struct LoadedExport {
 /// # Errors
 ///
 /// [`Error::Format`] if the file is not a `batman.robin-export/1` export, or
-/// [`Error::SampleMismatch`] if it is of another sample.
+/// [`Error::ExportSampleMismatch`] if it is of another sample.
 ///
 /// Implements: SRS-EXP-001
 pub fn load(path: &Path, sample_id: &str) -> Result<LoadedExport> {
@@ -236,9 +236,10 @@ pub fn load(path: &Path, sample_id: &str) -> Result<LoadedExport> {
         ));
     }
     if export.sample_id != sample_id {
-        return Err(Error::SampleMismatch {
-            request: sample_id.to_owned(),
-            snapshot: export.sample_id,
+        return Err(Error::ExportSampleMismatch {
+            path: path.to_path_buf(),
+            export: export.sample_id,
+            sample: sample_id.to_owned(),
         });
     }
     if let Some(cnv) = &export.cnv
@@ -271,7 +272,7 @@ mod tests {
         assert_eq!(ok.export.sample_id, "TEST001");
         assert!(matches!(
             load(std::path::Path::new(fixture), "OTHER"),
-            Err(crate::error::Error::SampleMismatch { .. })
+            Err(crate::error::Error::ExportSampleMismatch { .. })
         ));
     }
 }

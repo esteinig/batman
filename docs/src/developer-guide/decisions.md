@@ -21,7 +21,7 @@ supported as alternative profiles (D1).
 | D9 | Branding and fonts | Source fonts by default, Sarasa Gothic as the alternative set; lab logo; colour-blind-safe palette | Implemented in draft rendering (SRS-RPT-001, SRS-RND-001) |
 | D10 | Retention and store location | Reports and their records at least 10 years and past age 25 for children; raw data 4 years; append-only store on a backed-up laboratory share | Minimum enforced in `lab.toml`; append-only store implemented (SRS-AUD-001); share to be chosen by the laboratory |
 | D11 | Multi-panel extension | Not before v1 is validated and in service | Deferred |
-| D12 | Thresholds and data gates | Set from `batman replay` at the D5 replay points on the laboratory's retrospective cohort; molecular thresholds against the laboratory's reference methods | Open (laboratory) |
+| D12 | Thresholds and data gates | Set with `batman validate` at the D5 replay points on the laboratory's retrospective cohort; molecular thresholds against the laboratory's reference methods | Tooling implemented (SRS-VAL-001 to -005); values open (laboratory) |
 
 ## D1. Jurisdiction
 
@@ -210,8 +210,9 @@ validation.
 
 The example `rules.toml` carries placeholder data gates (`min_probes = 0`), which
 `config-check` flags. The laboratory sets `tier_high`, `tier_medium`, `min_probes` and the
-stability rule from `batman replay` at the D5 replay points on its retrospective cohort, records the analysis in the
-validation report, and approves the file (`approved_by`). Non-draft reports need approved rules.
+stability rule from `batman validate` (a replay of its retrospective cohort at the D5 replay
+points against the known diagnoses, with a threshold sweep against its acceptance criteria),
+signs the validation report, and approves the file (`approved_by`). Non-draft reports need approved rules.
 
 The final report adds the molecular thresholds: `[mgmt]` (`cutoff_pct`, `grey_zone_pct`,
 `min_sites`), `[cnv]` (arm `gain`, `loss` and `min_arm_fraction`, the focal thresholds and the

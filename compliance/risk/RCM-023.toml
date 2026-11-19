@@ -1,0 +1,9 @@
+id = "RCM-023"
+kind = "rcm"
+title = "Transparent validation evidence"
+status = "draft"
+implementation = "implemented"
+text = "Every run and its outcome at every time point is listed, left-out runs with the reason; every rate has its denominator and a Wilson 95 % interval; inputs are hashed; swept rules pass the same checks as a rules file; the report is signed off by the laboratory, which approves the rules."
+
+[links]
+implemented-by = ["SRS-VAL-001", "SRS-VAL-002", "SRS-VAL-003", "SRS-VAL-004", "SRS-VAL-005"]

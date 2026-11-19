@@ -22,7 +22,7 @@ messages never contain patient identifiers.
 | 1 | File system or other runtime failure |
 | 2 | Invalid command line (including a time point whose cut-off is in the future) |
 | 3 | Invalid input data or laboratory configuration, or a report template failed |
-| 4 | A safety check refused the run: wrong panel, changed panel BED, input changing while read, a request for another sample, an existing output file, a person not on the roster, a failed issue check, a missing or foreign store, or a stored record that does not match its manifest |
+| 4 | A safety check refused the run: wrong panel, an export of another sample, changed panel BED, input changing while read, a request for another sample, an existing output file, a person not on the roster, a failed issue check, a missing or foreign store, or a stored record that does not match its manifest |
 
 ## Commands
 
@@ -175,6 +175,58 @@ class, score, tier, CpG count, stability and first reportable time. Use it for t
 validation (call rate, accuracy and time to call per time point). Without `--at`, the time
 points are `[timepoints] replay` in `rules.toml`; the laboratory's validation uses 30m, 1h, 2h,
 4h, 8h, 12h and 24h.
+
+### `validate --cohort <PATH> [--at <TP,TP,...>] --rules <PATH> --labels <PATH> --panel-bed <PATH> --lab <PATH> [--sweep <PATH>] -o <DIR>`
+
+Replays every run of a validation cohort at each time point and measures the proposals against
+the known diagnoses (plan §11.3). `cohort.csv` has one row per finished run:
+
+| Column | Content |
+|---|---|
+| `run_id` | The laboratory's ID in the validation file: letters, digits, `.`, `_`, `-`; never a patient identifier |
+| `sample_dir` | ROBIN sample directory, relative to `cohort.csv` or absolute |
+| `family` | WHO CNS5 family of the integrated diagnosis, spelled as in `labels.csv` |
+| `type` | Optional CNS5 type, spelled as in `labels.csv` |
+| `t0` | Optional T0 override (RFC 3339 with offset) |
+| `mgmt` | Optional MGMT status by the reference method: `methylated` or `unmethylated` |
+
+Each proposal is scored correct, type wrong, WRONG (another family), discordant, indeterminate or
+insufficient data. Per time point batman reports the call rate, the family and type accuracy of
+calls, the wrong-family, discordance and no-call rates, and the concordant calls, each as n/N with
+a Wilson 95 % interval; per classifier the gate, reportable rate and accuracy; the time to the
+first call; and the MGMT agreement at the last time point. A run that cannot be read or fails the
+panel check is left out and listed with the reason.
+
+`--sweep sweep.toml` evaluates candidate rule values (every combination, at most 10 000) against
+acceptance criteria:
+
+```toml
+[grid]
+"classifier.*.min_probes" = [1000, 3000, 5000]   # every classifier with a probe count
+"classifier.sturgeon.tier_high" = [90.0, 95.0]
+"classifier.nanodx.min_stable_updates" = [2, 3]
+"integrate.concordant_min_high" = [1, 2]
+"mgmt.cutoff_pct" = [20.0, 25.0, 30.0]
+
+[acceptance]
+max_wrong_pct = 0.0                # wrong-family calls, % of runs, at every time point
+min_family_accuracy_pct = 98.0     # % of calls, at every time point with calls
+min_call_pct = { "2h" = 50.0 }     # % of runs called at these time points
+min_mgmt_agreement_pct = 95.0
+```
+
+The swept keys are `classifier.<id or *>.{tier_high, tier_medium, min_probes,
+min_stable_updates, min_stable_minutes}`, `integrate.concordant_min_high` and
+`mgmt.{cutoff_pct, grey_zone_pct, min_sites}`; everything else stays as in `rules.toml`. A grid
+point the rules checks reject (for example `tier_high` below `tier_medium`) is listed as invalid.
+
+The output directory must not exist. batman writes `runs.csv`, `metrics.csv`,
+`classifiers.csv`, `sweep.csv` (with `--sweep`), `validation.json` and `validation.pdf`, all
+read-only, and prints the report ID. The PDF has the laboratory's header, the metrics and a
+chart, every wrong and discordant proposal, the MGMT table, the sweep's best points, every run's
+outcome, the definitions, the inputs' SHA-256 and a sign-off block for the validation lead, a
+consultant and the laboratory director. batman measures; the laboratory chooses the values and
+approves `rules.toml`.
 
 ### `config-check --rules <PATH> --labels <PATH> [--lab <PATH>] [--sample <DIR>]... [--require-approved]`
 

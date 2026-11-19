@@ -1,0 +1,10 @@
+id = "HAZ-023"
+kind = "haz"
+title = "Validation overstates performance"
+status = "draft"
+text = "Cause: A run is counted wrongly or silently dropped, a call is compared at the wrong level, or a swept value is applied to the wrong rule, so the measured performance is better than the real one."
+source = ["Plan §10 (unvalidated thresholds)", "Plan §11.3"]
+
+[links]
+leads-to = ["HS-023"]
+affects = ["SWI-VALIDATE"]

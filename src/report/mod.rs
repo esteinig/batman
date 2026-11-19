@@ -667,7 +667,6 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
         (true, Some(d), Some(m)) => Some(molecular::block(d, m, inputs.review, &when)),
         _ => None,
     };
-    let (lang, region) = split_language(profile.language);
     Ok(ReportModel {
         schema: SCHEMA,
         report: ReportInfo {
@@ -683,24 +682,8 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
             issued,
             caution: kind.caution().into(),
         },
-        style: Style {
-            paper: match lab_v.paper() {
-                Paper::A4 => "a4".into(),
-                Paper::Letter => "us-letter".into(),
-            },
-            lang,
-            region,
-            fonts: inputs.environment.font_choice.clone(),
-        },
-        lab: LabBlock {
-            name: lab_v.name.clone(),
-            address: lab_v.address.clone(),
-            phone: lab_v.phone.clone(),
-            accreditation: accreditation(lab_v),
-            statement: lab_v.regulatory.statement.clone(),
-            logo: inputs.environment.logo.clone(),
-            logo_alt: format!("Logo of {}", lab_v.name),
-        },
+        style: page_style(lab_v, inputs.environment),
+        lab: lab_block(lab_v, inputs.environment),
         patient: PatientBlock {
             name: req.display_name(),
             id_label: profile.patient_id_label.into(),
@@ -927,6 +910,33 @@ fn draft_id(prefix: &str, snapshot: &Snapshot, request: &Request, kind: ReportKi
     );
     let hash = sha256_hex(key.as_bytes());
     format!("{prefix}-DRAFT-{}", hash[..8].to_ascii_uppercase())
+}
+
+/// Page style of the laboratory's reports.
+pub(crate) fn page_style(lab: &Lab, environment: &Environment) -> Style {
+    let (lang, region) = split_language(lab.jurisdiction.profile().language);
+    Style {
+        paper: match lab.paper() {
+            Paper::A4 => "a4".into(),
+            Paper::Letter => "us-letter".into(),
+        },
+        lang,
+        region,
+        fonts: environment.font_choice.clone(),
+    }
+}
+
+/// The laboratory block of the page header.
+pub(crate) fn lab_block(lab: &Lab, environment: &Environment) -> LabBlock {
+    LabBlock {
+        name: lab.name.clone(),
+        address: lab.address.clone(),
+        phone: lab.phone.clone(),
+        accreditation: accreditation(lab),
+        statement: lab.regulatory.statement.clone(),
+        logo: environment.logo.clone(),
+        logo_alt: format!("Logo of {}", lab.name),
+    }
 }
 
 fn split_language(tag: &str) -> (String, Option<String>) {

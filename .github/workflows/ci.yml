@@ -190,6 +190,8 @@ jobs:
           set -euo pipefail
           cargo build --locked -q
           .github/scripts/issue-example.sh target/pdf/issued target/debug/batman
+      - name: Validate a synthetic cohort and write the validation report
+        run: .github/scripts/validate-example.sh target/pdf/validation target/debug/batman
       - name: Fetch veraPDF 1.28.2 from Maven Central
         # The runner image provides Java and Maven.
         run: |
@@ -208,10 +210,11 @@ jobs:
           </project>
           POM
           mvn -q -B -f target/verapdf/pom.xml dependency:copy-dependencies -DoutputDirectory=lib
-      - name: Validate the draft and the issued, amended, superseded and final reports
+      - name: Validate the draft, the issued, amended, superseded and final reports and the validation report
         run: |
           set -euo pipefail
-          for pdf in target/pdf/draft.pdf target/pdf/issued/{reviewed-draft,issued,amended,superseded,final-draft,final}.pdf; do
+          for pdf in target/pdf/draft.pdf target/pdf/issued/{reviewed-draft,issued,amended,superseded,final-draft,final}.pdf \
+            target/pdf/validation/validation/validation.pdf; do
             for flavour in 2a ua1; do
               report="${pdf%.pdf}-verapdf-$flavour.txt"
               java -cp "target/verapdf/lib/*" org.verapdf.apps.GreenfieldCliWrapper \

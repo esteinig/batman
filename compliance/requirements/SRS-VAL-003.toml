@@ -1,0 +1,12 @@
+id = "SRS-VAL-003"
+kind = "srs"
+title = "MGMT agreement with the reference method"
+status = "draft"
+text = """
+For runs with an MGMT reference status, batman compares its MGMT status at the last time point with the reference: agreement of methylated and unmethylated calls with a Wilson 95 % interval, and the borderline and not-assessed rates, which are counted neither as agreement nor as disagreement.
+"""
+source = ["Plan §11.3", "Plan §5.2"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-VALIDATE"]

@@ -74,6 +74,7 @@ fn export(py: &str, robin: &Path, out: &str, extra: &[&str]) -> std::process::Ou
     Command::new(py)
         .current_dir(robin)
         .env("PYTHONPATH", fixture("robin/fakepkg"))
+        .env("PYTHONDONTWRITEBYTECODE", "1")
         .arg("-s")
         .arg(root().join("tools/robin_export.py"))
         .args([

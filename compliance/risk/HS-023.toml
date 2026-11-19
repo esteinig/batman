@@ -1,0 +1,12 @@
+id = "HS-023"
+kind = "hs"
+title = "Thresholds approved that call wrong classes"
+status = "draft"
+harm = "Wrong or delayed treatment from a wrong provisional class"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "serious"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-023"]

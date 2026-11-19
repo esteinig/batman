@@ -9,8 +9,8 @@ adds.
 ## 1. Scope of this version
 
 Version 0.1 delivered roadmap **phases 0 and 1** of the plan (§12), version 0.2 **phase 2**, the
-draft provisional report, version 0.3 **phase 3**, the report lifecycle and audit, and version
-0.4 adds **phase 4**, the final report:
+draft provisional report, version 0.3 **phase 3**, the report lifecycle and audit, version 0.4
+**phase 4**, the final report, and version 0.5 adds **phase 5**, validation support:
 
 | Phase | Content | State |
 |---|---|---|
@@ -19,13 +19,15 @@ draft provisional report, version 0.3 **phase 3**, the report lifecycle and audi
 | 2. Provisional report | `request.json`, report model, `render` with Typst (PDF/A-2a + PDF/UA-1), DRAFT only | Done |
 | 3. Lifecycle and audit | `review`, `authorise`, `amend`, `verify`, `store-init`, report store, manifest | Done |
 | 4. Final report | Python exporter; MGMT, CNV, fusions, coverage; integrated diagnosis; agreement with the provisional reports; consultant authorisation | Done |
-| 5. Validation support | Replay metrics report, threshold sweep | Next |
-| 6–7 | Integrations, other panels (Appendix A) | Planned |
+| 5. Validation support | `batman validate`: cohort replay against known diagnoses, metrics with Wilson intervals, MGMT agreement, threshold sweep with acceptance criteria, validation report | Done |
+| 6. Integrations | LIMS input, FHIR output, PAdES signing, SSO | Next |
+| 7 | Other panels (Appendix A) | Planned |
 
 The ROBIN file formats read in phase 4 (MGMT CSV, the copy number `.npy` files, the fusion
 pickles, the coverage CSVs and `assets.json`) were taken from the ROBIN 0.6.0 source and are
 tested on synthetic files written to match it. They have not yet been checked against output
-from a real ROBIN run; that check belongs in the validation of phase 5.
+from a real ROBIN run; the laboratory's first `batman validate` on its own finished runs is that
+check (§10).
 
 The CLI exposes only implemented commands, so nothing a user can call is a stub.
 
@@ -91,6 +93,7 @@ These are the plan's principles (§7.1); each has a concrete form in the code.
 | `decide::{gates, tiers, stability, harmonise, integrate}` | Decision engine | SWI-DECIDE | Done |
 | `decide::molecular` | MGMT status, arm and gene copy number calls, fusions, coverage, ROBIN version and asset check | SWI-DECIDE | Done |
 | `replay` | Validation replay CSV | SWI-DECIDE | Done |
+| `validate::{cohort, metrics, sweep, output, report}`, `templates/validation.typ` | Cohort file, scoring against known diagnoses, Wilson intervals, MGMT agreement, threshold sweep and acceptance, CSV outputs, validation report model | SWI-VALIDATE (template: SWI-REPORT) | Done |
 | `check` | `config-check` | SWI-CLI | Done (rules, labels, `lab.toml`) |
 | `model::{jurisdiction, lab}` | AU/UK/US/EU profiles, date and time formats, `lab.toml` (identity, jurisdiction, time zone, font set) | SWI-REPORT | Done |
 | `model::request` | `request.json`: patient, specimen, requester; sample cross-check | SWI-REPORT | Done |
@@ -206,6 +209,22 @@ is built into batman (`include_str!`), written out with `batman exporter -o`, an
 compared with the one in the export, so batman knows the export came from the exporter
 validated with this build.
 
+### 5.8 Validation (`batman.validation/1`)
+
+`batman validate` reads `cohort.csv` (`run_id`, `sample_dir`, `family`, optional `type`, `t0`,
+`mgmt`), snapshots every run at every time point once with the rules file, decides it, and scores
+the integrated proposal against the known diagnosis: correct, type wrong, wrong family,
+discordant, indeterminate or insufficient data. A run that cannot be read is left out and listed.
+Rates are n/N with a Wilson 95 % interval. An optional `sweep.toml` names candidate values for
+the classifier tiers, data gates and stability, `concordant_min_high` and the MGMT cut-off, grey
+zone and site minimum (at most 10 000 grid points) and the acceptance criteria; each grid point
+decides the same snapshots with its values, and a point the rules checks reject is listed as
+invalid. The output directory holds `runs.csv`, `metrics.csv`, `classifiers.csv`, `sweep.csv`,
+`validation.json` (the report model) and `validation.pdf` (PDF/A-2a + PDF/UA-1, rendered from
+`templates/validation.typ` in the same closed Typst world), all written once and read-only. The
+report ID is `VAL-` and 12 hex digits of the inputs' hashes, the time points and the batman
+version.
+
 ## 6. Decision engine semantics
 
 Per classifier, in order (§6.1):
@@ -294,9 +313,9 @@ The medtrace register in `compliance/` is the single source (see [Compliance](co
 
 | Register | Count | Notes |
 |---|---|---|
-| Software requirements | 68 | `SRS-CLI`, `-LOG`, `-ING`, `-SNP`, `-DEC`, `-CFG`, `-RPL`, `-JUR`, `-REQ`, `-RPT`, `-RND`, `-REV`, `-AUD`, `-EXP`; each with its plan source or decision and software item |
-| Software items | 6 | All active (CLI B, INGEST B, DECIDE C, REPORT B, AUDIT B, EXPORT B) |
-| Hazards, situations, controls | 22 each | From plan §10 plus HAZ-017 (dates), HAZ-018 (unauthorised release), HAZ-019 (superseded or duplicate report), HAZ-020 to HAZ-022 (a molecular result not of the reported time point, a wrong MGMT, copy number or fusion call, a final report contradicting a provisional one unremarked). 20 controls implemented, 2 partial |
+| Software requirements | 73 | `SRS-CLI`, `-LOG`, `-ING`, `-SNP`, `-DEC`, `-CFG`, `-RPL`, `-JUR`, `-REQ`, `-RPT`, `-RND`, `-REV`, `-AUD`, `-EXP`, `-VAL`; each with its plan source or decision and software item |
+| Software items | 7 | All active (CLI B, INGEST B, DECIDE C, REPORT B, AUDIT B, EXPORT B, VALIDATE B) |
+| Hazards, situations, controls | 23 each | From plan §10 plus HAZ-017 (dates), HAZ-018 (unauthorised release), HAZ-019 (superseded or duplicate report), HAZ-020 to HAZ-022 (a molecular result not of the reported time point, a wrong MGMT, copy number or fusion call, a final report contradicting a provisional one unremarked) and HAZ-023 (validation overstating performance). 21 controls implemented, 2 partial |
 | SOUP | 357 | 356 crates from `Cargo.lock` (Typst brings most) and the Rust toolchain, all unreviewed |
 
 Every item is `draft`. The release gate fails until they are reviewed and approved, the SOUP is
@@ -311,15 +330,19 @@ differences, for example in the `setup-medtrace` action's asset names or the med
 subcommands the workflows call (`scan`, `ingest`, `matrix`, `gate`, `gh annotate`,
 `gh impact`, `release prepare`, `doc build all`).
 
-## 10. Next version (phase 5: validation support)
+## 10. Next version (phase 6: integrations)
 
-1. **Real ROBIN output:** run the exporter and `snapshot` on finished ROBIN runs, compare every
-   field with ROBIN's own display, and replace the synthetic fixtures' formats where they differ.
-2. **Replay metrics report:** time to call, agreement with the final diagnosis and no-call rate
-   per classifier and time point, from `batman replay` over a validation set.
-3. **Threshold sweep:** the same metrics over ranges of `min_probes`, `tier_high`, stability
-   and the molecular thresholds (`[mgmt]`, `[cnv]`, `[fusion]`), to set the validated values.
-4. **Validation report template** for the laboratory, rendered like the clinical reports.
+Before phase 6, the laboratory runs `batman validate` on its own finished ROBIN runs. That is the
+first check of the phase 4 formats against real ROBIN output, and the evidence for setting the
+thresholds (D12); copy number and fusion calls are compared with the reference methods outside
+batman until the cohort file carries their references.
+
+Phase 6 (plan §12), each with its own requirements and risk review:
+
+1. **LIMS input:** the request from HL7 v2 or AU FHIR instead of `request.json` (D7).
+2. **FHIR output:** a `DiagnosticReport` with the PDF and the coded result.
+3. **PAdES signing** of issued reports (D4).
+4. **SSO** for authorisers, mapped to the roster (D3).
 
 ## 11. Decisions
 

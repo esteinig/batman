@@ -52,15 +52,36 @@ pub const TEMPLATES: [(&str, &str); 6] = [
     ),
 ];
 
-/// SHA-256 over the template set (path, length and content of each file, in order).
-#[must_use]
-pub fn template_sha256() -> String {
+/// The validation report template, served at this path beside [`TEMPLATES`].
+pub const VALIDATION_TEMPLATE: (&str, &str) = (
+    "/validation.typ",
+    include_str!("../../templates/validation.typ"),
+);
+
+fn hash_templates<'a>(set: impl Iterator<Item = &'a (&'a str, &'a str)>) -> String {
     let mut all = Vec::new();
-    for (path, text) in TEMPLATES {
+    for (path, text) in set {
         all.extend_from_slice(format!("{path}\n{}\n", text.len()).as_bytes());
         all.extend_from_slice(text.as_bytes());
     }
     sha256_hex(&all)
+}
+
+/// SHA-256 over the template set (path, length and content of each file, in order).
+#[must_use]
+pub fn template_sha256() -> String {
+    hash_templates(TEMPLATES.iter())
+}
+
+/// SHA-256 over the validation report's template set: [`TEMPLATES`], then
+/// [`VALIDATION_TEMPLATE`].
+#[must_use]
+pub fn validation_template_sha256() -> String {
+    hash_templates(
+        TEMPLATES
+            .iter()
+            .chain(std::iter::once(&VALIDATION_TEMPLATE)),
+    )
 }
 
 /// The laboratory's fonts and logo, resolved and hashed.
@@ -176,13 +197,58 @@ pub fn render_json(
     assets: &Assets,
     date: jiff::Timestamp,
 ) -> Result<Rendered> {
+    compile(
+        world::MAIN,
+        model_json,
+        &assets.environment.template_sha256,
+        ident,
+        assets,
+        date,
+    )
+}
+
+/// Typesets a validation report model and exports PDF/A-2a with PDF/UA-1, dated `date`.
+///
+/// # Errors
+///
+/// As [`render`].
+///
+/// Implements: SRS-VAL-005, SRS-RND-002
+pub fn render_validation(
+    model: &crate::validate::report::ValidationModel,
+    assets: &Assets,
+    date: jiff::Timestamp,
+) -> Result<Rendered> {
+    let model_json = serde_json::to_vec_pretty(model).map_err(|e| Error::Render {
+        message: format!("cannot serialise the validation model: {e}"),
+    })?;
+    compile(
+        VALIDATION_TEMPLATE.0,
+        model_json,
+        &validation_template_sha256(),
+        &model.id,
+        assets,
+        date,
+    )
+}
+
+fn compile(
+    main: &str,
+    model_json: Vec<u8>,
+    template_sha256: &str,
+    ident: &str,
+    assets: &Assets,
+    date: jiff::Timestamp,
+) -> Result<Rendered> {
     let model_sha256 = sha256_hex(&model_json);
     let meta = serde_json::json!({
         "model_sha256": model_sha256,
-        "template_sha256": assets.environment.template_sha256,
+        "template_sha256": template_sha256,
     });
+    let validation = (main == VALIDATION_TEMPLATE.0).then_some(&VALIDATION_TEMPLATE);
     let mut files: BTreeMap<String, Bytes> = TEMPLATES
         .iter()
+        .chain(validation)
         .map(|(p, t)| ((*p).to_owned(), Bytes::from_string(*t)))
         .collect();
     files.insert("/data/report.json".into(), Bytes::new(model_json.clone()));
@@ -195,7 +261,7 @@ pub fn render_json(
     }
     let utc = date.to_zoned(jiff::tz::TimeZone::UTC);
     let datetime = datetime(&utc)?;
-    let world = ReportWorld::new(files, assets.fonts.fonts.clone(), datetime);
+    let world = ReportWorld::new(files, assets.fonts.fonts.clone(), datetime).with_main(main);
     let warned = typst::compile::<PagedDocument>(&world);
     let document = warned
         .output

@@ -1,0 +1,12 @@
+id = "SRS-VAL-002"
+kind = "srs"
+title = "Replay metrics against known diagnoses"
+status = "draft"
+text = """
+For each time point batman snapshots and decides every run as for a report and scores the integrated proposal against the known diagnosis: correct, type wrong, wrong family, discordant, indeterminate or insufficient data. It reports the call rate, the family accuracy of calls, the type accuracy of comparable calls, the wrong-family, discordance, no-call and insufficient-data rates of runs, and the concordant calls and their accuracy, each as n/N with a Wilson 95 % interval; per classifier the gate, reportable rate and accuracy; and the time to the first call. A run that cannot be read, fails the panel check or has a time point in the future is left out, listed with the reason and never counted.
+"""
+source = ["Plan §11.3 steps 2 and 3", "Plan §6.3"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-VALIDATE"]

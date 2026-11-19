@@ -151,6 +151,34 @@ pub enum Command {
         #[arg(short, long, value_name = "PATH")]
         output: Option<PathBuf>,
     },
+    /// Replay a validation cohort against its known diagnoses, sweep candidate rule values and
+    /// write the metrics and a validation report.
+    Validate {
+        /// Cohort file: `run_id`, `sample_dir`, `family` and optionally `type`, `t0` and `mgmt`.
+        #[arg(long, value_name = "PATH")]
+        cohort: PathBuf,
+        /// Comma-separated time points; `[timepoints] replay` in the rules when not given.
+        #[arg(long, value_name = "TIMEPOINTS", value_delimiter = ',')]
+        at: Vec<Timepoint>,
+        /// Decision rules (`rules.toml`): the baseline the sweep varies.
+        #[arg(long, value_name = "PATH")]
+        rules: PathBuf,
+        /// Label map.
+        #[arg(long, value_name = "PATH")]
+        labels: PathBuf,
+        /// Panel BED of the ROBIN installation.
+        #[arg(long, value_name = "PATH")]
+        panel_bed: PathBuf,
+        /// Laboratory configuration, for the report's header, fonts and date format.
+        #[arg(long, value_name = "PATH")]
+        lab: PathBuf,
+        /// Threshold sweep: candidate rule values and acceptance criteria.
+        #[arg(long, value_name = "PATH")]
+        sweep: Option<PathBuf>,
+        /// Output directory (must not exist).
+        #[arg(short, long, value_name = "DIR")]
+        output: PathBuf,
+    },
     /// Check the laboratory configuration (rules and label map).
     ConfigCheck {
         /// Decision rules.

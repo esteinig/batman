@@ -11,3 +11,5 @@ junit*.xml
 # Local logs and configuration
 *.log
 .env
+__pycache__/
+*.pyc

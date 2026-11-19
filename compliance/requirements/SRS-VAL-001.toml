@@ -1,0 +1,12 @@
+id = "SRS-VAL-001"
+kind = "srs"
+title = "Validation cohort file"
+status = "draft"
+text = """
+`validate` reads the cohort from `cohort.csv` with the columns `run_id`, `sample_dir` and `family`, and optionally `type`, `t0` and `mgmt`. Unknown columns, a missing required column or field, a run ID that is not 1 to 64 letters, digits, `.`, `_` or `-`, a duplicate run ID, a T0 without an offset and an MGMT status other than methylated, unmethylated or empty are errors that name the line, never the diagnosis. Sample directories resolve against the cohort file.
+"""
+source = ["Plan §11.3 step 1"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-VALIDATE"]

@@ -1,0 +1,475 @@
+{
+  "acceptance": [
+    "Wrong-family calls at most 30 % of runs at every time point",
+    "Call rate at least 50 % of runs at 2h",
+    "MGMT agreement at least 50 % of methylated and unmethylated calls"
+  ],
+  "baseline_acceptance": "The rules file as given (2026.1-draft) meets every criterion.",
+  "by_family": {
+    "header": [
+      "Known family",
+      "Runs",
+      "correct",
+      "type wrong",
+      "WRONG",
+      "discordant",
+      "no call",
+      "insufficient data"
+    ],
+    "rows": [
+      [
+        "Adult-type diffuse glioma",
+        "3",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0"
+      ],
+      [
+        "Embryonal tumour",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0"
+      ]
+    ]
+  },
+  "cases": {
+    "header": [
+      "Run",
+      "Time point",
+      "Known",
+      "Proposed",
+      "Supporting",
+      "Outcome"
+    ],
+    "rows": [
+      [
+        "RUN_B",
+        "2h",
+        "Astrocytoma, IDH-mutant (Adult-type diffuse glioma)",
+        "Glioblastoma, IDH-wildtype (Adult-type diffuse glioma)",
+        "Sturgeon, NanoDX",
+        "type wrong"
+      ],
+      [
+        "RUN_B",
+        "24h",
+        "Astrocytoma, IDH-mutant (Adult-type diffuse glioma)",
+        "Glioblastoma, IDH-wildtype (Adult-type diffuse glioma)",
+        "Sturgeon, NanoDX, Random forest",
+        "type wrong"
+      ],
+      [
+        "RUN_C",
+        "2h",
+        "Medulloblastoma, SHH-activated (Embryonal tumour)",
+        "Glioblastoma, IDH-wildtype (Adult-type diffuse glioma)",
+        "Sturgeon, NanoDX",
+        "WRONG"
+      ],
+      [
+        "RUN_C",
+        "24h",
+        "Medulloblastoma, SHH-activated (Embryonal tumour)",
+        "Glioblastoma, IDH-wildtype (Adult-type diffuse glioma)",
+        "Sturgeon, NanoDX, Random forest",
+        "WRONG"
+      ]
+    ]
+  },
+  "chart": [
+    {
+      "accuracy": null,
+      "calls": 0.0,
+      "label": "1h",
+      "wrong": 0.0
+    },
+    {
+      "accuracy": 66.66666666666666,
+      "calls": 75.0,
+      "label": "2h",
+      "wrong": 25.0
+    },
+    {
+      "accuracy": 66.66666666666666,
+      "calls": 75.0,
+      "label": "24h",
+      "wrong": 25.0
+    }
+  ],
+  "chart_alt": "Line chart over the time points 1h, 2h, 24h: call rate 0 %, 75 %, 75 %; right family of calls —, 67 %, 67 %; wrong-family calls 0 %, 25 %, 25 %.",
+  "classifiers": {
+    "header": [
+      "Classifier",
+      "Time point",
+      "Passed data gate",
+      "Reportable",
+      "Right family (of reportable)"
+    ],
+    "rows": [
+      [
+        "Sturgeon",
+        "1h",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "—"
+      ],
+      [
+        "Sturgeon",
+        "2h",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "2/3 (66.7 %; 20.8–93.9)"
+      ],
+      [
+        "Sturgeon",
+        "24h",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "2/3 (66.7 %; 20.8–93.9)"
+      ],
+      [
+        "NanoDX",
+        "1h",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "—"
+      ],
+      [
+        "NanoDX",
+        "2h",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "2/3 (66.7 %; 20.8–93.9)"
+      ],
+      [
+        "NanoDX",
+        "24h",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "2/3 (66.7 %; 20.8–93.9)"
+      ],
+      [
+        "PanNanoDX",
+        "1h",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "—"
+      ],
+      [
+        "PanNanoDX",
+        "2h",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "—"
+      ],
+      [
+        "PanNanoDX",
+        "24h",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "—"
+      ],
+      [
+        "Random forest",
+        "1h",
+        "4/4 (100.0 %; 51.0–100.0)",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "—"
+      ],
+      [
+        "Random forest",
+        "2h",
+        "4/4 (100.0 %; 51.0–100.0)",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "—"
+      ],
+      [
+        "Random forest",
+        "24h",
+        "4/4 (100.0 %; 51.0–100.0)",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "2/3 (66.7 %; 20.8–93.9)"
+      ]
+    ]
+  },
+  "method": [
+    "Each run is snapshotted at each time point exactly as for a report (as-of selection at T0 plus the time point) and decided with the rules file. A grid point of the sweep decides the same snapshots with its values.",
+    "Outcome of the integrated proposal against the known diagnosis: correct (right CNS5 family, and the right type where both name one); type wrong (right family, other type); WRONG (another family); discordant, indeterminate and insufficient data are no-call states. Families are compared as spelled in labels.csv, compared at the family level by the rules.",
+    "Call rate: calls of runs. Right family: right-family calls of calls. Wrong family: wrong-family calls of all runs, the rate of a wrong class reaching a report. Each rate is given as n/N (%; Wilson 95 % interval).",
+    "A classifier is reportable when it contributes (result, data gate, mapped label) at the high tier and is stable. Its time to call is the first time its streak met the stability rule at the high tier, from the last time point's snapshot. The integrated time to call is the first time point with a call.",
+    "MGMT is compared at the last time point; borderline, not assessable and missing results are reported separately and not counted as agreement or disagreement."
+  ],
+  "metrics": {
+    "header": [
+      "Time point",
+      "Runs",
+      "Calls",
+      "Right family (of calls)",
+      "Wrong family (of runs)"
+    ],
+    "rows": [
+      [
+        "1h",
+        "4",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "—",
+        "0/4 (0.0 %; 0.0–49.0)"
+      ],
+      [
+        "2h",
+        "4",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "2/3 (66.7 %; 20.8–93.9)",
+        "1/4 (25.0 %; 4.6–69.9)"
+      ],
+      [
+        "24h",
+        "4",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "2/3 (66.7 %; 20.8–93.9)",
+        "1/4 (25.0 %; 4.6–69.9)"
+      ]
+    ]
+  },
+  "metrics_more": {
+    "header": [
+      "Time point",
+      "Right type (of comparable calls)",
+      "Concordant (high confidence)",
+      "Concordant, right family",
+      "Discordant",
+      "Indeterminate",
+      "Insufficient data"
+    ],
+    "rows": [
+      [
+        "1h",
+        "—",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "—",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "4/4 (100.0 %; 51.0–100.0)"
+      ],
+      [
+        "2h",
+        "1/2 (50.0 %; 9.5–90.5)",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "2/3 (66.7 %; 20.8–93.9)",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "1/4 (25.0 %; 4.6–69.9)",
+        "0/4 (0.0 %; 0.0–49.0)"
+      ],
+      [
+        "24h",
+        "1/2 (50.0 %; 9.5–90.5)",
+        "3/4 (75.0 %; 30.1–95.4)",
+        "2/3 (66.7 %; 20.8–93.9)",
+        "0/4 (0.0 %; 0.0–49.0)",
+        "1/4 (25.0 %; 4.6–69.9)",
+        "0/4 (0.0 %; 0.0–49.0)"
+      ]
+    ]
+  },
+  "mgmt": {
+    "header": [
+      "Reference method",
+      "batman: Methylated",
+      "batman: Unmethylated",
+      "batman: Borderline",
+      "batman: Not assessable",
+      "batman: No result"
+    ],
+    "rows": [
+      [
+        "Methylated",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "Unmethylated",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0"
+      ]
+    ]
+  },
+  "mgmt_line": "At 24h (2 runs with a reference): agreement 1/2 (50.0 %; 9.5–90.5) of methylated and unmethylated calls; borderline 0/2 (0.0 %; 0.0–65.8); not assessed 0/2 (0.0 %; 0.0–65.8).",
+  "notes": [
+    "Rules 2026.1-draft are not approved: these are candidate values under validation.",
+    "4 runs: the 95 % intervals are wide; a rate of 0/4 is compatible with up to 49 %.",
+    "1 run was left out (section 6); they are not counted."
+  ],
+  "runs": {
+    "header": [
+      "Run",
+      "Sample",
+      "Known family",
+      "1h",
+      "2h",
+      "24h"
+    ],
+    "rows": [
+      [
+        "RUN_A",
+        "RUN_A",
+        "Adult-type diffuse glioma",
+        "insufficient data",
+        "correct",
+        "correct"
+      ],
+      [
+        "RUN_B",
+        "RUN_B",
+        "Adult-type diffuse glioma",
+        "insufficient data",
+        "type wrong",
+        "type wrong"
+      ],
+      [
+        "RUN_C",
+        "RUN_C",
+        "Embryonal tumour",
+        "insufficient data",
+        "WRONG",
+        "WRONG"
+      ],
+      [
+        "RUN_D",
+        "RUN_D",
+        "Adult-type diffuse glioma",
+        "insufficient data",
+        "no call",
+        "no call"
+      ]
+    ]
+  },
+  "summary": [
+    [
+      "Cohort",
+      "5 runs: 4 included, 1 left out"
+    ],
+    [
+      "Known families",
+      "Adult-type diffuse glioma (3); Embryonal tumour (1)"
+    ],
+    [
+      "Time points",
+      "1h, 2h, 24h"
+    ],
+    [
+      "Rules",
+      "2026.1-draft (a57d8db6063d), not approved"
+    ],
+    [
+      "Panel",
+      "rCNS2"
+    ],
+    [
+      "Threshold sweep",
+      "12 grid points, 2 meet every criterion"
+    ]
+  ],
+  "sweep": {
+    "caption": "The best of the points that meet every criterion grid points, by mean call rate over the time points, then the highest wrong-call rate. Every value not swept is as in the rules file. The full grid is in sweep.csv.",
+    "summary": [
+      [
+        "Swept",
+        "classifier.*.min_probes ∈ {1000, 5000, 20000}; classifier.nanodx.tier_high ∈ {10, 50}; integrate.concordant_min_high ∈ {1, 2}"
+      ],
+      [
+        "Grid points",
+        "12 evaluated, 6 invalid (rejected by the rules checks), 2 meet every criterion"
+      ]
+    ],
+    "table": {
+      "header": [
+        "Point",
+        "classifier.​*.​min_probes",
+        "classifier.​nanodx.​tier_high",
+        "integrate.​concordant_min_high",
+        "Calls by time point",
+        "Most wrong",
+        "Least right family",
+        "MGMT agreement",
+        "Meets"
+      ],
+      "rows": [
+        [
+          "7",
+          "5000",
+          "50",
+          "1",
+          "1h 0 % · 2h 75 % · 24h 75 %",
+          "25.0 %",
+          "66.7 %",
+          "1/2 (50.0 %; 9.5–90.5)",
+          "yes"
+        ],
+        [
+          "8",
+          "5000",
+          "50",
+          "2",
+          "1h 0 % · 2h 75 % · 24h 75 %",
+          "25.0 %",
+          "66.7 %",
+          "1/2 (50.0 %; 9.5–90.5)",
+          "yes"
+        ]
+      ]
+    }
+  },
+  "time_to_call": {
+    "header": [
+      "",
+      "Reached",
+      "Median after T0",
+      "Range"
+    ],
+    "rows": [
+      [
+        "Integrated (first time point with a call)",
+        "3/4",
+        "2 h 00 min",
+        "2 h 00 min – 2 h 00 min"
+      ],
+      [
+        "Sturgeon",
+        "3/4",
+        "2 h 00 min",
+        "2 h 00 min – 2 h 00 min"
+      ],
+      [
+        "NanoDX",
+        "3/4",
+        "1 h 40 min",
+        "1 h 40 min – 1 h 40 min"
+      ],
+      [
+        "PanNanoDX",
+        "0/4",
+        "—",
+        "—"
+      ],
+      [
+        "Random forest",
+        "3/4",
+        "2 h 10 min",
+        "2 h 10 min – 2 h 10 min"
+      ]
+    ]
+  }
+}

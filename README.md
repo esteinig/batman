@@ -66,6 +66,11 @@ batman authorise --type final --snapshot snap_24h.json --request request.json --
 batman replay <robin_work_dir>/<sample_id> --at 1h,2h,4h,8h,24h --rules rules.toml \
     --labels labels.csv --panel-bed <robin>/resources/rCNS2_panel_name_uniq.bed -o replay.csv
 
+# validation: a cohort with known diagnoses, a threshold sweep, and the validation report
+batman validate --cohort cohort.csv --rules rules.toml --labels labels.csv \
+    --panel-bed <robin>/resources/rCNS2_panel_name_uniq.bed --lab lab.toml \
+    --sweep sweep.toml -o validation/
+
 batman --help
 ```
 

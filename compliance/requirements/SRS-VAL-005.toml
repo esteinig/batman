@@ -1,0 +1,12 @@
+id = "SRS-VAL-005"
+kind = "srs"
+title = "Validation results and report"
+status = "draft"
+text = """
+`validate` writes into a new directory, every file once and read-only: `runs.csv` (each run at each time point, or why it was left out), `metrics.csv`, `classifiers.csv`, `sweep.csv` with a sweep, `validation.json` (`batman.validation/1`) and `validation.pdf` (PDF/A-2a and PDF/UA-1). The report gives the cohort, the metrics with intervals and a chart, every wrong and discordant proposal, MGMT agreement, the sweep's best points, every run's outcome, the definitions, the SHA-256 of every input and a sign-off block. Its ID is derived from the inputs' hashes, the time points and the batman version.
+"""
+source = ["Plan §12 phase 5", "Plan §11.3 step 4"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-VALIDATE", "SWI-REPORT", "SWI-CLI"]
