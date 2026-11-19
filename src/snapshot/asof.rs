@@ -32,7 +32,27 @@ pub fn as_of(series: &ScoreSeries, cutoff: Timestamp) -> ClassifierSnapshot {
         })
         .collect();
 
-    let top = points.last().and_then(|p| p.top.first()).cloned();
+    let scores_pct = series
+        .classes
+        .iter()
+        .cloned()
+        .zip(latest.scores_pct.iter().copied())
+        .collect();
+    summarise(points, cutoff, scores_pct)
+}
+
+/// A classifier's state from its updates up to `cutoff` (oldest first, at least one).
+fn summarise(
+    points: Vec<SeriesPoint>,
+    cutoff: Timestamp,
+    scores_pct: std::collections::BTreeMap<String, f64>,
+) -> ClassifierSnapshot {
+    let Some(latest) = points.last() else {
+        return ClassifierSnapshot::empty(ClassifierStatus::NoResult);
+    };
+    let latest_time = latest.time;
+    let number_probes = latest.number_probes;
+    let top = latest.top.first().cloned();
     let top_label = top.as_ref().map(|t| t.label.as_str());
     let streak: Vec<&SeriesPoint> = points
         .iter()
@@ -40,26 +60,66 @@ pub fn as_of(series: &ScoreSeries, cutoff: Timestamp) -> ClassifierSnapshot {
         .take_while(|p| p.top.first().map(|t| t.label.as_str()) == top_label)
         .collect();
     let stable_since = streak.last().map(|p| p.time);
-
+    let stable_updates = count(streak.len());
     ClassifierSnapshot {
         status: ClassifierStatus::Ok,
-        result_time: Some(latest.time),
-        lag_s: Some(seconds_between(latest.time, cutoff)),
-        number_probes: latest.number_probes,
-        n_updates: count(rows.len()),
+        result_time: Some(latest_time),
+        lag_s: Some(seconds_between(latest_time, cutoff)),
+        number_probes,
+        n_updates: count(points.len()),
         top_class: top.as_ref().map(|t| t.label.clone()),
         top_pct: top.as_ref().map(|t| t.pct),
-        stable_updates: count(streak.len()),
+        stable_updates,
         stable_since,
-        stable_s: stable_since.map(|since| seconds_between(since, latest.time)),
-        scores_pct: series
-            .classes
-            .iter()
-            .cloned()
-            .zip(latest.scores_pct.iter().copied())
-            .collect(),
+        stable_s: stable_since.map(|since| seconds_between(since, latest_time)),
+        scores_pct,
         series: points,
     }
+}
+
+/// The classifier's state at an earlier `cutoff`, recomputed from a snapshot's own series:
+/// the same as a snapshot taken at that cut-off, except that `scores_pct` holds only the top
+/// classes kept in the series. Used to mark earlier time points on report timelines.
+///
+/// Implements: SRS-SNP-005
+#[must_use]
+pub fn rewind(snapshot: &ClassifierSnapshot, cutoff: Timestamp) -> ClassifierSnapshot {
+    if snapshot.status == ClassifierStatus::Missing {
+        return ClassifierSnapshot::empty(ClassifierStatus::Missing);
+    }
+    let points: Vec<SeriesPoint> = snapshot
+        .series
+        .iter()
+        .filter(|p| p.time <= cutoff)
+        .cloned()
+        .collect();
+    let scores_pct = points
+        .last()
+        .map(|p| p.top.iter().map(|c| (c.label.clone(), c.pct)).collect())
+        .unwrap_or_default();
+    summarise(points, cutoff, scores_pct)
+}
+
+/// A whole snapshot rewound to an earlier time point (see [`rewind`]). Its ID is the
+/// original's with `@<time point>` appended; it is never written.
+///
+/// Implements: SRS-SNP-005
+#[must_use]
+pub fn rewind_snapshot(
+    snapshot: &crate::model::snapshot::Snapshot,
+    timepoint: crate::snapshot::timepoint::Timepoint,
+) -> crate::model::snapshot::Snapshot {
+    let cutoff = timepoint.cutoff(snapshot.t0).min(snapshot.cutoff);
+    let mut out = snapshot.clone();
+    out.snapshot_id = format!("{}@{}", snapshot.snapshot_id, timepoint.iso8601());
+    out.timepoint = timepoint;
+    out.cutoff = cutoff;
+    out.classifiers = snapshot
+        .classifiers
+        .iter()
+        .map(|(id, c)| (*id, rewind(c, cutoff)))
+        .collect();
+    out
 }
 
 /// The `n` highest-scoring classes, highest first; equal scores sort by label.
@@ -195,5 +255,31 @@ pub(crate) mod tests {
         assert_eq!(top[0].label, "A");
         assert_eq!(top[1].label, "B");
         assert_eq!(top.len(), 2);
+    }
+
+    /// Verifies: SRS-SNP-005
+    #[test]
+    fn rewinding_matches_a_snapshot_taken_at_the_earlier_cutoff() {
+        let s = series(&[
+            (0, 60.0, 40.0, 1),
+            (10, 40.0, 60.0, 2),
+            (20, 30.0, 70.0, 3),
+            (30, 20.0, 80.0, 4),
+            (40, 55.0, 45.0, 5),
+            (50, 51.0, 49.0, 6),
+        ]);
+        let late = as_of(&s, t(60));
+        for cutoff in [5, 25, 35, 45, 60] {
+            let direct = as_of(&s, t(cutoff));
+            let rewound = super::rewind(&late, t(cutoff));
+            let mut expected = direct.clone();
+            expected.scores_pct = rewound.scores_pct.clone();
+            assert_eq!(rewound, expected, "cut-off {cutoff}");
+            assert_eq!(rewound.top_class, direct.top_class);
+        }
+        assert_eq!(
+            super::rewind(&late, t(-5)).status,
+            ClassifierStatus::NoResult
+        );
     }
 }

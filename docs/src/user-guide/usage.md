@@ -48,7 +48,7 @@ override it (with the report lifecycle, a later version).
 Renders a **draft** report for review: PDF/A-2a with PDF/UA-1, a DRAFT watermark on every page
 and no authorisation. The snapshot is decided again (so the panel check runs), and the request's
 `specimen.robin_sample_id` must equal the snapshot's sample ID or the render is refused (exit
-code 4). Earlier snapshots of the same run given with `--history` make up the time-point ladder.
+code 4). Earlier snapshots of the same run given with `--history` make up the time-point ladder in section 6. The timelines head every time point up to the report's own (the `[timepoints]` in `rules.toml` and any `--history` time points) with the call at that time point, worked out from the report's snapshot.
 `--model` also writes the report model JSON. Both files are written once and read-only.
 
 ```sh

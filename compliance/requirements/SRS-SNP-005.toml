@@ -1,0 +1,12 @@
+id = "SRS-SNP-005"
+kind = "srs"
+title = "Rewind a snapshot to an earlier time point"
+status = "draft"
+text = """
+A snapshot can be rewound to an earlier time point: each classifier keeps only the series points at or before the earlier cut-off (the earlier of the time point and the snapshot's own cut-off), and its top class, scores, CpG sites, streak and stable time are recomputed from them exactly as a snapshot taken at that cut-off would give. A missing classifier stays missing. The rewound snapshot is never written; its ID is the source ID with `@` and the ISO 8601 time point.
+"""
+source = ["Plan §4.4", "Plan §8.3"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-INGEST"]

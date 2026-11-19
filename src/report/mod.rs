@@ -26,10 +26,11 @@ use crate::model::provenance::InputFile;
 use crate::model::request::Request;
 use crate::model::rules::{Loaded, Rules};
 use crate::model::snapshot::{ClassifierStatus, Snapshot, T0Source};
-use crate::report::charts::{Chart, thousands};
+use crate::report::charts::{Chart, Stage, TimeAxis, thousands};
 use crate::report::headline::Headline;
 use crate::report::sections::Section;
 use crate::report::status::{ReportKind, ReportStatus};
+use crate::snapshot::timepoint::Timepoint;
 
 /// Schema identifier of the report model.
 pub const SCHEMA: &str = "batman.report/1";
@@ -464,6 +465,9 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
     let status = ReportStatus::Draft;
     let id = draft_id(&lab_v.report_id_prefix, snapshot, req, kind);
     let ladder = ladder(inputs)?;
+    let stages = stages(inputs)?;
+    let minutes: Vec<u32> = stages.iter().map(|s| s.timepoint.minutes()).collect();
+    let axis = TimeAxis::new(&minutes);
     let min_gate = inputs
         .rules
         .value
@@ -563,25 +567,10 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
         },
         headline: headline::headline(proposal, min_gate),
         timing,
-        classifiers: classifier_rows(inputs, &tz, style),
+        classifiers: classifier_rows(inputs, &stages, &axis, &tz, style),
         charts: Charts {
-            overview: charts::overview(
-                snapshot.t0,
-                f64::from(snapshot.timepoint.minutes()),
-                snapshot.classifiers.iter().map(|(id, c)| (*id, c)),
-            ),
-            depth: charts::data_depth(
-                snapshot.t0,
-                f64::from(snapshot.timepoint.minutes()),
-                snapshot.classifiers.iter().map(|(id, c)| {
-                    let gate = inputs
-                        .rules
-                        .value
-                        .for_classifier(*id)
-                        .map_or(0, |r| r.min_probes);
-                    (*id, c, gate)
-                }),
-            ),
+            overview: charts::overview(snapshot, &stages, &axis),
+            depth: charts::data_depth(snapshot, &stages, &axis, &inputs.rules.value),
         },
         ladder,
         sections: sections::cns_sections(kind),
@@ -648,7 +637,57 @@ fn accreditation(lab: &Lab) -> String {
     }
 }
 
-fn classifier_rows(inputs: &Inputs<'_>, tz: &TimeZone, style: DateStyle) -> Vec<ClassifierRow> {
+/// The time points of the timelines: the laboratory's report and replay time points up to the
+/// report's own, the earlier snapshots given, and the report's own time point. Each earlier
+/// stage is the report's snapshot rewound to that time point and decided again with the same
+/// rules and labels, so the timeline shows what each time point would have reported.
+///
+/// Implements: SRS-RPT-006
+fn stages(inputs: &Inputs<'_>) -> Result<Vec<Stage>> {
+    let current = inputs.snapshot;
+    let tp = &inputs.rules.value.timepoints;
+    let now = current.timepoint.minutes();
+    let mut minutes: Vec<u32> = tp
+        .provisional
+        .iter()
+        .chain(&tp.interim)
+        .chain(std::iter::once(&tp.final_))
+        .chain(&tp.replay)
+        .filter_map(|t| t.parse::<Timepoint>().ok())
+        .map(Timepoint::minutes)
+        .chain(inputs.history.iter().map(|(s, _)| s.timepoint.minutes()))
+        .filter(|m| *m > 0 && *m < now)
+        .collect();
+    minutes.sort_unstable();
+    minutes.dedup();
+    let mut stages = Vec::with_capacity(minutes.len() + 1);
+    for m in minutes {
+        let timepoint = Timepoint::from_minutes(m).map_err(|e| Error::Render { message: e })?;
+        let snapshot = crate::snapshot::asof::rewind_snapshot(current, timepoint);
+        let proposal = crate::decide::decide(&snapshot, inputs.rules, inputs.labels)?;
+        stages.push(Stage {
+            timepoint,
+            snapshot,
+            proposal,
+            current: false,
+        });
+    }
+    stages.push(Stage {
+        timepoint: current.timepoint,
+        snapshot: current.clone(),
+        proposal: inputs.proposal.clone(),
+        current: true,
+    });
+    Ok(stages)
+}
+
+fn classifier_rows(
+    inputs: &Inputs<'_>,
+    stages: &[Stage],
+    axis: &TimeAxis,
+    tz: &TimeZone,
+    style: DateStyle,
+) -> Vec<ClassifierRow> {
     let snapshot = inputs.snapshot;
     let labels = &inputs.labels.value;
     ClassifierId::ALL
@@ -723,11 +762,11 @@ fn classifier_rows(inputs: &Inputs<'_>, tz: &TimeZone, style: DateStyle) -> Vec<
                     .result_time
                     .map_or_else(|| "—".into(), |t| format_date_time(t, tz, style)),
                 top5,
-                trend: charts::classifier_trend(
+                trend: charts::classifier_timeline(
                     *id,
-                    snap,
-                    snapshot.t0,
-                    f64::from(snapshot.timepoint.minutes()),
+                    snapshot,
+                    stages,
+                    axis,
                     (rules.tier_high, rules.tier_medium),
                     |raw| mapped(raw),
                 ),

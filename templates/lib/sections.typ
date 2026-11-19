@@ -3,7 +3,7 @@
 
 #import "/lib/callbox.typ": callbox
 #import "/lib/charts.typ": chart
-#import "/lib/tables.typ": classifier-table, top5-table, pairs, files, ladder, head, plain
+#import "/lib/tables.typ": classifier-table, top5-table, pairs, files, head, plain
 
 #let title(s) = heading(level: 1)[#s.number #h(4pt) #s.title]
 
@@ -32,23 +32,22 @@
   v(4pt)
   classifier-table(d.classifiers)
   v(2pt)
-  chart(d.charts.overview, height: 30mm)
+  chart(d.charts.overview, height: 36mm)
   v(2pt)
-  text(size: 8.5pt, weight: "bold")[Time-point ladder]
-  linebreak()
-  ladder(d.ladder)
-  v(4pt)
   grid(
-    columns: (auto, 1fr),
-    column-gutter: 8pt,
-    row-gutter: 4pt,
-    text(weight: "bold")[Clinical details],
-    if d.clinical_details != "" { d.clinical_details } else [None given],
-    text(weight: "bold")[Comment],
-    [None (draft)],
+    columns: (1fr, 1.3fr),
+    column-gutter: 14pt,
+    grid(
+      columns: (auto, 1fr),
+      column-gutter: 8pt,
+      row-gutter: 4pt,
+      text(weight: "bold")[Clinical details],
+      if d.clinical_details != "" { d.clinical_details } else [None given],
+      text(weight: "bold")[Comment],
+      [None (draft)],
+    ),
+    signatures(d),
   )
-  v(2pt)
-  signatures(d)
   v(4pt)
   notes(d)
 }
@@ -79,10 +78,10 @@
       )
       #v(2pt)
       #if c.top5.len() > 0 { top5-table(c.top5) }
-      #chart(c.trend, height: 28mm)
+      #chart(c.trend, height: 36mm)
     ]
   }
-  chart(d.charts.depth, height: 28mm)
+  chart(d.charts.depth, height: 36mm)
 }
 
 #let molecular(d, meta, s) = {

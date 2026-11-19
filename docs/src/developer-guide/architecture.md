@@ -119,10 +119,22 @@ snapshot's sample ID or `render` refuses (exit code 4). See `config/examples/req
 `report::ReportModel`, written with `render --model`: the report record (draft ID, kind,
 status, watermark), page style (paper, language, font families with fallbacks), laboratory,
 patient, specimen and requester blocks, the assay texts, the headline box, the time point line,
-one row per classifier (with top five classes and its trend chart), the overview and CpG charts,
+one row per classifier (with top five classes and its timeline), the overview and CpG timelines,
 the time-point ladder, the section registry, the run facts, the decision values in force, the
 signature slots, the provenance appendix and the notes for the reviewer. All values are
 display-ready strings; numbers for charts are already scaled and downsampled.
+
+The charts are clinical timelines (`report::charts`). The time points are the laboratory's
+report and replay time points up to the report's own, the `--history` time points and the
+report's own. Each earlier time point is the report's snapshot rewound to it
+(`snapshot::asof::rewind_snapshot`, SRS-SNP-005) and decided again with the same rules and labels,
+so the heading over each time point is the call that time point would have given. Every time
+point gets a column of equal width with the time point at its centre (time is linear between
+neighbouring time points, and the half column after the last one holds its labels), a heading
+card with the top-ranking call, and a large haloed point per classifier labelled with its
+statistics; points that support the call (overview), are reportable (classifier timelines) or
+are past their data gate (CpG timeline) are ringed. Page 1 shows the overview timeline in place
+of the ladder chips; the ladder table stays in section 6.
 
 ### 5.5 Rendering
 
@@ -185,6 +197,7 @@ replaying the gate, tier and streak rules update by update.
 | D13 | Time-point ladder from the report store | Earlier snapshots passed with `--history` | The store arrives in phase 3; the snapshots are the same records the store will hold. |
 | D14 | Sequencing QC, bases sequenced and the ROBIN asset check in provisional reports | Section 4 prints the run facts in the snapshot and says QC metrics are not read yet; the headline gives CpG sites only | ROBIN's QC and asset files are not read by `ingest` yet (`ingest::robin::versions`, `coverage`). |
 | D15 | `max_age` check at render | Not in drafts | It guards issuing a stale result; it belongs with `authorise` in phase 3. |
+| D16 | Charts of value against time to scale, with a time-point ladder on page 1 | Timelines with equal spacing per time point, the call at each time point as a heading, and haloed points labelled with their statistics; earlier calls are recomputed from the report's snapshot | Reviewers read the report by time point; equal spacing keeps the early time points readable next to 24 h. Rewinding gives the same values as a snapshot at the earlier cut-off (tested), so the headings need no extra input files. |
 
 ## 8. Error handling
 

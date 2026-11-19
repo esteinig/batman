@@ -1,26 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Chart data: series reduced to at most [`MAX_POINTS`] points and axis ticks, computed here so
-//! the templates only draw.
+//! Clinical timelines: chart data computed here so the templates only draw.
+//!
+//! Every chart is a timeline over the report's time points (stages): each stage is a column of
+//! equal width centred on its time point, headed by the call at that time point, with a large
+//! haloed marker for every classifier labelled with its statistics. Between stages the time
+//! axis is linear, so the lines keep their shape; the axis note says the spacing is per time
+//! point, not to scale.
 
 use jiff::Timestamp;
 use serde::Serialize;
 
+use crate::decide::integrate::IntegratedState;
+use crate::decide::tiers::Tier;
+use crate::decide::{ClassifierDecision, ProposedResult};
 use crate::model::ClassifierId;
-use crate::model::snapshot::{ClassifierSnapshot, SeriesPoint};
+use crate::model::rules::Rules;
+use crate::model::snapshot::{ClassifierSnapshot, Snapshot};
+use crate::report::headline::BoxStyle;
+use crate::snapshot::timepoint::Timepoint;
 
 /// Most points drawn per series.
 pub const MAX_POINTS: usize = 200;
 
-/// Colour-blind-safe colours (Okabe–Ito) and dash patterns per classifier, so a series can be
-/// told apart in greyscale by its line style and label.
-const STYLES: [(ClassifierId, &str, &str); 4] = [
-    (ClassifierId::Sturgeon, "#0072B2", "solid"),
-    (ClassifierId::Nanodx, "#D55E00", "dashed"),
-    (ClassifierId::Pannanodx, "#009E73", "dotted"),
-    (ClassifierId::RandomForest, "#CC79A7", "dash-dotted"),
+/// Colour-blind-safe colours (Okabe–Ito), dash patterns and short codes per classifier, so a
+/// series can be told apart in greyscale by its line style and label.
+const STYLES: [(ClassifierId, &str, &str, &str); 4] = [
+    (ClassifierId::Sturgeon, "#0072B2", "solid", "ST"),
+    (ClassifierId::Nanodx, "#D55E00", "dashed", "ND"),
+    (ClassifierId::Pannanodx, "#009E73", "dotted", "PN"),
+    (ClassifierId::RandomForest, "#CC79A7", "dash-dotted", "RF"),
 ];
 
-/// Colours of the class lines in a classifier's detail chart, with their dash patterns.
+/// Colours of the class lines in a classifier's timeline, with their dash patterns.
 const CLASS_STYLES: [(&str, &str); 3] = [
     ("#000000", "solid"),
     ("#E69F00", "dashed"),
@@ -36,7 +47,7 @@ pub struct Series {
     pub color: String,
     /// Typst dash pattern.
     pub dash: String,
-    /// `[minutes since T0, value]`, oldest first.
+    /// `[x on the timeline (0–1), value]`, oldest first.
     pub points: Vec<[f64; 2]>,
 }
 
@@ -58,20 +69,53 @@ pub struct Threshold {
     pub label: String,
 }
 
-/// A line chart over time since T0.
+/// The heading of one stage of a timeline: the call at that time point.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Milestone {
+    /// Short time, e.g. `2h`.
+    pub time: String,
+    /// The top-ranking call at this time point, or the no-call statement.
+    pub call: String,
+    /// One line of support, e.g. `concordant · ST, ND`.
+    pub detail: String,
+    /// State icon.
+    pub icon: String,
+    /// Border.
+    pub style: BoxStyle,
+    /// Whether this is the report's own time point.
+    pub current: bool,
+}
+
+/// A large, haloed point at a stage, labelled with its statistics.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Marker {
+    /// Stage index (0-based).
+    pub stage: usize,
+    /// X on the timeline (0–1).
+    pub x: f64,
+    /// Value.
+    pub y: f64,
+    /// Fill colour.
+    pub color: String,
+    /// Label lines.
+    pub lines: Vec<String>,
+    /// Drawn with a black ring and a bold label (the classifier supports the call, or is
+    /// reportable on its own).
+    pub strong: bool,
+}
+
+/// A timeline chart.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Chart {
     /// Title.
     pub title: String,
-    /// Description for screen readers (PDF/UA).
+    /// Description for screen readers (PDF/UA), including the call at every time point.
     pub alt: String,
-    /// Right end of the x axis in minutes (the report time point).
-    pub x_max: f64,
     /// Top of the y axis.
     pub y_max: f64,
     /// Y axis label.
     pub y_label: String,
-    /// X ticks.
+    /// X ticks (T0 and the stages).
     pub x_ticks: Vec<Tick>,
     /// Y ticks.
     pub y_ticks: Vec<Tick>,
@@ -79,6 +123,84 @@ pub struct Chart {
     pub thresholds: Vec<Threshold>,
     /// Lines.
     pub series: Vec<Series>,
+    /// One heading per stage.
+    pub milestones: Vec<Milestone>,
+    /// Points at the stages.
+    pub markers: Vec<Marker>,
+    /// Key to the marker labels.
+    pub key: String,
+}
+
+/// One time point on a timeline: the snapshot rewound to it and the decision on it.
+#[derive(Debug, Clone)]
+pub struct Stage {
+    /// The time point.
+    pub timepoint: Timepoint,
+    /// The snapshot at that time point.
+    pub snapshot: Snapshot,
+    /// The decision on it.
+    pub proposal: ProposedResult,
+    /// Whether this is the report's own time point.
+    pub current: bool,
+}
+
+/// The time axis: one column of equal width per stage with the stage's time point at the
+/// centre of its column, and time linear between neighbouring time points (T0 is the left edge).
+/// The half column right of the last time point is left free for its labels.
+#[derive(Debug, Clone)]
+pub struct TimeAxis {
+    /// `(minutes, position)` of T0 and of each stage.
+    knots: Vec<(f64, f64)>,
+}
+
+impl TimeAxis {
+    /// An axis with stages at `minutes` (ascending, positive).
+    #[must_use]
+    pub fn new(minutes: &[u32]) -> Self {
+        #[expect(clippy::cast_precision_loss, reason = "a handful of stages")]
+        let k = minutes.len().max(1) as f64;
+        let mut knots = vec![(0.0, 0.0)];
+        #[expect(clippy::cast_precision_loss, reason = "a handful of stages")]
+        knots.extend(
+            minutes
+                .iter()
+                .enumerate()
+                .map(|(i, m)| (f64::from(*m), (i as f64 + 0.5) / k)),
+        );
+        Self { knots }
+    }
+
+    /// Position (0–1) of `minutes` since T0; times after the last time point stay on it.
+    ///
+    /// Implements: SRS-RPT-006
+    #[must_use]
+    pub fn map(&self, minutes: f64) -> f64 {
+        for w in self.knots.windows(2) {
+            let ((m0, x0), (m1, x1)) = (w[0], w[1]);
+            if minutes <= m1 {
+                let span = (m1 - m0).max(f64::EPSILON);
+                let frac = ((minutes - m0) / span).clamp(0.0, 1.0);
+                return x0 + frac * (x1 - x0);
+            }
+        }
+        self.knots.last().map_or(0.0, |k| k.1)
+    }
+
+    /// Ticks at T0 and at every stage.
+    #[must_use]
+    pub fn ticks(&self) -> Vec<Tick> {
+        self.knots
+            .iter()
+            .map(|(m, x)| Tick {
+                value: *x,
+                label: if *m == 0.0 {
+                    "T0".into()
+                } else {
+                    format!("T0+{}", minutes_label(*m))
+                },
+            })
+            .collect()
+    }
 }
 
 /// Keeps at most `max` points, evenly spaced by index, always including the first and the last.
@@ -97,24 +219,6 @@ fn minutes_since(t0: Timestamp, t: Timestamp) -> f64 {
     #[expect(clippy::cast_precision_loss, reason = "seconds in a run fit in f64")]
     let secs = t.duration_since(t0).as_secs() as f64;
     secs / 60.0
-}
-
-/// X ticks every 5 min to 6 h, at most 8 of them, ending at `x_max`.
-fn x_ticks(x_max: f64) -> Vec<Tick> {
-    let step = [5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 180.0, 240.0, 360.0]
-        .into_iter()
-        .find(|s| x_max / s <= 8.0)
-        .unwrap_or(720.0);
-    let mut out = Vec::new();
-    let mut v = 0.0;
-    while v <= x_max + 1e-9 {
-        out.push(Tick {
-            value: v,
-            label: minutes_label(v),
-        });
-        v += step;
-    }
-    out
 }
 
 /// `0`, `30m`, `1h`, `1h30m`.
@@ -144,95 +248,318 @@ fn pct_ticks() -> Vec<Tick> {
         .collect()
 }
 
-fn style(id: ClassifierId) -> (&'static str, &'static str) {
+fn style(id: ClassifierId) -> (&'static str, &'static str, &'static str) {
     STYLES
         .iter()
-        .find(|(c, _, _)| *c == id)
-        .map_or(("#000000", "solid"), |(_, colour, dash)| (*colour, *dash))
-}
-
-fn top_score(p: &SeriesPoint) -> Option<f64> {
-    p.top.first().map(|c| c.pct)
-}
-
-/// Top-class score of every classifier over time (page 1).
-///
-/// Implements: SRS-RPT-006
-#[must_use]
-pub fn overview<'a>(
-    t0: Timestamp,
-    x_max: f64,
-    classifiers: impl IntoIterator<Item = (ClassifierId, &'a ClassifierSnapshot)>,
-) -> Chart {
-    let series = classifiers
-        .into_iter()
-        .filter(|(_, c)| !c.series.is_empty())
-        .map(|(id, c)| {
-            let (color, dash) = style(id);
-            let points: Vec<[f64; 2]> = c
-                .series
-                .iter()
-                .filter_map(|p| top_score(p).map(|s| [minutes_since(t0, p.time), s]))
-                .collect();
-            Series {
-                name: id.display_name().into(),
-                color: color.into(),
-                dash: dash.into(),
-                points: downsample(&points, MAX_POINTS),
-            }
+        .find(|(c, ..)| *c == id)
+        .map_or(("#000000", "solid", "?"), |(_, colour, dash, code)| {
+            (*colour, *dash, *code)
         })
-        .collect::<Vec<_>>();
-    Chart {
-        title: "Top-class score over time".into(),
-        alt: format!(
-            "Line chart of the top-class score (0 to 100) of {} over the {} since sequencing start.",
-            series
-                .iter()
-                .map(|s| s.name.as_str())
-                .collect::<Vec<_>>()
-                .join(", "),
-            minutes_label(x_max)
-        ),
-        x_max,
-        y_max: 100.0,
-        y_label: "Score".into(),
-        x_ticks: x_ticks(x_max),
-        y_ticks: pct_ticks(),
-        thresholds: Vec::new(),
-        series,
+}
+
+/// Short code of a classifier on timeline labels (`ST`, `ND`, `PN`, `RF`).
+#[must_use]
+pub fn code(id: ClassifierId) -> &'static str {
+    style(id).2
+}
+
+fn tier_word(tier: Option<Tier>) -> &'static str {
+    match tier {
+        Some(Tier::High) => "High",
+        Some(Tier::Medium) => "Med",
+        Some(Tier::Low) => "Low",
+        None => "—",
     }
 }
 
-/// Score over time of the classes in a classifier's latest top three (section 2), with its tier
-/// thresholds. A class outside the top five at an update has no point at that update.
+/// High, stable and past the data gate: reportable on its own.
+fn reportable(d: &ClassifierDecision) -> bool {
+    d.gate.passed && d.stable && d.tier == Some(Tier::High)
+}
+
+/// Name of the class of an integrated proposal.
+fn class_of(p: &ProposedResult) -> String {
+    p.integrated
+        .cns5_type
+        .clone()
+        .or_else(|| p.integrated.family.clone())
+        .unwrap_or_default()
+}
+
+/// The integrated call at a stage, for the overview's headings.
+fn integrated_milestone(stage: &Stage) -> Milestone {
+    let i = &stage.proposal.integrated;
+    let supporting = i
+        .supporting
+        .iter()
+        .map(|c| code(*c))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let (call, detail, icon, style) = match i.state {
+        IntegratedState::Concordant => (
+            class_of(&stage.proposal),
+            format!("concordant · {supporting}"),
+            "✔",
+            BoxStyle::Solid,
+        ),
+        IntegratedState::SingleClassifier => (
+            class_of(&stage.proposal),
+            format!("single classifier · {supporting}"),
+            "◐",
+            BoxStyle::Solid,
+        ),
+        IntegratedState::Discordant => (
+            "Discordant".into(),
+            "no single class".into(),
+            "⚠",
+            BoxStyle::Dashed,
+        ),
+        IntegratedState::Indeterminate => (
+            "No call".into(),
+            "indeterminate".into(),
+            "○",
+            BoxStyle::DashedGrey,
+        ),
+        IntegratedState::InsufficientData => (
+            "No call".into(),
+            "insufficient data".into(),
+            "○",
+            BoxStyle::DashedGrey,
+        ),
+    };
+    Milestone {
+        time: minutes_label(f64::from(stage.timepoint.minutes())),
+        call,
+        detail,
+        icon: icon.into(),
+        style,
+        current: stage.current,
+    }
+}
+
+fn stage_summary(stages: &[Stage], milestones: &[Milestone]) -> String {
+    stages
+        .iter()
+        .zip(milestones)
+        .map(|(s, m)| format!("{}: {} ({})", s.timepoint.label(), m.call, m.detail))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// Top-class score of every classifier over time, headed by the integrated call at each time
+/// point (page 1).
 ///
 /// Implements: SRS-RPT-006
 #[must_use]
-pub fn classifier_trend(
+pub fn overview(current: &Snapshot, stages: &[Stage], axis: &TimeAxis) -> Chart {
+    let series = ClassifierId::ALL
+        .iter()
+        .filter_map(|id| {
+            let c = current.classifiers.get(id)?;
+            if c.series.is_empty() {
+                return None;
+            }
+            let (color, dash, code) = style(*id);
+            let points: Vec<[f64; 2]> = c
+                .series
+                .iter()
+                .filter_map(|p| {
+                    p.top
+                        .first()
+                        .map(|t| [axis.map(minutes_since(current.t0, p.time)), t.pct])
+                })
+                .collect();
+            Some(Series {
+                name: format!("{code} {}", id.display_name()),
+                color: color.into(),
+                dash: dash.into(),
+                points: downsample(&points, MAX_POINTS),
+            })
+        })
+        .collect();
+    let milestones: Vec<Milestone> = stages.iter().map(integrated_milestone).collect();
+    let mut markers = Vec::new();
+    for (i, stage) in stages.iter().enumerate() {
+        let x = axis.map(f64::from(stage.timepoint.minutes()));
+        for id in ClassifierId::ALL {
+            let Some(d) = stage.proposal.classifiers.get(&id) else {
+                continue;
+            };
+            let Some(score) = d.top_pct else { continue };
+            let (color, _, code) = style(id);
+            markers.push(Marker {
+                stage: i,
+                x,
+                y: score,
+                color: color.into(),
+                lines: vec![format!(
+                    "{code} {score:.0} {}{}",
+                    tier_word(d.tier),
+                    if d.stable { " ✔" } else { "" }
+                )],
+                strong: stage.proposal.integrated.supporting.contains(&id),
+            });
+        }
+    }
+    Chart {
+        title: "Timeline of the methylation call".into(),
+        alt: format!(
+            "Timeline of the top-class score (0 to 100) of each classifier from sequencing start to {}. Integrated call at each time point: {}.",
+            current.timepoint.label(),
+            stage_summary(stages, &milestones)
+        ),
+        y_max: 100.0,
+        y_label: "Top-class score".into(),
+        x_ticks: axis.ticks(),
+        y_ticks: pct_ticks(),
+        thresholds: Vec::new(),
+        series,
+        milestones,
+        markers,
+        key: "Labels: classifier, score, tier, ✔ stable. Ringed points support the call.".into(),
+    }
+}
+
+/// The heading over one time point of a classifier's timeline.
+fn classifier_milestone(
+    d: &ClassifierDecision,
+    call: String,
+    time: String,
+    current: bool,
+) -> Milestone {
+    let ok = reportable(d);
+    let state = if ok {
+        "reportable"
+    } else if !d.gate.passed {
+        "below data gate"
+    } else if d.stable {
+        "stable"
+    } else {
+        "not yet stable"
+    };
+    let icon = if ok {
+        "✔"
+    } else if d.tier == Some(Tier::High) {
+        "◐"
+    } else {
+        "○"
+    };
+    Milestone {
+        time,
+        call,
+        detail: format!("{} · {state}", tier_word(d.tier)),
+        icon: icon.into(),
+        style: if ok {
+            BoxStyle::Solid
+        } else {
+            BoxStyle::DashedGrey
+        },
+        current,
+    }
+}
+
+/// Label of a classifier's point: score and tier, CpG sites, stable updates.
+fn classifier_stats(d: &ClassifierDecision, score: f64) -> Vec<String> {
+    vec![
+        format!("{score:.1} {}", tier_word(d.tier)),
+        d.gate
+            .number_probes
+            .map_or_else(|| "CpG n/a".into(), |n| format!("{} CpG", thousands(n))),
+        format!(
+            "{} update{}{}",
+            d.stable_updates,
+            if d.stable_updates == 1 { "" } else { "s" },
+            if d.stable { " ✔" } else { "" }
+        ),
+    ]
+}
+
+/// Five ticks from 0 to `y_max` labelled as counts.
+fn count_ticks(y_max: f64) -> Vec<Tick> {
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "tick values are non-negative CpG counts"
+    )]
+    (0..=4)
+        .map(|i| {
+            let v = y_max * f64::from(i) / 4.0;
+            Tick {
+                value: v,
+                label: thousands(v.round() as u64),
+            }
+        })
+        .collect()
+}
+
+/// A heading for a time point with nothing to report yet.
+fn waiting(current: bool) -> Milestone {
+    Milestone {
+        time: String::new(),
+        call: "No call".into(),
+        detail: "no update yet".into(),
+        icon: "○".into(),
+        style: BoxStyle::DashedGrey,
+        current,
+    }
+}
+
+/// The heading over one time point of the CpG timeline: how many classifiers passed their gate.
+fn gate_milestone(stage: &Stage, decisions: &[(ClassifierId, &ClassifierDecision)]) -> Milestone {
+    let with_result = decisions
+        .iter()
+        .filter(|(_, d)| d.top_class.is_some())
+        .count();
+    let passed = decisions
+        .iter()
+        .filter(|(_, d)| d.top_class.is_some() && d.gate.passed)
+        .count();
+    Milestone {
+        time: minutes_label(f64::from(stage.timepoint.minutes())),
+        call: format!("{passed} of {} past the gate", decisions.len()),
+        detail: format!("{with_result} with a result"),
+        icon: if passed > 0 { "✔" } else { "○" }.into(),
+        style: if passed > 0 {
+            BoxStyle::Solid
+        } else {
+            BoxStyle::DashedGrey
+        },
+        current: stage.current,
+    }
+}
+
+/// One classifier's timeline: score over time of the classes in its latest top three, its tier
+/// thresholds, and at each time point its top-ranking class with score, tier and CpG sites.
+///
+/// Implements: SRS-RPT-006
+#[must_use]
+pub fn classifier_timeline(
     id: ClassifierId,
-    snapshot: &ClassifierSnapshot,
-    t0: Timestamp,
-    x_max: f64,
+    current: &Snapshot,
+    stages: &[Stage],
+    axis: &TimeAxis,
     thresholds: (f64, f64),
     display: impl Fn(&str) -> String,
 ) -> Chart {
-    let latest: Vec<String> = snapshot
+    let empty = ClassifierSnapshot::empty(crate::model::snapshot::ClassifierStatus::Missing);
+    let snap = current.classifiers.get(&id).unwrap_or(&empty);
+    let latest: Vec<String> = snap
         .series
         .last()
         .map(|p| p.top.iter().take(3).map(|c| c.label.clone()).collect())
         .unwrap_or_default();
-    let series = latest
+    let series: Vec<Series> = latest
         .iter()
         .zip(CLASS_STYLES)
         .map(|(label, (color, dash))| {
-            let points: Vec<[f64; 2]> = snapshot
+            let points: Vec<[f64; 2]> = snap
                 .series
                 .iter()
                 .filter_map(|p| {
                     p.top
                         .iter()
                         .find(|c| &c.label == label)
-                        .map(|c| [minutes_since(t0, p.time), c.pct])
+                        .map(|c| [axis.map(minutes_since(current.t0, p.time)), c.pct])
                 })
                 .collect();
             Series {
@@ -242,11 +569,44 @@ pub fn classifier_trend(
                 points: downsample(&points, MAX_POINTS),
             }
         })
-        .collect::<Vec<_>>();
+        .collect();
+    // A marker takes the colour of its class's line, so the call can be followed along it.
+    let class_color = |label: &str| {
+        latest
+            .iter()
+            .position(|l| l == label)
+            .and_then(|i| CLASS_STYLES.get(i))
+            .map_or("#888888", |(c, _)| *c)
+    };
+    let mut milestones = Vec::new();
+    let mut markers = Vec::new();
+    for (i, stage) in stages.iter().enumerate() {
+        let d = stage.proposal.classifiers.get(&id);
+        let time = minutes_label(f64::from(stage.timepoint.minutes()));
+        let Some((d, top, score)) = d.and_then(|d| Some((d, d.top_class.as_deref()?, d.top_pct?)))
+        else {
+            milestones.push(Milestone {
+                time,
+                call: "No result".into(),
+                ..waiting(stage.current)
+            });
+            continue;
+        };
+        let ok = reportable(d);
+        milestones.push(classifier_milestone(d, display(top), time, stage.current));
+        markers.push(Marker {
+            stage: i,
+            x: axis.map(f64::from(stage.timepoint.minutes())),
+            y: score,
+            color: class_color(top).into(),
+            lines: classifier_stats(d, score),
+            strong: ok,
+        });
+    }
     Chart {
-        title: format!("{}: score of the current top classes", id.display_name()),
+        title: format!("{}: timeline of the top classes", id.display_name()),
         alt: format!(
-            "Line chart of the {} scores of {} over time, with dashed lines at the high ({:.0}) and medium ({:.0}) thresholds.",
+            "Timeline of the {} scores of {} with dashed lines at the high ({:.0}) and medium ({:.0}) thresholds. Top class at each time point: {}.",
             id.display_name(),
             if series.is_empty() {
                 "no class".to_owned()
@@ -258,12 +618,12 @@ pub fn classifier_trend(
                     .join(", ")
             },
             thresholds.0,
-            thresholds.1
+            thresholds.1,
+            stage_summary(stages, &milestones)
         ),
-        x_max,
         y_max: 100.0,
         y_label: "Score".into(),
-        x_ticks: x_ticks(x_max),
+        x_ticks: axis.ticks(),
         y_ticks: pct_ticks(),
         thresholds: vec![
             Threshold {
@@ -276,41 +636,45 @@ pub fn classifier_trend(
             },
         ],
         series,
+        milestones,
+        markers,
+        key: "Points: top class at each time point, in the colour of its line, with score, tier, CpG sites and stable updates; ringed points are reportable (high, stable, past the data gate).".into(),
     }
 }
 
-/// CpG sites used over time per classifier, with the lowest data gate (section 2).
+/// CpG sites used over time per classifier, with the lowest data gate, headed by how many
+/// classifiers passed their gate at each time point (section 2).
 ///
 /// Implements: SRS-RPT-006
 #[must_use]
-pub fn data_depth<'a>(
-    t0: Timestamp,
-    x_max: f64,
-    classifiers: impl IntoIterator<Item = (ClassifierId, &'a ClassifierSnapshot, u64)>,
-) -> Chart {
+pub fn data_depth(current: &Snapshot, stages: &[Stage], axis: &TimeAxis, rules: &Rules) -> Chart {
     let mut series = Vec::new();
     let mut gates = Vec::new();
     let mut y_max: f64 = 0.0;
-    for (id, c, gate) in classifiers {
+    for id in ClassifierId::ALL {
+        let Some(c) = current.classifiers.get(&id) else {
+            continue;
+        };
         #[expect(clippy::cast_precision_loss, reason = "CpG counts fit in f64")]
         let points: Vec<[f64; 2]> = c
             .series
             .iter()
             .filter_map(|p| {
                 p.number_probes
-                    .map(|n| [minutes_since(t0, p.time), n as f64])
+                    .map(|n| [axis.map(minutes_since(current.t0, p.time)), n as f64])
             })
             .collect();
         if points.is_empty() {
             continue;
         }
+        let gate = rules.for_classifier(id).map_or(0, |r| r.min_probes);
         if gate > 0 {
             gates.push(gate);
         }
         y_max = points.iter().map(|p| p[1]).fold(y_max, f64::max);
-        let (color, dash) = style(id);
+        let (color, dash, code) = style(id);
         series.push(Series {
-            name: id.display_name().into(),
+            name: format!("{code} {}", id.display_name()),
             color: color.into(),
             dash: dash.into(),
             points: downsample(&points, MAX_POINTS),
@@ -328,30 +692,47 @@ pub fn data_depth<'a>(
         .collect();
     y_max = thresholds.iter().map(|t| t.value).fold(y_max, f64::max);
     let y_max = nice_ceiling(y_max);
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "tick values are non-negative CpG counts"
-    )]
-    let y_ticks = (0..=4)
-        .map(|i| {
-            let v = y_max * f64::from(i) / 4.0;
-            Tick {
-                value: v,
-                label: thousands(v.round() as u64),
-            }
-        })
-        .collect();
+    let mut milestones = Vec::new();
+    let mut markers = Vec::new();
+    for (i, stage) in stages.iter().enumerate() {
+        let decisions: Vec<(ClassifierId, &ClassifierDecision)> = ClassifierId::ALL
+            .iter()
+            .filter_map(|id| stage.proposal.classifiers.get(id).map(|d| (*id, d)))
+            .collect();
+        milestones.push(gate_milestone(stage, &decisions));
+        for (id, d) in decisions {
+            let Some(n) = d.gate.number_probes else {
+                continue;
+            };
+            let (color, _, code) = style(id);
+            #[expect(clippy::cast_precision_loss, reason = "CpG counts fit in f64")]
+            markers.push(Marker {
+                stage: i,
+                x: axis.map(f64::from(stage.timepoint.minutes())),
+                y: n as f64,
+                color: color.into(),
+                lines: vec![format!("{code} {}", thousands(n))],
+                strong: d.gate.passed,
+            });
+        }
+    }
+    let y_ticks = count_ticks(y_max);
+    let alt = format!(
+        "Timeline of the number of CpG sites each classifier used, with the data gate as a dashed line. Classifiers past their data gate at each time point: {}.",
+        stage_summary(stages, &milestones)
+    );
     Chart {
-        title: "CpG sites used over time".into(),
-        alt: "Line chart of the number of CpG sites each classifier used over time, with the data gate as a dashed line.".into(),
-        x_max,
+        title: "Timeline of CpG sites used".into(),
+        alt,
         y_max,
         y_label: "CpG sites".into(),
-        x_ticks: x_ticks(x_max),
+        x_ticks: axis.ticks(),
         y_ticks,
         thresholds,
         series,
+        milestones,
+        markers,
+        key: "Labels: classifier and CpG sites. Ringed points are past their data gate.".into(),
     }
 }
 
@@ -382,7 +763,7 @@ pub fn thousands(n: u64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{downsample, minutes_label, nice_ceiling, thousands, x_ticks};
+    use super::{TimeAxis, downsample, minutes_label, nice_ceiling, thousands};
 
     /// Verifies: SRS-RPT-006
     #[test]
@@ -398,15 +779,24 @@ mod tests {
 
     /// Verifies: SRS-RPT-006
     #[test]
-    fn axes_get_readable_ticks() {
-        let ticks = x_ticks(120.0);
+    fn stages_get_equal_width_on_the_time_axis() {
+        let axis = TimeAxis::new(&[30, 60, 120, 1440]);
+        let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
+        assert!(close(axis.map(0.0), 0.0));
+        assert!(close(axis.map(15.0), 0.0625));
+        assert!(close(axis.map(30.0), 0.125));
+        assert!(close(axis.map(45.0), 0.25));
+        assert!(close(axis.map(120.0), 0.625));
+        assert!(close(axis.map(780.0), 0.75));
+        assert!(close(axis.map(1440.0), 0.875));
+        assert!(close(axis.map(2000.0), 0.875));
         assert_eq!(
-            ticks.iter().map(|t| t.label.as_str()).collect::<Vec<_>>(),
-            [
-                "0", "15m", "30m", "45m", "1h", "1h15m", "1h30m", "1h45m", "2h"
-            ]
+            axis.ticks()
+                .iter()
+                .map(|t| t.label.as_str())
+                .collect::<Vec<_>>(),
+            ["T0", "T0+30m", "T0+1h", "T0+2h", "T0+24h"]
         );
-        assert!(x_ticks(1440.0).len() <= 9);
         assert_eq!(minutes_label(90.0), "1h30m");
         assert!((nice_ceiling(41_208.0) - 50_000.0).abs() < 1e-9);
         assert_eq!(thousands(41_208), "41,208");

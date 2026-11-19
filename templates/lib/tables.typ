@@ -56,15 +56,3 @@
     .flatten(),
 )
 
-#let ladder(steps) = {
-  set text(size: 8pt)
-  let chips = steps.map(s => box(
-    inset: 4pt,
-    radius: 2pt,
-    stroke: if s.current { 1.2pt + black } else { (paint: luma(90), thickness: 0.6pt, dash: "dashed") },
-  )[
-    #text(weight: "bold", s.timepoint)#if s.current [ (this report)] \
-    #s.result
-  ])
-  chips.join(h(3pt) + sym.arrow.r + h(3pt))
-}

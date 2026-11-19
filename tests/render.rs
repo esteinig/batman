@@ -270,3 +270,69 @@ fn laboratory_fonts_and_logo_are_used_and_recorded() {
     let pages = d.rendered.pages.join(" ");
     assert!(pages.contains(&d.rendered.model_sha256));
 }
+
+/// Verifies: SRS-RPT-006, SRS-SNP-005
+#[test]
+fn timelines_name_the_call_at_every_time_point() {
+    let dir = tempfile::tempdir().unwrap();
+    let snaps = snapshots(dir.path(), &["2h"]);
+    let d = render(
+        &snaps[0],
+        &[],
+        &fixture("config/labels.csv"),
+        &fixture("config/lab.toml"),
+    );
+    let overview = &d.model.charts.overview;
+    // The laboratory's report and replay time points up to the report's own (30m, 1h, 2h).
+    let times: Vec<&str> = overview
+        .milestones
+        .iter()
+        .map(|m| m.time.as_str())
+        .collect();
+    assert_eq!(times, ["30m", "1h", "2h"]);
+    assert_eq!(
+        overview
+            .x_ticks
+            .iter()
+            .map(|t| t.label.as_str())
+            .collect::<Vec<_>>(),
+        ["T0", "T0+30m", "T0+1h", "T0+2h"]
+    );
+    let (earlier, current) = overview.milestones.split_at(2);
+    assert!(earlier.iter().all(|m| m.call == "No call" && !m.current));
+    assert_eq!(current[0].call, "Glioblastoma, IDH-wildtype");
+    assert!(current[0].current);
+    assert!(current[0].detail.starts_with("concordant"));
+    // Every time point has labelled markers; the current one rings the supporting classifiers.
+    for stage in 0..3 {
+        assert!(overview.markers.iter().any(|m| m.stage == stage));
+    }
+    let st = overview
+        .markers
+        .iter()
+        .find(|m| m.stage == 2 && m.lines[0].starts_with("ST "))
+        .unwrap();
+    assert_eq!(st.lines, ["ST 97 High ✔"]);
+    assert!(st.strong);
+    // Per classifier: the top-ranking class at each time point, with its statistics.
+    let sturgeon = &d.model.classifiers[0].trend;
+    assert_eq!(
+        sturgeon
+            .milestones
+            .iter()
+            .map(|m| m.call.as_str())
+            .collect::<Vec<_>>(),
+        [
+            "Astrocytoma, IDH-mutant",
+            "Glioblastoma, IDH-wildtype",
+            "Glioblastoma, IDH-wildtype"
+        ]
+    );
+    let last = sturgeon.markers.last().unwrap();
+    assert_eq!(last.lines, ["97.0 High", "7,200 CpG", "7 updates ✔"]);
+    assert!(last.strong);
+    // The page carries the calls as text.
+    let first = squash(&d.rendered.pages[0]);
+    assert!(first.contains("T0+2h · this report"), "{first}");
+    assert!(first.contains("No call"));
+}
