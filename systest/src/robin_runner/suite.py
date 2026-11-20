@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import shlex
 import tomllib
 from collections.abc import Callable
@@ -249,3 +250,37 @@ def _write(out: Path, record: SuiteRecord, rows: list[list[str]]) -> None:
         w.writerow(["run_id", "sample_dir", "family", "type", "t0", "mgmt"])
         w.writerows(rows)
     (out / "suite.json").write_text(json.dumps(asdict(record), indent=2) + "\n")
+
+
+def join_cohorts(results: list[Path], dest: Path) -> int:
+    """Joins the `cohort.csv` of suite or run folders into `dest`; returns the number of runs.
+
+    Each `sample_dir` is rewritten relative to `dest`'s folder, so that `batman validate` finds it.
+    """
+    if dest.exists():
+        raise RunnerError(f"{dest} exists; give a new file")
+    head = ["run_id", "sample_dir", "family", "type", "t0", "mgmt"]
+    rows: list[list[str]] = []
+    seen: set[str] = set()
+    for r in results:
+        src = r / "cohort.csv"
+        try:
+            with src.open(newline="") as f:
+                found = list(csv.DictReader(f))
+        except OSError as e:
+            raise RunnerError(f"{src}: {e}") from e
+        for row in found:
+            if row["run_id"] in seen:
+                raise RunnerError(f"{src}: run_id {row['run_id']} appears twice")
+            seen.add(row["run_id"])
+            sample = (src.parent / row["sample_dir"]).resolve()
+            rel = os.path.relpath(sample, dest.parent.resolve())
+            rows.append([row[k] if k != "sample_dir" else Path(rel).as_posix() for k in head])
+    if not rows:
+        raise RunnerError("no finished run in the given cohort files")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(head)
+        w.writerows(rows)
+    return len(rows)

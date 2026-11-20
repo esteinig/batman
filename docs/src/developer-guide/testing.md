@@ -37,6 +37,7 @@ the matrix.
 
 The system test layer replays finished runs in real time into the laboratory's ROBIN fork and
 scores batman's calls on ROBIN's live-like output with `batman validate`. It uses `robin-runner`
-in `systest/` and runs on a machine with ROBIN, its models and the reference, not in CI. See
-[System tests](system-tests.md).
+in `systest/` and runs on a machine with ROBIN, its models and the reference, not in CI. The
+system verification protocol (SVT-01 to SVT-11) runs it on ONT's reference runs, and
+`robin-runner report` writes the verification report. See [System tests](system-tests.md).
 

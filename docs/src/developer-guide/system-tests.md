@@ -97,7 +97,9 @@ with the margin included:
 | `UR_TMP_VQL_REP1_AS`, `_REP2_` | B-cell non-Hodgkin lymphoma | 3.6, 6.4 GiB | 18, 20 GiB | 79, 81 GiB | 142, 159 GiB |
 
 A first system test needs two runs at 2 h, about 13 GiB. `systest/suites/ont-tmp-2026.11.toml`
-has the six single-replicate runs, at 2 h each and about 40 GiB in total.
+has the six single-replicate runs, at 2 h each and about 40 GiB in total;
+`ont-tmp-2026.11-rep2.toml` adds the three second replicates, `ont-tmp-2026.11-short.toml` cuts
+ONT-FHF at 15 minutes, and `ont-tmp-2026.11-24h.toml` runs ONT-FHF and ONT-6RC over 24 hours.
 
 Before using these runs, know how they differ from a laboratory's ROBIN runs:
 
@@ -172,6 +174,45 @@ batman validate --cohort out/cohort.csv --rules rules.toml --labels labels.csv \
 The cases run one after another, each into `out/<run_id>/`. `out/cohort.csv` collects the
 cases that finished and `out/suite.json` lists them all. A failed case is recorded and the suite
 continues; the exit status is 1 if any case failed.
+
+## Verification protocol and report
+
+The system verification protocol (SVT-01 to SVT-11) runs these suites on ONT's reference runs and
+records the result as a verification record for the register. Set A is the nine ultra-rapid runs
+at 2 h (`ont-tmp-2026.11.toml`, `-rep2.toml` and `-short.toml`), and set B is ONT-FHF and ONT-6RC
+at 24 h (`-24h.toml`). Two commands turn the suites' output into the report:
+
+```sh
+robin-runner cohort out/A1 out/A2 out/A3 -o out/cohort-A.csv
+batman validate --cohort out/cohort-A.csv --at 30m,1h,2h --rules rules.systest.toml \
+  --labels labels.systest.csv --panel-bed rCNS2_panel_name_uniq.bed --lab lab.toml \
+  -o out/validation-A
+robin-runner report out/A1 out/A2 out/A3 --validation out/validation-A \
+  --exporter robin_export.py -o out/verification-A
+```
+
+`cohort` joins the suites' `cohort.csv` files into one, with each sample folder relative to the
+new file. `report` decides the cases that the records settle and writes `verification.json`
+(`robin-runner.verification/1`) and `verification.md`, the first draft of the report:
+
+| Case | Decided from | Passes when |
+|---|---|---|
+| SVT-01 | `plan.json` | the chunks are timed from the reads, with no notes |
+| SVT-02 | `runner.json` | every chunk is placed and the largest lag is at most `--max-lag` (60 s) |
+| SVT-03 | the sample folder | one folder named after the run ID; `master.csv` `run_time` is T0 (within 1 s) and has one panel; all four classifier score files have rows |
+| SVT-04 | `runs.csv` | the run is not excluded and has a snapshot at every time point |
+| SVT-05 | `runs.csv` | no outcome is `WRONG` |
+| SVT-06 | `runs.csv` | `<ID>` and `<ID>-R<n>` call the same family wherever both call |
+| SVT-07 | the score files | every classifier update lies between T0 and the end of the case |
+| SVT-09 | `batman_export.json` | right schema; ROBIN version as in `runner.json`; every asset hashed and `ok`; every recorded source unchanged; written by `--exporter` |
+| SVT-10 | the profile | the mean other load is below `--max-other-load` (1 core); otherwise repeat the case |
+| SVT-11 | `runs.csv` | a run ID ending in `-T<minutes>` has no `WRONG` outcome |
+
+A case is pass, fail or not evaluable for each run (or pair). The report also checks that every
+case ran with the same ROBIN version and arguments, and leaves open rows for the manual steps
+(two snapshots with one content ID, a 30m cut-off against the score file, and SVT-08's report
+renders and veraPDF checks). Its overall verdict is `fail` if any case failed and `incomplete`
+until the tester completes and signs it. The exit status is 1 if an automatic verdict failed.
 
 ## Limits
 

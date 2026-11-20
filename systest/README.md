@@ -11,6 +11,8 @@ robin-runner replay RUN_DIR|plan.json WATCH_DIR --sample-id ID [--speed N]
 robin-runner run RUN_DIR|plan.json OUT_DIR --sample-id ID [--robin CMD] [--export robin_export.py] [--family ...]
 robin-runner suite suite.toml OUT_DIR                     # several cases; OUT_DIR/cohort.csv
 robin-runner fetch s3://BUCKET/RUN/ OUT_DIR --hours 2     # the first hours of a public run only
+robin-runner cohort OUT_DIR... -o cohort.csv              # one cohort for batman validate
+robin-runner report OUT_DIR... --validation DIR -o REPORT_DIR   # the verification report
 ```
 
 `run` and `suite` also profile ROBIN's analyses (CPU, memory, I/O per process group) against the

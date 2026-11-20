@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Command line: `robin-runner plan | replay | run`."""
+"""Command line: `robin-runner plan | replay | run | suite | fetch | cohort | report`."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import shlex
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Any
 
 from robin_runner import __version__
 from robin_runner.bam import parse_time
@@ -18,7 +19,8 @@ from robin_runner.plan import Plan, scan
 from robin_runner.replay import Placed, replay
 from robin_runner.robin import DEFAULT_WORKFLOW, RobinConfig
 from robin_runner.runner import RunOptions, Truth, run
-from robin_runner.suite import load, run_suite
+from robin_runner.suite import join_cohorts, load, run_suite
+from robin_runner.verification import Limits, build, write
 
 
 def _plan_from(source: Path, args: argparse.Namespace) -> Plan:
@@ -198,7 +200,57 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("suite", help="run every case of a suite file; write a cohort for batman")
     p.add_argument("suite", type=Path, help="suite file (TOML): ROBIN, replay settings and cases")
     p.add_argument("out_dir", type=Path, help="new or empty output folder")
+
+    _verification_parsers(sub)
     return ap
+
+
+def _verification_parsers(sub: Any) -> None:
+    """`cohort` and `report`."""
+    p = sub.add_parser(
+        "cohort", help="join the cohort.csv of suite or run folders into one for batman validate"
+    )
+    p.add_argument("results", type=Path, nargs="+", help="suite or run output folders")
+    p.add_argument("-o", "--out", type=Path, required=True, help="the joined cohort.csv (new)")
+    p = sub.add_parser(
+        "report", help="decide the protocol's automatic verdicts; write the verification report"
+    )
+    p.add_argument("results", type=Path, nargs="+", help="suite or run output folders")
+    p.add_argument("--validation", type=Path, help="batman validate's output folder on them")
+    p.add_argument("--exporter", type=Path, help="the robin_export.py the suites ran")
+    p.add_argument(
+        "--max-lag", type=float, default=60.0, help="largest replay lag, seconds (default 60)"
+    )
+    p.add_argument(
+        "--max-other-load",
+        type=float,
+        default=1.0,
+        help="mean other load for a valid case, cores (default 1)",
+    )
+    p.add_argument("-o", "--out", type=Path, required=True, help="new or empty report folder")
+
+
+def _cohort(args: argparse.Namespace) -> int:
+    n = join_cohorts(args.results, args.out)
+    _say(f"{n} runs in {args.out}; next: batman validate --cohort {args.out} ...")
+    return 0
+
+
+def _report(args: argparse.Namespace) -> int:
+    v = build(
+        args.results,
+        validation=args.validation,
+        exporter=args.exporter,
+        limits=Limits(max_lag_s=args.max_lag, max_other_cpu=args.max_other_load),
+    )
+    write(v, args.out)
+    failed = [c for c, s in v.summary.items() if s["fail"]]
+    _say(
+        f"automatic verdict: {v.automatic}"
+        + (f" ({', '.join(failed)} failed)" if failed else "")
+        + f"; overall: {v.overall}; see {args.out / 'verification.md'}"
+    )
+    return 1 if v.automatic == "fail" else 0
 
 
 def _suite(args: argparse.Namespace) -> int:
@@ -274,7 +326,7 @@ def _planned(args: argparse.Namespace) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     """Runs the command line; returns the exit code."""
     args = _parser().parse_args(argv)
-    commands = {"suite": _suite, "fetch": _fetch}
+    commands = {"suite": _suite, "fetch": _fetch, "cohort": _cohort, "report": _report}
     try:
         return commands.get(args.command, _planned)(args)
     except RunnerError as e:

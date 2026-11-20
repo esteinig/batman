@@ -3,7 +3,8 @@
 
 `--version` prints a version. `workflow <watch> --work-dir <work> ...` polls the watch folder;
 for each new `*.bam` it reads the read group, then appends to `<work>/<LB>/seen.csv`
-(`path,DT,LB,first st`) and writes `master.csv` with ROBIN's `run_time` column. It exits 0 on
+(`path,DT,LB,first st`), writes `master.csv` with ROBIN's `run_time` column, and appends one row
+(stamped with the wall clock) to each of the four classifier score files. It exits 0 on
 SIGINT. With FAKE_ROBIN_EXIT set it exits at once with that code, as ROBIN does without the
 research-use acknowledgment.
 """
@@ -18,6 +19,8 @@ import time
 from pathlib import Path
 
 import pysam
+
+SCORES = ("sturgeon_scores.csv", "NanoDX_scores.csv", "PanNanoDX_scores.csv")
 
 if "--version" in sys.argv:
     print("robin, version 0.6.0-fake")
@@ -59,7 +62,19 @@ while state["running"]:
         sample.mkdir(parents=True, exist_ok=True)
         with (sample / "seen.csv").open("a") as out:
             out.write(f"{bam.relative_to(watch).as_posix()},{rg['DT']},{rg['LB']},{st}\n")
-        (sample / "master.csv").write_text(f"run_time,analysis_panel\n['{rg['DT']}'],rCNS2\n")
+        (sample / "master.csv").write_text(f"run_time,analysis_panel\n['{rg['DT']}'],['rCNS2']\n")
+        now = int(time.time() * 1000)
+        for name in SCORES:
+            path = sample / name
+            new = not path.exists()
+            with path.open("a") as out:
+                out.write("timestamp,GBM_IDHwt,A_IDH,number_probes\n" if new else "")
+                out.write(f"{now},0.9,0.1,{len(seen) * 1000}\n")
+        path = sample / "random_forest_scores.csv"
+        new = not path.exists()
+        with path.open("a") as out:
+            out.write("timestamp,GBM,A_IDH\n" if new else "")
+            out.write(f"{now},0.9,0.1\n")
         print(f"processed {bam.name}", flush=True)
     time.sleep(0.05)
 worker.terminate()

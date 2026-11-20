@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# System test suite on ONT's public tumour methylation profiling dataset (2026.11): two runs over
+# their first 24 hours, for the interim and final time points and the final report (run set B of
+# the system verification protocol). Each case takes about 25 hours. Fetching 24 h tops up the
+# 2 h downloads:
+#
+#   D=s3://ont-open-data/tumour_methylation_profiling_2026.11/Ultra_rapid_Singleplex_Adaptive_Sampling
+#   for c in FHF_REP1 6RC_REP1; do
+#     robin-runner fetch "$D/UR_TMP_${c}_AS/" "data/UR_TMP_${c}_AS" --hours 24
+#   done
+#
+# then: robin-runner suite suites/ont-tmp-2026.11-24h.toml out/
+#
+# The diagnoses are the tumour types ONT gives, at family level only (no IDH, 1p/19q or MGMT
+# results are published). Spell the families as in your labels.csv, and map the classifiers'
+# meningioma and lymphoma classes there first. The data are research-use-only reference
+# samples, not patients of the laboratory.
+
+[robin]
+command = "conda run --no-capture-output -n robin-fork robin"
+# The reads are aligned to GRCh38 plus 23 paralogue decoy contigs (218 sequences); see
+# docs/src/developer-guide/system-tests.md, "Test data".
+reference = "/refs/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna"
+
+[replay]
+speed = 1.0
+max_hours = 24
+pass_only = true
+export = "../robin_export.py"
+python = "conda run --no-capture-output -n robin-fork python"
+
+[[case]]
+run_id = "ONT-FHF"      # glioblastoma, necrotic tissue
+run_dir = "../data/UR_TMP_FHF_REP1_AS"
+family = "Adult-type diffuse glioma"
+
+[[case]]
+run_id = "ONT-6RC"      # oligodendroglioma
+run_dir = "../data/UR_TMP_6RC_REP1_AS"
+family = "Adult-type diffuse glioma"
