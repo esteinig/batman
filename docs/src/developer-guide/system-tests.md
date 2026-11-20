@@ -60,6 +60,70 @@ through the Docker daemon.
 Set the interval with `--profile-interval` (`profile_interval_s` in a suite), and use `0` to
 turn the profiler off. The suite's `suite.json` repeats each case's means and peaks.
 
+## Test data: the first hours of ONT's open tumour runs
+
+Before the laboratory's own runs are available, ONT's public [tumour methylation profiling
+dataset](https://epi2me.nanoporetech.com/) (2026.11) gives real CNS tumour runs with ROBIN-ready
+BAMs: aligned, with 5mC and 5hmC calls, MinKNOW read groups and read times. A whole run is
+140–320 GiB of BAMs, but `robin-runner fetch` downloads only the first hours. It needs no AWS
+account or CLI.
+
+MinKNOW numbers a run's BAM chunks in the order it writes them, and each run folder has a
+`throughput_*.csv` with the passed reads per minute. `fetch` takes the share of passed reads
+basecalled by hour H and downloads that share of each `bam_pass` folder's first chunks, plus 10 %
+and one more chunk. The run's report and throughput file come with them. `bam_fail`, the indexes,
+POD5 and the adaptive sampling logs are left out unless asked for. A broken download resumes,
+and `fetch.json` records what was fetched.
+
+```sh
+D=s3://ont-open-data/tumour_methylation_profiling_2026.11/Ultra_rapid_Singleplex_Adaptive_Sampling
+robin-runner fetch "$D/" --list                                        # the nine runs
+robin-runner fetch "$D/UR_TMP_FHF_REP1_AS/" --hours 2 --dry-run        # what 2 h would cost
+robin-runner fetch "$D/UR_TMP_FHF_REP1_AS/" data/UR_TMP_FHF_REP1_AS --hours 2
+robin-runner plan data/UR_TMP_FHF_REP1_AS --pass-only --max-hours 2   # cut exactly at 2 h
+```
+
+The ultra-rapid adaptive sampling runs are the closest to ROBIN's intra-operative use: one
+sample per flow cell, no barcodes, and runs of about 72 h. The sizes below are for `bam_pass`,
+with the margin included:
+
+| Run | Tumour (as ONT gives it) | First 2 h | First 6 h | First 24 h | Whole run |
+|---|---|---|---|---|---|
+| `UR_TMP_FHF_REP1_AS` | Glioblastoma (necrotic) | 6.4 GiB | 20 GiB | 82 GiB | 225 GiB |
+| `UR_TMP_6I1_REP1_AS` | Glioblastoma (necrotic) | 7.5 GiB | 24 GiB | 95 GiB | 316 GiB |
+| `UR_TMP_FLU_REP1_AS` | Astrocytoma | 6.6 GiB | 21 GiB | 83 GiB | 151 GiB |
+| `UR_TMP_6RC_REP1_AS`, `_REP2_` | Oligodendroglioma | 6.6 GiB | 21 GiB | 83 GiB | 163, 155 GiB |
+| `UR_TMP_CAF_REP1_AS`, `_REP2_` | Meningioma | 6.8 GiB | 21 GiB | 86 GiB | 198, 188 GiB |
+| `UR_TMP_VQL_REP1_AS`, `_REP2_` | B-cell non-Hodgkin lymphoma | 3.6, 6.4 GiB | 18, 20 GiB | 79, 81 GiB | 142, 159 GiB |
+
+A first system test needs two runs at 2 h, about 13 GiB. `systest/suites/ont-tmp-2026.11.toml`
+has the six single-replicate runs, at 2 h each and about 40 GiB in total.
+
+Before using these runs, know how they differ from a laboratory's ROBIN runs:
+
+- **Panel.** The runs are enriched for ONT's Pan-Cancer panel (723 genes), not ROBIN's rCNS2.
+  Classification uses CpGs genome-wide and is not affected. ROBIN's target coverage, fusion and
+  focal copy number results follow its own panel, so rCNS2 genes outside the Pan-Cancer panel
+  will look shallow. Either accept that and leave the final report's coverage results out of the
+  test, or add the Pan-Cancer BED to ROBIN (`robin add-panel`) and point batman's
+  `expected_panel` and `panel_bed_sha256` at it in a test copy of the rules.
+- **Reference.** The reads are aligned to the 195 sequences of the GRCh38 analysis set, plus 23
+  decoy contigs for the KMT2C, MAP2K3 and KCNJ18 paralogues (218 sequences in the header). The
+  chromosomes have the same names and lengths as in ROBIN's GRCh38.
+  Check on the first run that ROBIN ignores reads on the decoys.
+- **Basecalling.** Dorado SUP v5.2 with the `5mCG_5hmCG` model and MinKNOW 6.10. ROBIN 0.6
+  combines 5mC and 5hmC as usual.
+- **Diagnoses.** ONT gives tumour types only, without IDH, 1p/19q or MGMT results. Use them at
+  family level, leave MGMT empty, and map the classifiers' meningioma and lymphoma classes in
+  `labels.csv` before scoring.
+- **Sample ID.** The read groups carry ONT's library ID (for example `ONLL11191`). The replay
+  replaces it with the case's run ID, so ROBIN keeps each case apart.
+
+Measured on the first chunk of `UR_TMP_FHF_REP1_AS`: 59,921 reads (50,000 primary), due 7.5 min
+after the start. Rewriting and indexing it for the replay takes about 10 s. That is well inside
+the roughly 1.3 minutes between chunks at real time. At `--speed` 5 or more, the replay falls
+behind, which the lag in `runner.json` shows.
+
 ## Setting up the ROBIN fork
 
 Install the fork pinned to a commit, in its own environment, and run the runner from that

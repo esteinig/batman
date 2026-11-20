@@ -7,12 +7,15 @@ import datetime as dt
 import threading
 from pathlib import Path
 
+import pysam
 import pytest
 
 from robin_runner.bam import read_timing
 from robin_runner.errors import RunnerError
 from robin_runner.plan import scan
 from robin_runner.replay import replay
+
+from support import WriteBam
 
 NOW = dt.datetime(2026, 11, 20, 9, 0, tzinfo=dt.UTC)
 
@@ -81,3 +84,21 @@ def test_a_stop_request_ends_the_replay(run_dir: Path, tmp_path: Path) -> None:
     )
     assert result.stopped
     assert len(result.placed) == 1
+
+
+def test_a_sorted_chunk_arrives_with_its_index(make_bam: WriteBam, tmp_path: Path) -> None:
+    make_bam(tmp_path / "run" / "bam_pass" / "a.bam", read_starts_min=[1, 2], aligned=True)
+    watch = tmp_path / "watch"
+    replay(scan(tmp_path / "run"), watch, sample_id="S", clock=FakeClock())
+    bam = watch / "bam_pass" / "a.bam"
+    bai = watch / "bam_pass" / "a.bam.bai"
+    assert bai.is_file()
+    assert bai.stat().st_mtime >= bam.stat().st_mtime
+    assert sorted(p.name for p in bam.parent.iterdir()) == ["a.bam", "a.bam.bai"]
+    with pysam.AlignmentFile(str(bam), "rb") as f:
+        assert len(list(f.fetch("chr10", 129_466_000, 129_467_000))) == 2
+
+
+def test_an_unsorted_chunk_gets_no_index(run_dir: Path, tmp_path: Path) -> None:
+    replay(scan(run_dir), tmp_path / "w", sample_id="S", clock=FakeClock())
+    assert not list((tmp_path / "w").rglob("*.bai"))

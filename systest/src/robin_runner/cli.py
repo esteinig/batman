@@ -13,6 +13,7 @@ from pathlib import Path
 from robin_runner import __version__
 from robin_runner.bam import parse_time
 from robin_runner.errors import RunnerError
+from robin_runner.fetch import Source, download, find_runs, read_text, s3_lister, select
 from robin_runner.plan import Plan, scan
 from robin_runner.replay import Placed, replay
 from robin_runner.robin import DEFAULT_WORKFLOW, RobinConfig
@@ -41,6 +42,46 @@ def _progress(total: int) -> Callable[[Placed], None]:
 
     _say(f"replaying {total} chunks")
     return show
+
+
+def _fetch(args: argparse.Namespace) -> int:
+    source = Source.parse(args.source)
+    ls = s3_lister(source)
+    runs = find_runs(ls, source.prefix)
+    if not runs:
+        raise RunnerError(f"no MinKNOW run (a folder with bam_pass/) below {args.source}")
+    if args.list:
+        for r in runs:
+            print(f"s3://{source.bucket}/{r}")
+        return 0
+    if len(runs) > 1:
+        names = "\n  ".join(f"s3://{source.bucket}/{r}" for r in runs)
+        raise RunnerError(f"{len(runs)} runs below {args.source}; pick one:\n  {names}")
+    sel = select(
+        ls,
+        runs[0],
+        args.hours,
+        margin=args.margin,
+        with_fail=args.with_fail,
+        with_index=args.with_index,
+        read=read_text(source),
+    )
+    _say(
+        f"{runs[0]}: run of {sel.run_hours} h; the first {args.hours:g} h hold "
+        f"{sel.share:.1%} of its passed reads: {len(sel.files)} files, {sel.size / 2**30:.1f} GiB"
+    )
+    if args.dry_run:
+        for k, s in sel.files:
+            print(f"{s / 2**20:9.1f} MiB  {k}")
+        return 0
+    if args.out_dir is None:
+        raise RunnerError("give an output folder")
+    got = download(source, sel, args.out_dir, say=_say)
+    _say(
+        f"done: {got / 2**30:.1f} GiB into {args.out_dir}; next: "
+        f"robin-runner plan {args.out_dir} --pass-only --max-hours {args.hours:g}"
+    )
+    return 0
 
 
 def _source_options(p: argparse.ArgumentParser) -> None:
@@ -138,81 +179,104 @@ def _parser() -> argparse.ArgumentParser:
         help="seconds between resource samples of ROBIN and the machine; 0 = off (default 5)",
     )
 
+    p = sub.add_parser(
+        "fetch", help="download only the first hours of a public MinKNOW run (no login)"
+    )
+    p.add_argument(
+        "source",
+        help="run folder, or a folder above it: s3://ont-open-data/<dataset>/<run>/ "
+        "or https://<bucket>.s3.amazonaws.com/<prefix>",
+    )
+    p.add_argument("out_dir", type=Path, nargs="?", help="where to put the run (not with --list)")
+    p.add_argument("--hours", type=float, default=2.0, help="hours of the run to fetch (default 2)")
+    p.add_argument("--margin", type=float, default=0.1, help="extra share of chunks (default 0.1)")
+    p.add_argument("--with-fail", action="store_true", help="also fetch bam_fail")
+    p.add_argument("--with-index", action="store_true", help="also fetch the .bai indexes")
+    p.add_argument("--dry-run", action="store_true", help="show what would be fetched")
+    p.add_argument("--list", action="store_true", help="list the runs below SOURCE and stop")
+
     p = sub.add_parser("suite", help="run every case of a suite file; write a cohort for batman")
     p.add_argument("suite", type=Path, help="suite file (TOML): ROBIN, replay settings and cases")
     p.add_argument("out_dir", type=Path, help="new or empty output folder")
     return ap
 
 
+def _suite(args: argparse.Namespace) -> int:
+    suite = run_suite(load(args.suite), args.out_dir, say=_say)
+    _say(
+        f"done: {len(suite.cases) - suite.failed} of {len(suite.cases)} cases finished; "
+        f"next: batman validate --cohort {args.out_dir / 'cohort.csv'} ..."
+    )
+    return 1 if suite.failed else 0
+
+
+def _planned(args: argparse.Namespace) -> int:
+    plan = _plan_from(args.source, args)
+    for note in plan.notes:
+        _say(f"note: {note}")
+    if args.command == "plan":
+        if args.out:
+            args.out.write_text(plan.to_json())
+        else:
+            sys.stdout.write(plan.to_json())
+        _say(f"{len(plan.chunks)} chunks over {plan.duration_s / 3600:.2f} h ({plan.timing})")
+        return 0
+    if args.command == "replay":
+        result = replay(
+            plan,
+            args.watch_dir,
+            sample_id=args.sample_id,
+            speed=args.speed,
+            on_placed=_progress(len(plan.chunks)),
+        )
+        _say(f"done: T0 {result.t0}, largest lag {result.max_lag_s:.1f} s")
+        return 0
+    truth = Truth(args.family, args.cns5_type, args.mgmt) if args.family else None
+    record = run(
+        plan,
+        RobinConfig(
+            command=shlex.split(args.robin),
+            workflow=args.workflow,
+            target_panel=args.target_panel,
+            center=args.center,
+            reference=args.reference,
+            extra=args.robin_arg,
+        ),
+        RunOptions(
+            out_dir=args.out_dir,
+            sample_id=args.sample_id,
+            speed=args.speed,
+            warmup_s=args.warmup,
+            quiet_s=args.quiet_minutes * 60.0,
+            settle_timeout_s=args.settle_hours * 3600.0,
+            export=args.export,
+            python=shlex.split(args.python),
+            truth=truth,
+            run_id=args.run_id,
+            profile_interval_s=args.profile_interval,
+        ),
+    )
+    _say(
+        f"done: {record.chunks} chunks, T0 {record.t0}, sample folder(s) "
+        f"{', '.join(record.sample_dirs)}; see {args.out_dir / 'runner.json'}"
+    )
+    if record.profile:
+        p = record.profile
+        _say(
+            f"ROBIN: {p['robin_cpu_mean']:.1f} cores on average "
+            f"(peak {p['robin_cpu_peak']:.1f}), "
+            f"{p['robin_rss_peak_gib']:.1f} GiB peak; other load {p['other_cpu_mean']:.1f} "
+            f"cores on average (peak {p['other_cpu_peak']:.1f}) of {p['cpu_cores']}"
+        )
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Runs the command line; returns the exit code."""
     args = _parser().parse_args(argv)
+    commands = {"suite": _suite, "fetch": _fetch}
     try:
-        if args.command == "suite":
-            suite = run_suite(load(args.suite), args.out_dir, say=_say)
-            _say(
-                f"done: {len(suite.cases) - suite.failed} of {len(suite.cases)} cases finished; "
-                f"next: batman validate --cohort {args.out_dir / 'cohort.csv'} ..."
-            )
-            return 1 if suite.failed else 0
-        plan = _plan_from(args.source, args)
-        for note in plan.notes:
-            _say(f"note: {note}")
-        if args.command == "plan":
-            if args.out:
-                args.out.write_text(plan.to_json())
-            else:
-                sys.stdout.write(plan.to_json())
-            _say(f"{len(plan.chunks)} chunks over {plan.duration_s / 3600:.2f} h ({plan.timing})")
-            return 0
-        if args.command == "replay":
-            result = replay(
-                plan,
-                args.watch_dir,
-                sample_id=args.sample_id,
-                speed=args.speed,
-                on_placed=_progress(len(plan.chunks)),
-            )
-            _say(f"done: T0 {result.t0}, largest lag {result.max_lag_s:.1f} s")
-            return 0
-        truth = Truth(args.family, args.cns5_type, args.mgmt) if args.family else None
-        record = run(
-            plan,
-            RobinConfig(
-                command=shlex.split(args.robin),
-                workflow=args.workflow,
-                target_panel=args.target_panel,
-                center=args.center,
-                reference=args.reference,
-                extra=args.robin_arg,
-            ),
-            RunOptions(
-                out_dir=args.out_dir,
-                sample_id=args.sample_id,
-                speed=args.speed,
-                warmup_s=args.warmup,
-                quiet_s=args.quiet_minutes * 60.0,
-                settle_timeout_s=args.settle_hours * 3600.0,
-                export=args.export,
-                python=shlex.split(args.python),
-                truth=truth,
-                run_id=args.run_id,
-                profile_interval_s=args.profile_interval,
-            ),
-        )
-        _say(
-            f"done: {record.chunks} chunks, T0 {record.t0}, sample folder(s) "
-            f"{', '.join(record.sample_dirs)}; see {args.out_dir / 'runner.json'}"
-        )
-        if record.profile:
-            p = record.profile
-            _say(
-                f"ROBIN: {p['robin_cpu_mean']:.1f} cores on average "
-                f"(peak {p['robin_cpu_peak']:.1f}), "
-                f"{p['robin_rss_peak_gib']:.1f} GiB peak; other load {p['other_cpu_mean']:.1f} "
-                f"cores on average (peak {p['other_cpu_peak']:.1f}) of {p['cpu_cores']}"
-            )
-        return 0
+        return commands.get(args.command, _planned)(args)
     except RunnerError as e:
         _say(f"error: {e}")
         return 1

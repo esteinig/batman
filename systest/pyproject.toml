@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 [project]
 name = "robin-runner"
-version = "0.1.1"
+version = "0.2.0"
 description = "Replays a finished nanopore run in real time into ROBIN, for batman's system tests"
 readme = "README.md"
 license = "AGPL-3.0-or-later"

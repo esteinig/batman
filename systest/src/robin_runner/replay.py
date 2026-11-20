@@ -5,7 +5,8 @@ Replay starts now, which becomes the new sequencing start (T0). Each chunk is wr
 due, `offset / speed` seconds after T0, retimed so that the run looks as if it started at T0:
 read group `DT = T0`, `LB = sample ID`, and each read's `st` moved by the same amount (and
 compressed by `speed`). A chunk is written next to its final name as `<name>.part` and then
-renamed, so ROBIN never sees a half-written BAM.
+renamed, so ROBIN never sees a half-written BAM. A coordinate-sorted chunk gets its `.bai`
+index first, as MinKNOW writes it.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
-from robin_runner.bam import format_time, write_retimed
+from robin_runner.bam import format_time, index_if_sorted, write_retimed
 from robin_runner.errors import RunnerError
 from robin_runner.plan import Plan
 
@@ -126,6 +127,10 @@ def replay(
         dest.parent.mkdir(parents=True, exist_ok=True)
         part = dest.with_name(dest.name + ".part")
         reads = write_retimed(src, part, sample_id=sample_id, run_start=t0, retime=retime)
+        # Like MinKNOW: a sorted chunk arrives with its index, the index first.
+        index = index_if_sorted(part)
+        if index is not None:
+            index.replace(dest.with_name(dest.name + ".bai"))
         part.replace(dest)
         placed = Placed(
             path=chunk.path,

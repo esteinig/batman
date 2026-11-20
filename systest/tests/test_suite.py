@@ -100,3 +100,9 @@ def test_suite_files_are_checked(
 ) -> None:
     with pytest.raises(RunnerError, match=message):
         load(_suite(tmp_path, python, cases))
+
+
+def test_the_shipped_suites_parse() -> None:
+    for path in sorted((Path(__file__).parents[1] / "suites").glob("*.toml")):
+        assert len(load(path).cases) >= 1, path
+    assert len(load(Path(__file__).parents[1] / "suite.example.toml").cases) == 2

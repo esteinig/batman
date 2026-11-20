@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pysam
+from pysam.utils import SamtoolsError
 
 from robin_runner.errors import RunnerError
 
@@ -130,3 +131,17 @@ def write_retimed(
     except (OSError, ValueError) as e:
         raise RunnerError(f"{where}: could not write the replay copy ({e})") from e
     return n
+
+
+def index_if_sorted(path: Path) -> Path | None:
+    """Indexes a coordinate-sorted BAM as `<path>.bai`; returns the index, or `None` if unsorted."""
+    try:
+        with pysam.AlignmentFile(str(path), "rb", check_sq=False) as bam:
+            sort_order = bam.header.to_dict().get("HD", {}).get("SO")
+        if sort_order != "coordinate":
+            return None
+        index = path.with_name(path.name + ".bai")
+        pysam.index(str(path), str(index))
+    except (OSError, ValueError, SamtoolsError) as e:
+        raise RunnerError(f"{path}: could not index the replay copy ({e})") from e
+    return index

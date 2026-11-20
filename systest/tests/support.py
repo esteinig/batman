@@ -25,10 +25,13 @@ def write_bam(
     dt_tag: dt.datetime | None = T0,
     with_st: bool = True,
     with_rg: bool = True,
+    aligned: bool = False,
 ) -> Path:
     """A small unaligned BAM with one read per entry of `read_starts_min` (minutes after T0)."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    header: dict[str, object] = {"HD": {"VN": "1.6", "SO": "unknown"}}
+    header: dict[str, object] = {"HD": {"VN": "1.6", "SO": "coordinate" if aligned else "unknown"}}
+    if aligned:
+        header["SQ"] = [{"SN": "chr10", "LN": 133_797_422}]
     if with_rg:
         rg: dict[str, str] = {"ID": "run1_model", "DS": "runid=run1 basecall_model=dna_r10.4.1"}
         if dt_tag is not None:
@@ -42,6 +45,12 @@ def write_bam(
             a.query_name = f"{path.stem}_read{i}"
             a.query_sequence = "ACGT" * 10
             a.flag = 4
+            if aligned:
+                a.flag = 0
+                a.reference_id = 0
+                a.reference_start = 129_466_000 + 100 * i
+                a.cigarstring = "40M"
+                a.mapping_quality = 60
             a.query_qualities = pysam.qualitystring_to_array("I" * 40)
             if with_rg:
                 a.set_tag("RG", "run1_model")
