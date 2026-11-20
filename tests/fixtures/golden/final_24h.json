@@ -1893,52 +1893,59 @@
       "title": "Result summary"
     },
     {
-      "id": "classification",
+      "id": "timelines",
       "inclusion": "included",
       "note": "",
       "number": 2,
-      "title": "Classification detail"
+      "title": "Classifier timelines"
+    },
+    {
+      "id": "classification",
+      "inclusion": "included",
+      "note": "",
+      "number": 3,
+      "title": "Evidence by classifier"
     },
     {
       "id": "molecular",
       "inclusion": "included",
       "note": "MGMT promoter methylation, copy number, fusions and target coverage are not reported at this time point. They follow in the final report.",
-      "number": 3,
-      "title": "Molecular findings"
+      "number": 4,
+      "title": "Supplementary genomic and molecular analysis"
     },
     {
       "id": "quality",
       "inclusion": "included",
       "note": "",
-      "number": 4,
+      "number": 5,
       "title": "Sample and sequencing"
     },
     {
       "id": "method",
       "inclusion": "included",
       "note": "",
-      "number": 5,
+      "number": 6,
       "title": "Method, decision values and limitations"
     },
     {
       "id": "history",
       "inclusion": "included",
       "note": "",
-      "number": 6,
+      "number": 7,
       "title": "Report history"
     },
     {
       "id": "provenance",
       "inclusion": "included",
       "note": "",
-      "number": 7,
+      "number": 8,
       "title": "Data and provenance"
     },
     {
       "id": "glossary",
       "inclusion": "included",
       "note": "",
-      "number": 8,
+      "number": 9,
       "title": "Notes and glossary"
     }
   ]

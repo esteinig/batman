@@ -682,7 +682,7 @@ pub fn classifier_timeline(
 }
 
 /// CpG sites used over time per classifier, with the lowest data gate, headed by how many
-/// classifiers passed their gate at each time point (section 2).
+/// classifiers passed their gate at each time point (section 2, beside the overview).
 ///
 /// Implements: SRS-RPT-006
 #[must_use]

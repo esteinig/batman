@@ -69,7 +69,7 @@ override it with `review.toml` before it is issued.
 Renders a **draft** report for review: PDF/A-2a with PDF/UA-1, a DRAFT watermark on every page
 and no authorisation. The snapshot is decided again (so the panel check runs), and the request's
 `specimen.robin_sample_id` must equal the snapshot's sample ID or the render is refused (exit
-code 4). Earlier snapshots of the same run given with `--history` make up the time-point ladder in section 6. The timelines head every time point up to the report's own (the `[timepoints]` in `rules.toml` and any `--history` time points) with the call at that time point, worked out from the report's snapshot.
+code 4). Earlier snapshots of the same run given with `--history` make up the time-point ladder in section 7. The timelines head every time point up to the report's own (the `[timepoints]` in `rules.toml` and any `--history` time points) with the call at that time point, worked out from the report's snapshot.
 `--model` also writes the report model JSON. Both files are written once and read-only.
 
 ```sh
@@ -79,12 +79,16 @@ batman render --snapshot snap_2h.json --history snap_1h.json --request request.j
   --lab lab.toml --rules rules.toml --labels labels.csv -o draft_2h.pdf
 ```
 
-The draft lists notes for the reviewer on page 1, for example unapproved rules or that the
+Page 1 is the result and its authorisation: the headline, the classifier table, the clinical
+details, the comment and the signatures. Page 2 has the timeline of the methylation call and the
+timeline of CpG sites used. Each classifier's evidence follows on its own page (section 3), then
+the supplementary genomic and molecular analysis (section 4), and every later section starts a
+new page. The draft lists notes for the reviewer on page 1, for example unapproved rules or that the
 laboratory's fonts were not supplied (`[report] fonts_dir` in `lab.toml`) and embedded fallback
 fonts were used. The same inputs always give a byte-identical PDF.
 
 With `--type final` the draft is the final report: page 1 gets the integrated diagnosis box
-(filled from `review.toml`) and a summary of the molecular findings, and section 3 prints the
+(filled from `review.toml`) and a summary of the molecular findings, and section 4 prints the
 MGMT gauge, the copy number arm chart and gene table, the fusions with their read support, the
 target coverage and the ROBIN version and asset check. The time-point ladder and the table of
 agreement with each issued provisional and interim report of the specimen are read from the
@@ -170,7 +174,7 @@ batman authorise --snapshot snap_2h.json --request request.json --lab lab.toml -
 
 Issues the next version of an issued report, with the same checks except the age of the data.
 The request must be for the same patient and specimen, the snapshot of the same sample, and the
-kind the same. Page 1 states which version it replaces and why; section 6 lists every version.
+kind the same. Page 1 states which version it replaces and why; section 7 lists every version.
 The replaced version gets `superseded.json` and a SUPERSEDED copy of its PDF; its own files are
 never changed.
 

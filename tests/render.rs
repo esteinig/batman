@@ -176,6 +176,70 @@ fn every_page_carries_the_frame_and_the_watermark() {
     assert!(first.contains("Not authorised"));
 }
 
+/// Verifies: SRS-RPT-009
+#[test]
+fn each_section_and_each_classifier_starts_its_own_page() {
+    let dir = tempfile::tempdir().unwrap();
+    let snaps = snapshots(dir.path(), &["2h"]);
+    let d = render(
+        &snaps[0],
+        &[],
+        &fixture("config/labels.csv"),
+        &fixture("config/lab.toml"),
+    );
+    let pages: Vec<String> = d.rendered.pages.iter().map(|p| squash(p)).collect();
+    let on = |needle: &str| {
+        pages
+            .iter()
+            .position(|p| p.contains(needle))
+            .unwrap_or_else(|| panic!("{needle:?} on no page"))
+    };
+    // Page 1: the result and its sign-off; page 2: both timelines.
+    for want in [
+        "1 Result summary",
+        "Clinical details",
+        "Authorised by",
+        "Not authorised",
+    ] {
+        assert_eq!(on(want), 0, "{want:?} not on page 1");
+    }
+    assert!(!pages[0].contains("Timeline of the methylation call"));
+    for want in [
+        "2 Classifier timelines",
+        "Timeline of the methylation call",
+        "Timeline of CpG sites used",
+    ] {
+        assert_eq!(on(want), 1, "{want:?} not on page 2");
+    }
+    // One page per classifier, in order, each under its numbered heading.
+    let parts = [
+        "3.1 Sturgeon",
+        "3.2 NanoDX",
+        "3.3 PanNanoDX",
+        "3.4 Random forest",
+    ];
+    assert_eq!(on("3 Evidence by classifier"), on(parts[0]));
+    for (i, part) in parts.iter().enumerate() {
+        assert_eq!(on(part), 2 + i, "{part:?}");
+    }
+    // The gated molecular statement shares its page with sample and sequencing; every later
+    // section starts a new page.
+    let gated = on("4 Supplementary genomic and molecular analysis");
+    assert_eq!(gated, 2 + parts.len());
+    assert_eq!(on("5 Sample and sequencing"), gated);
+    let mut last = gated;
+    for heading in [
+        "6 Method, decision values and limitations",
+        "7 Report history",
+        "8 Data and provenance",
+        "9 Notes and glossary",
+    ] {
+        let page = on(heading);
+        assert!(page > last, "{heading:?} does not start a new page");
+        last = page;
+    }
+}
+
 /// Verifies: SRS-RND-002
 #[test]
 fn the_same_inputs_give_the_same_pdf_bytes() {
@@ -336,8 +400,8 @@ fn timelines_name_the_call_at_every_time_point() {
     let last = sturgeon.markers.last().unwrap();
     assert_eq!(last.lines, ["97.0 High", "7,200 CpG", "7 updates ✔"]);
     assert!(last.strong);
-    // The page carries the calls as text.
-    let first = squash(&d.rendered.pages[0]);
-    assert!(first.contains("T0+2h · this report"), "{first}");
-    assert!(first.contains("No call"));
+    // Page 2, the timelines page, carries the calls as text.
+    let second = squash(&d.rendered.pages[1]);
+    assert!(second.contains("T0+2h · this report"), "{second}");
+    assert!(second.contains("No call"));
 }

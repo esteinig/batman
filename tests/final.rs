@@ -246,6 +246,39 @@ fn molecular_results_are_taken_as_at_the_cut_off() {
     assert!(json.get("molecular").is_none());
 }
 
+/// The final report's pages: the result on page 1, the molecular parts each on a page of
+/// their own.
+fn assert_final_layout(pages: &[String]) {
+    let pages: Vec<String> = pages.iter().map(|p| squash(p)).collect();
+    // The page each needle is on; usize::MAX (never in order) when it is on none.
+    let on = |needle: &str| {
+        pages
+            .iter()
+            .position(|p| p.contains(needle))
+            .unwrap_or(usize::MAX)
+    };
+    for want in [
+        "INTEGRATED DIAGNOSIS",
+        "Molecular finding (section 4)",
+        "Clinical details",
+    ] {
+        assert_eq!(on(want), 0, "{want:?} not on page 1");
+    }
+    let mgmt = on("4.1 MGMT promoter methylation");
+    assert!(mgmt < pages.len(), "no MGMT part");
+    assert_eq!(on("4 Supplementary genomic and molecular analysis"), mgmt);
+    let order = [
+        mgmt,
+        on("4.2 Copy number"),
+        on("4.3 Fusions"),
+        on("5 Sample and sequencing"),
+    ];
+    assert!(
+        order.windows(2).all(|w| w[0] < w[1]) && order[3] < pages.len(),
+        "MGMT, copy number, fusions and the next section do not each start a page: {order:?}"
+    );
+}
+
 /// Verifies: SRS-RPT-011, SRS-RPT-012, SRS-RPT-009, SRS-DEC-008, SRS-DEC-009, SRS-DEC-010, SRS-DEC-011
 #[test]
 fn final_draft_prints_molecular_findings_and_the_integrated_diagnosis() {
@@ -280,10 +313,11 @@ fn final_draft_prints_molecular_findings_and_the_integrated_diagnosis() {
         m.agreement_note,
         "No provisional or interim report of this specimen has been issued."
     );
+    assert_final_layout(&d.rendered.pages);
     let text = squash(&d.rendered.pages.join(" "));
     for want in [
         "INTEGRATED DIAGNOSIS",
-        "3 Molecular findings",
+        "4 Supplementary genomic and molecular analysis",
         "MGMT promoter methylation: Methylated",
         "FGFR3::TACC3",
         "EGFR",

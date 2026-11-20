@@ -7,6 +7,12 @@
 
 #let title(s) = heading(level: 1)[#s.number #h(4pt) #s.title]
 
+// A numbered part of a section that starts its own page (3.1 Sturgeon, 4.2 Copy number).
+#let part(s, n, name) = heading(level: 2)[#s.number.#n #h(4pt) #name]
+
+// Section number of a section by id, for cross-references in the text.
+#let number-of(d, id) = d.sections.find(x => x.id == id).number
+
 #let notes(d) = if d.report.status == "draft" and d.notes.len() > 0 {
   block(
     width: 100%,
@@ -61,16 +67,14 @@
     table(
       columns: (auto, 1fr),
       ..plain,
-      head[Molecular finding (section 3)][Result],
+      head[Molecular finding (section #number-of(d, "molecular"))][Result],
       ..d.molecular.summary.map(r => (text(weight: "bold", r.at(0)), r.at(1))).flatten(),
     )
     if d.agreement_line != "" { text(size: 8pt, d.agreement_line) }
     v(2pt)
   }
   classifier-table(d.classifiers)
-  v(2pt)
-  chart(d.charts.overview, height: 36mm)
-  v(2pt)
+  v(4pt)
   grid(
     columns: (1fr, 1.3fr),
     column-gutter: 14pt,
@@ -89,36 +93,43 @@
   notes(d)
 }
 
-#let classification(d, meta, s) = {
-  pagebreak(weak: true)
+// Page 2: the methylation call over time and the CpG sites behind it, on one page.
+#let timelines(d, meta, s) = {
   title(s)
-  for c in d.classifiers {
-    block(breakable: false)[
-      #heading(level: 2, c.name)
-      #grid(
-        columns: (1fr, 1fr),
-        column-gutter: 12pt,
-        pairs((
-          ("Result", c.status),
-          ("Top class (ROBIN label)", c.raw_label),
-          ("Harmonised (CNS5)", [#c.call \ #c.family]),
-          ("Score (0–100)", c.score),
-          ("Tier", c.tier),
-        )),
-        pairs((
-          ("CpG sites", c.cpgs),
-          ("Data gate", c.gate),
-          ("Stability", c.stable),
-          ("First reportable", c.first_reportable),
-          ("Latest update", c.updated),
-        )),
-      )
-      #v(2pt)
-      #if c.top5.len() > 0 { top5-table(c.top5) }
-      #chart(c.trend, height: 36mm)
-    ]
+  chart(d.charts.overview, height: 60mm)
+  v(8pt)
+  chart(d.charts.depth, height: 44mm)
+}
+
+// One page per classifier: its result, its top five classes and its own timeline.
+#let classification(d, meta, s) = {
+  title(s)
+  for (i, c) in d.classifiers.enumerate() {
+    if i > 0 { pagebreak(weak: true) }
+    part(s, i + 1, c.name)
+    grid(
+      columns: (1fr, 1fr),
+      column-gutter: 12pt,
+      pairs((
+        ("Result", c.status),
+        ("Top class (ROBIN label)", c.raw_label),
+        ("Harmonised (CNS5)", [#c.call \ #c.family]),
+        ("Score (0–100)", c.score),
+        ("Tier", c.tier),
+      )),
+      pairs((
+        ("CpG sites", c.cpgs),
+        ("Data gate", c.gate),
+        ("Stability", c.stable),
+        ("First reportable", c.first_reportable),
+        ("Latest update", c.updated),
+      )),
+    )
+    v(4pt)
+    if c.top5.len() > 0 { top5-table(c.top5) }
+    v(4pt)
+    chart(c.trend, height: 72mm)
   }
-  chart(d.charts.depth, height: 36mm)
 }
 
 #let molecular(d, meta, s) = {
@@ -133,10 +144,9 @@
     return
   }
   let m = d.molecular
-  pagebreak(weak: true)
   title(s)
   block(breakable: false)[
-    #heading(level: 2)[MGMT promoter methylation: #m.mgmt.status]
+    #part(s, 1)[MGMT promoter methylation: #m.mgmt.status]
     #if m.mgmt.gauge != none { mgmt-gauge(m.mgmt.gauge) }
     #if m.mgmt.rows.len() > 0 { pairs(m.mgmt.rows) }
   ]
@@ -161,7 +171,8 @@
       }
     ]
   }
-  heading(level: 2)[Copy number]
+  pagebreak(weak: true)
+  part(s, 2)[Copy number]
   block(breakable: false)[
     #text(weight: "bold")[Arm-level changes:] #m.cnv.events
     #if m.cnv.signatures.len() > 0 [ \ #text(weight: "bold")[Findings:] #m.cnv.signatures.join("; ")]
@@ -177,7 +188,8 @@
   }
   if m.cnv.rows.len() > 0 { pairs(m.cnv.rows) }
   if m.cnv.review != "" { text(size: 8pt, m.cnv.review) }
-  heading(level: 2)[Fusions]
+  pagebreak(weak: true)
+  part(s, 3)[Fusions]
   [#m.fusions.summary]
   if m.fusions.rows.len() > 0 {
     table(
@@ -190,7 +202,7 @@
   set text(size: 8pt)
   list(..m.fusions.notes)
   set text(size: 9pt)
-  heading(level: 2)[Target coverage]
+  part(s, 4)[Target coverage]
   pairs(m.coverage.rows)
   if m.coverage.low.len() > 0 {
     table(
@@ -200,7 +212,7 @@
       ..m.coverage.low.flatten(),
     )
   }
-  heading(level: 2)[ROBIN version and model assets]
+  part(s, 5)[ROBIN version and model assets]
   pairs(m.robin)
   if m.excluded.len() > 0 {
     text(size: 8pt, weight: "bold")[Not used (written after the cut-off):]
@@ -292,7 +304,6 @@
 }
 
 #let provenance(d, meta, s) = {
-  pagebreak(weak: true)
   title(s)
   let mono = d.style.fonts.mono
   heading(level: 2)[batman]
@@ -319,7 +330,7 @@
   set text(size: 8.5pt)
   terms(
     terms.item[Score][Classifier output for a class on a 0–100 scale. Sturgeon, NanoDX and PanNanoDX report 0–1 and are multiplied by 100; the random forest reports 0–100.],
-    terms.item[Tier][High or medium when the top score is at or above the classifier's threshold in section 5, otherwise low.],
+    terms.item[Tier][High or medium when the top score is at or above the classifier's threshold in section #number-of(d, "method"), otherwise low.],
     terms.item[Data gate][Minimum number of CpG sites a classifier must have used for its result to count.],
     terms.item[Stable][The top class has been the same for at least the required number of updates and minutes.],
     terms.item[Concordant][Enough contributing classifiers are high and stable in one class and none in another.],
@@ -329,8 +340,20 @@
   )
 }
 
+// Every section after the summary starts a new page, so that page 1 is the result and its
+// authorisation, page 2 the timelines, and each later section is found by its heading. Only
+// a gated molecular section, a short statement, shares its page with the section after it.
+#let new-page(d, s) = {
+  if s.id == "summary" { return false }
+  let i = d.sections.position(x => x.id == s.id)
+  let before = d.sections.at(i - 1)
+  not (before.id == "molecular" and (before.inclusion == "gated" or d.molecular == none))
+}
+
 #let section(d, meta, s) = {
+  if new-page(d, s) { pagebreak(weak: true) }
   if s.id == "summary" { summary(d, meta, s) }
+  else if s.id == "timelines" { timelines(d, meta, s) }
   else if s.id == "classification" { classification(d, meta, s) }
   else if s.id == "molecular" { molecular(d, meta, s) }
   else if s.id == "quality" { quality(d, meta, s) }

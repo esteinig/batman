@@ -76,7 +76,7 @@ pub struct ReportModel {
     pub sections: Vec<Section>,
     /// Final report: the layered integrated diagnosis.
     pub integrated: Option<IntegratedBlock>,
-    /// Final report: MGMT, copy number, fusions and coverage (section 3).
+    /// Final report: MGMT, copy number, fusions and coverage (section 4).
     pub molecular: Option<MolecularBlock>,
     /// Final report: agreement with each issued provisional or interim report of the specimen.
     pub agreement: Vec<AgreementRow>,
@@ -245,7 +245,7 @@ pub struct Timing {
     pub line: String,
 }
 
-/// One classifier row (page 1 and section 2).
+/// One classifier row (page 1 and section 3).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ClassifierRow {
     /// Classifier name.
@@ -293,7 +293,7 @@ pub struct TopClass {
     pub score: String,
 }
 
-/// Charts on page 1 and in section 2.
+/// Charts on page 2 and in section 3.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Charts {
     /// Top-class score of every classifier.
@@ -332,7 +332,7 @@ pub struct RunBlock {
     pub qc: Vec<[String; 2]>,
 }
 
-/// Decision values in force (section 5).
+/// Decision values in force (section 6).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Method {
     /// Rules version.
@@ -650,7 +650,7 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
         (false, _, _) => String::new(),
         (true, 0, _) => agreement_note.clone(),
         (true, n, 0) => format!(
-            "Consistent with {} issued earlier report{} of this specimen (section 6).",
+            "Consistent with {} issued earlier report{} of this specimen (section 7).",
             if n == 1 {
                 "the".to_owned()
             } else {
@@ -659,7 +659,7 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
             if n == 1 { "" } else { "s" }
         ),
         (true, n, d) => format!(
-            "DIFFERS from {d} of {n} issued earlier report{} of this specimen (section 6).",
+            "DIFFERS from {d} of {n} issued earlier report{} of this specimen (section 7).",
             if n == 1 { "" } else { "s" }
         ),
     };
@@ -788,7 +788,7 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
     })
 }
 
-/// Sequencing quality rows for section 4, from the coverage files at the cut-off.
+/// Sequencing quality rows for section 5, from the coverage files at the cut-off.
 fn run_qc(proposal: &ProposedResult) -> Vec<[String; 2]> {
     let Some(c) = proposal
         .molecular

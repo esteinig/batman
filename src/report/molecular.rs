@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! The final report's molecular findings (section 3), its integrated diagnosis and its
+//! The final report's molecular findings (section 4), its integrated diagnosis and its
 //! agreement with the provisional reports of the same specimen, formatted for the templates.
 
 use std::fmt::Write as _;
@@ -521,7 +521,7 @@ pub fn integrated(review: Option<&Reviewed>) -> IntegratedBlock {
                     [
                         (*l).to_owned(),
                         if v.trim().is_empty() {
-                            "See section 3".to_owned()
+                            "See section 4".to_owned()
                         } else {
                             v.trim().to_owned()
                         },
@@ -558,7 +558,7 @@ fn signed(v: f64) -> String {
     }
 }
 
-/// Builds section 3 from the decision and the snapshot.
+/// Builds section 4 from the decision and the snapshot.
 ///
 /// Implements: SRS-RPT-011
 #[must_use]

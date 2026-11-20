@@ -160,8 +160,20 @@ point gets a column of equal width with the time point at its centre (time is li
 neighbouring time points, and the half column after the last one holds its labels), a heading
 card with the top-ranking call, and a large haloed point per classifier labelled with its
 statistics; points that support the call (overview), are reportable (classifier timelines) or
-are past their data gate (CpG timeline) are ringed. Page 1 shows the overview timeline in place
-of the ladder chips; the ladder table stays in section 6.
+are past their data gate (CpG timeline) are ringed. Page 2 shows the overview timeline and the
+CpG timeline together, and each classifier's timeline is on its own evidence page in section 3;
+the ladder table is in section 7.
+
+Page layout (SRS-RPT-009): page 1 is the result and its authorisation (integrated diagnosis on a
+final report, the headline box, the molecular summary, the classifier table, the clinical details,
+the comment and the signatures). Page 2 is the two timelines. Every later section starts a new
+page under a full-width heading bar: one page per classifier (3.1 to 3.4), then the
+supplementary genomic and molecular analysis (4.1 MGMT, 4.2 copy number, and 4.3 to 4.5 fusions,
+coverage and ROBIN on new pages), sample and sequencing, method, history, provenance and
+glossary. In provisional and interim reports the molecular analysis is a gated statement that
+shares its page with sample and sequencing. The page rule is in the template
+(`templates/lib/sections.typ`, `new-page`); the registry in `report::sections` gives the order
+and numbers.
 
 ### 5.5 Review, store and manifest
 

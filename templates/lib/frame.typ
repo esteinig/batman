@@ -99,13 +99,15 @@
     background: watermark(d),
   )
   show heading: set text(font: d.style.fonts.heading)
+  // Section headings are full-width bars, and the parts that start their own page (each
+  // classifier, MGMT, copy number) are ruled, so that every page says what it holds.
   show heading.where(level: 1): it => {
     set text(size: 12pt, weight: "bold")
-    block(above: 10pt, below: 6pt, it)
+    block(width: 100%, above: 10pt, below: 8pt, inset: (x: 6pt, y: 5pt), fill: luma(232), stroke: (left: 3pt + black), it)
   }
   show heading.where(level: 2): it => {
-    set text(size: 10pt, weight: "bold")
-    block(above: 8pt, below: 4pt, it)
+    set text(size: 10.5pt, weight: "bold")
+    block(width: 100%, above: 10pt, below: 6pt, inset: (bottom: 3pt), stroke: (bottom: 0.8pt + black), it)
   }
   body
 }

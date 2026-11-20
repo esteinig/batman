@@ -3,7 +3,7 @@ kind = "srs"
 title = "Final report content"
 status = "draft"
 text = """
-A final report prints the layered integrated diagnosis (WHO CNS5: integrated diagnosis, histopathological classification, CNS WHO grade, molecular information) from the review on page 1 with a summary of the molecular findings, and section 3 in full: the MGMT status with a 0–100 % gauge showing the cut-off and borderline zone, the copy number events with an arm chart around 0 with the gain and loss lines and the gene table, the reported fusions with reads and spans, target coverage, and the ROBIN version, exporter and asset check, with the rules applied. An issued final report carries no watermark.
+A final report prints the layered integrated diagnosis (WHO CNS5: integrated diagnosis, histopathological classification, CNS WHO grade, molecular information) from the review on page 1 with a summary of the molecular findings, and section 4 in full: the MGMT status with a 0–100 % gauge showing the cut-off and borderline zone, the copy number events with an arm chart around 0 with the gain and loss lines and the gene table, the reported fusions with reads and spans, target coverage, and the ROBIN version, exporter and asset check, with the rules applied. An issued final report carries no watermark.
 """
 source = ["Plan §3.1", "Plan §4.4", "Plan §8.3"]
 verification = "test"

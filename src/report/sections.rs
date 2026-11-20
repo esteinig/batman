@@ -44,41 +44,48 @@ pub fn cns_sections(kind: ReportKind) -> Vec<Section> {
         section(1, "summary", "Result summary", Inclusion::Included, ""),
         section(
             2,
-            "classification",
-            "Classification detail",
+            "timelines",
+            "Classifier timelines",
             Inclusion::Included,
             "",
         ),
         section(
             3,
+            "classification",
+            "Evidence by classifier",
+            Inclusion::Included,
+            "",
+        ),
+        section(
+            4,
             "molecular",
-            "Molecular findings",
+            "Supplementary genomic and molecular analysis",
             gated_molecular,
             "MGMT promoter methylation, copy number, fusions and target coverage are not reported at this time point. They follow in the final report.",
         ),
         section(
-            4,
+            5,
             "quality",
             "Sample and sequencing",
             Inclusion::Included,
             "",
         ),
         section(
-            5,
+            6,
             "method",
             "Method, decision values and limitations",
             Inclusion::Included,
             "",
         ),
-        section(6, "history", "Report history", Inclusion::Included, ""),
+        section(7, "history", "Report history", Inclusion::Included, ""),
         section(
-            7,
+            8,
             "provenance",
             "Data and provenance",
             Inclusion::Included,
             "",
         ),
-        section(8, "glossary", "Notes and glossary", Inclusion::Included, ""),
+        section(9, "glossary", "Notes and glossary", Inclusion::Included, ""),
     ]
 }
 
@@ -105,7 +112,7 @@ pub const INTENDED_USE: &str = "batman reports DNA methylation-based CNS tumour 
 pub const METHOD: &str = "Tumour DNA is sequenced on an Oxford Nanopore device with adaptive sampling over the rCNS2 panel. ROBIN calls CpG methylation in real time and classifies it with Sturgeon, NanoDX, PanNanoDX and a random forest. batman freezes the classifier results at the report time point, applies the laboratory's data gates, confidence tiers and stability rules, harmonises the class labels to WHO CNS5, and proposes an integrated result for review by a pathologist.";
 
 /// Method of the final report's molecular findings.
-pub const METHOD_FINAL: &str = "For the final report batman also reads ROBIN's MGMT promoter result, its normalised copy number track and fusion candidates (exported from ROBIN's own files by the exporter built into batman) and its target coverage, taken as at the data cut-off. batman calls MGMT status, arm-level and focal copy number changes and reportable fusions itself with the laboratory's rules in section 3; ROBIN's own MGMT status is shown beside batman's.";
+pub const METHOD_FINAL: &str = "For the final report batman also reads ROBIN's MGMT promoter result, its normalised copy number track and fusion candidates (exported from ROBIN's own files by the exporter built into batman) and its target coverage, taken as at the data cut-off. batman calls MGMT status, arm-level and focal copy number changes and reportable fusions itself with the laboratory's rules in section 4; ROBIN's own MGMT status is shown beside batman's.";
 
 /// Further limitations of the final report.
 pub const LIMITATIONS_FINAL: [&str; 3] = [
@@ -132,12 +139,26 @@ mod tests {
     #[test]
     fn provisional_reports_gate_molecular_findings_and_final_reports_print_them() {
         let sections = cns_sections(ReportKind::Provisional);
-        assert_eq!(sections.len(), 8);
+        assert_eq!(sections.len(), 9);
         assert_eq!(
             sections.iter().map(|s| s.number).collect::<Vec<_>>(),
-            [1, 2, 3, 4, 5, 6, 7, 8]
+            [1, 2, 3, 4, 5, 6, 7, 8, 9]
         );
-        let molecular = &sections[2];
+        assert_eq!(
+            sections.iter().map(|s| s.id).collect::<Vec<_>>(),
+            [
+                "summary",
+                "timelines",
+                "classification",
+                "molecular",
+                "quality",
+                "method",
+                "history",
+                "provenance",
+                "glossary"
+            ]
+        );
+        let molecular = &sections[3];
         assert_eq!(molecular.id, "molecular");
         assert_eq!(molecular.inclusion, Inclusion::Gated);
         assert!(molecular.note.contains("final report"));

@@ -3,7 +3,7 @@ kind = "srs"
 title = "Section registry"
 status = "draft"
 text = """
-Reports follow a fixed CNS methylation section list: result summary, classification detail, molecular findings, sample and sequencing, method and limitations, report history, data and provenance, notes and glossary. Molecular findings are gated in provisional and interim reports with a statement that they follow in the final report.
+Reports follow a fixed CNS methylation section list: result summary, classifier timelines, evidence by classifier, supplementary genomic and molecular analysis, sample and sequencing, method and limitations, report history, data and provenance, notes and glossary. Page 1 holds the result summary with the clinical details, comment and signatures; page 2 the timeline of the methylation call and the timeline of CpG sites used; then each classifier's evidence on its own page, headed with its number and name. Every section after the summary starts a new page under a full-width heading, and the MGMT, copy number and fusion parts of the molecular analysis each start a new page. The molecular analysis is gated in provisional and interim reports with a statement that it follows in the final report; the gated statement shares its page with the next section.
 """
 source = ["Plan §4.4", "Plan §7.6"]
 verification = "test"
