@@ -19,6 +19,7 @@ pass_only = false
 warmup_s = 60         # ROBIN's start-up before T0
 quiet_minutes = 10    # ROBIN counts as finished after this long without new output
 settle_hours = 6      # longest wait for that
+profile_interval_s = 5   # samples of ROBIN's CPU, memory and I/O against the machine; 0 = off
 export = "robin_export.py"   # batman exporter -o robin_export.py
 python = "conda run --no-capture-output -n robin-fork python"
 

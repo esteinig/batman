@@ -12,6 +12,9 @@ robin-runner run RUN_DIR|plan.json OUT_DIR --sample-id ID [--robin CMD] [--expor
 robin-runner suite suite.toml OUT_DIR                     # several cases; OUT_DIR/cohort.csv
 ```
 
+`run` and `suite` also profile ROBIN's analyses (CPU, memory, I/O per process group) against the
+rest of the machine's load: `profile.csv`, `profile_groups.csv` and a summary in `runner.json`.
+
 Install it in ROBIN's environment (`pip install ./systest`). See
 [System tests](../docs/src/developer-guide/system-tests.md) for set-up, the suite file, what
 `runner.json` records and the limits of a simulated run.

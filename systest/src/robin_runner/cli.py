@@ -131,6 +131,12 @@ def _parser() -> argparse.ArgumentParser:
         "--mgmt", default="", choices=["", "methylated", "unmethylated"], help="known MGMT status"
     )
     p.add_argument("--run-id", help="run ID in cohort.csv (default: the sample ID)")
+    p.add_argument(
+        "--profile-interval",
+        type=float,
+        default=5.0,
+        help="seconds between resource samples of ROBIN and the machine; 0 = off (default 5)",
+    )
 
     p = sub.add_parser("suite", help="run every case of a suite file; write a cohort for batman")
     p.add_argument("suite", type=Path, help="suite file (TOML): ROBIN, replay settings and cases")
@@ -191,12 +197,21 @@ def main(argv: Sequence[str] | None = None) -> int:
                 python=shlex.split(args.python),
                 truth=truth,
                 run_id=args.run_id,
+                profile_interval_s=args.profile_interval,
             ),
         )
         _say(
             f"done: {record.chunks} chunks, T0 {record.t0}, sample folder(s) "
             f"{', '.join(record.sample_dirs)}; see {args.out_dir / 'runner.json'}"
         )
+        if record.profile:
+            p = record.profile
+            _say(
+                f"ROBIN: {p['robin_cpu_mean']:.1f} cores on average "
+                f"(peak {p['robin_cpu_peak']:.1f}), "
+                f"{p['robin_rss_peak_gib']:.1f} GiB peak; other load {p['other_cpu_mean']:.1f} "
+                f"cores on average (peak {p['other_cpu_peak']:.1f}) of {p['cpu_cores']}"
+            )
         return 0
     except RunnerError as e:
         _say(f"error: {e}")

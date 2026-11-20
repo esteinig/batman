@@ -26,12 +26,39 @@ finished run ──▶ plan ──▶ replay (real time, retimed to now) ──�
 | Replay | Replay start is the new sequencing start (T0). Each chunk is copied into the watch folder when due, `offset / speed` after T0. In the copy, every read group gets `DT = T0` and `LB = <sample ID>`, and each read's `st` moves with the run. The chunk is written as `<name>.part` and then renamed, so ROBIN never reads a half-written BAM |
 | Settle | After the last chunk, the runner waits until ROBIN's output has been quiet for 10 minutes (by default), then stops ROBIN as Ctrl-C would |
 | Export | Optionally, batman's `robin_export.py` runs on the sample folder, writing `batman_export.json` |
+| Profile | Every 5 s (by default) the runner samples ROBIN's whole process tree against the machine. That is CPU in cores, resident memory and disk I/O, in total and per group, alongside total CPU, memory and load average. The rest of the machine, minus ROBIN, is the other load |
 | Record | `runner.json` records the source run, T0, speed and ROBIN's command and version. It also has each chunk's due and actual time, the largest lag, ROBIN's exit code and the sample folders. With a known diagnosis, `cohort.csv` is written for `batman validate` |
 
 Because T0 is the replay start, ROBIN's `master.csv` reports the new start, its classifier
 timestamps are wall-clock time, and its files are written in real time. batman's snapshots at
 30m, 2h, 24h and so on therefore see what a live run would have shown at those times. A new
 sample ID keeps the replay apart from the original run in ROBIN's work folder.
+
+## Resource profile
+
+The profile shows how much of the machine ROBIN's analyses take while a run is going, and how
+much else was competing with them. It helps size the analysis machine, and it explains a slow
+call: was ROBIN busy, or was something else?
+
+| File | Content |
+|---|---|
+| `profile.csv` | One row per sample: phase (`warmup`, `replay`, `settle`), ROBIN's CPU in cores, memory (GiB), process count and cumulative read/write (MiB), the machine's CPU in cores, memory in use and 1-minute load, and the other load (machine minus ROBIN) |
+| `profile_groups.csv` | One row per sample and group: CPU, memory and process count |
+| `runner.json` → `profile` | Means and peaks: ROBIN's CPU and memory, the other load, ROBIN's share of the machine's CPU, and the groups by mean CPU |
+
+ROBIN's processes are its process tree plus anything in its session. Groups name what runs:
+
+- Ray workers show their task, such as `ray::TypeProcessor.process`.
+- `ray (idle workers)` covers workers with nothing to do.
+- `ray (system)` covers Ray's own daemons.
+- `robin (driver)` is ROBIN's main process.
+- Any other process, such as samtools or modkit, is named by its executable.
+
+Work done outside the tree counts as other load. An example is a Docker container started
+through the Docker daemon.
+
+Set the interval with `--profile-interval` (`profile_interval_s` in a suite), and use `0` to
+turn the profiler off. The suite's `suite.json` repeats each case's means and peaks.
 
 ## Setting up the ROBIN fork
 
@@ -95,6 +122,8 @@ continues; the exit status is 1 if any case failed.
 - **The reads are patient data.** The replay rewrites sample IDs and times, not the sequence.
   Keep the inputs and outputs on the laboratory's systems, and use run IDs (never patient
   identifiers) as sample IDs.
+- **The profile is sampled.** CPU is averaged over each interval, and processes that start and
+  finish between two samples are missed. Use a shorter interval to see short analyses.
 - **No substitute for a live run.** MinKNOW's own chunking, adaptive sampling and the
   sequencer's load are not simulated. The first live runs are still verified separately.
 

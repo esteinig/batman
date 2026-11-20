@@ -1,20 +1,28 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 [project]
 name = "robin-runner"
-version = "0.1.0"
+version = "0.1.1"
 description = "Replays a finished nanopore run in real time into ROBIN, for batman's system tests"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
 authors = [{ name = "esteinig" }]
 requires-python = ">=3.12"
 # pysam is already in ROBIN's environment, where the runner is meant to run.
-dependencies = ["pysam>=0.22"]
+dependencies = [
+    "psutil>=7.2.2",
+    "pysam>=0.22",
+]
 
 [project.scripts]
 robin-runner = "robin_runner.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8.3", "ruff>=0.8", "mypy>=1.13"]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "types-psutil>=7.2.2.20261111",
+]
 
 [build-system]
 requires = ["hatchling>=1.25"]

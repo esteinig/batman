@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -39,6 +40,10 @@ def stop(*_: object) -> None:
 
 
 signal.signal(signal.SIGINT, stop)
+# An analysis worker in ROBIN's process tree, busy enough for the profiler to see.
+worker = subprocess.Popen(
+    [sys.executable, "-c", "import time\nwhile True:\n    sum(range(10000)); time.sleep(0.001)"]
+)
 print(f"watching {watch}", flush=True)
 seen: set[Path] = set()
 while state["running"]:
@@ -57,4 +62,6 @@ while state["running"]:
         (sample / "master.csv").write_text(f"run_time,analysis_panel\n['{rg['DT']}'],rCNS2\n")
         print(f"processed {bam.name}", flush=True)
     time.sleep(0.05)
+worker.terminate()
+worker.wait()
 print("stopped", flush=True)

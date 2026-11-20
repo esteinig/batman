@@ -16,6 +16,7 @@ pass_only = false
 warmup_s = 60
 quiet_minutes = 10
 settle_hours = 6
+profile_interval_s = 5  # resource samples of ROBIN vs the machine; 0 turns it off
 export = "robin_export.py"                         # from `batman exporter -o robin_export.py`
 python = "conda run --no-capture-output -n robin-fork python"
 
@@ -76,6 +77,7 @@ class Suite:
     export: Path | None
     python: list[str]
     cases: list[Case]
+    profile_interval_s: float = 5.0
 
 
 @dataclass
@@ -101,6 +103,7 @@ REPLAY_KEYS = {
     "settle_hours",
     "export",
     "python",
+    "profile_interval_s",
 }
 CASE_KEYS = {"run_id", "run_dir", "family", "type", "mgmt"}
 
@@ -178,6 +181,7 @@ def load(path: Path) -> Suite:
         export=rel(rep.get("export")),
         python=shlex.split(str(rep["python"])) if rep.get("python") else [],
         cases=cases,
+        profile_interval_s=float(rep.get("profile_interval_s", 5.0)),
     )
 
 
@@ -204,10 +208,21 @@ def run_suite(
                 export=suite.export,
                 truth=case.truth,
                 run_id=case.run_id,
+                profile_interval_s=suite.profile_interval_s,
                 **({"python": suite.python} if suite.python else {}),
             )
             r = run(plan, suite.robin, opts)
             entry.update(status=r.status, t0=r.t0, chunks=r.chunks, max_lag_s=r.max_lag_s)
+            if r.profile is not None:
+                entry["profile"] = {
+                    k: r.profile[k]
+                    for k in (
+                        "robin_cpu_mean",
+                        "robin_cpu_peak",
+                        "robin_rss_peak_gib",
+                        "other_cpu_mean",
+                    )
+                }
             with (out / case.run_id / "cohort.csv").open() as f:
                 for row in csv.DictReader(f):
                     rows.append(

@@ -35,6 +35,7 @@ def _opts(out: Path, python: list[str], **kw: object) -> RunOptions:
         "quiet_s": 0.5,
         "settle_timeout_s": 30.0,
         "python": python,
+        "profile_interval_s": 0.1,
     }
     base.update(kw)
     return RunOptions(**base)  # type: ignore[arg-type]
@@ -86,6 +87,11 @@ def test_a_run_replays_into_robin_and_writes_the_cohort_row(
     assert saved["status"] == "ok"
     assert len(saved["placed"]) == 3
     assert (out / "plan.json").is_file()
+    profile = saved["profile"]
+    assert profile["samples"] > 0
+    assert profile["robin_rss_peak_gib"] > 0
+    assert {g["group"] for g in profile["groups"]} >= {"robin (driver)"}
+    assert (out / "profile.csv").read_text().startswith("t_s,phase,robin_cpu_cores")
     assert (out / "logs" / "robin.log").read_text().strip().endswith("stopped")
 
 

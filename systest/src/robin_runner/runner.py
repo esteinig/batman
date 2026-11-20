@@ -11,6 +11,7 @@ Output folder (new or empty):
 | `logs/robin.log`, `logs/export.log` | ROBIN's and batman's exporter's output |
 | `runner.json` | What happened, when, with which ROBIN (`robin-runner.run/1`) |
 | `cohort.csv` | One row for `batman validate`, when the known diagnosis is given |
+| `profile.csv`, `profile_groups.csv` | ROBIN's CPU, memory and I/O against other load |
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from typing import Any
 from robin_runner import __version__
 from robin_runner.errors import RunnerError
 from robin_runner.plan import Plan
+from robin_runner.profile import Profiler
 from robin_runner.replay import Clock, ReplayResult, SystemClock, check_watch_dir, replay
 from robin_runner.robin import RobinConfig, RobinProcess, robin_version, wait_until_quiet
 
@@ -71,6 +73,8 @@ class RunOptions:
     python: Sequence[str] = (sys.executable,)
     truth: Truth | None = None
     run_id: str | None = None
+    #: Seconds between resource samples; 0 turns the profiler off.
+    profile_interval_s: float = 5.0
 
 
 @dataclass
@@ -97,6 +101,7 @@ class RunRecord:
     sample_dirs: list[str] = field(default_factory=list)
     exports: list[str] = field(default_factory=list)
     cohort: str = ""
+    profile: dict[str, Any] | None = None
     schema: str = RUN_SCHEMA
 
 
@@ -152,12 +157,13 @@ def run(
         started=_iso(clock),
     )
     proc: RobinProcess | None = None
+    profiler: Profiler | None = None
     try:
         proc = RobinProcess(record.robin_command, logs / "robin.log")
+        profiler = _start_profiler(proc, out, opts.profile_interval_s)
         watching = _WatchingClock(clock, proc)
-        end = watching.monotonic() + opts.warmup_s
-        while (left := end - watching.monotonic()) > 0:
-            watching.sleep(min(left, 1.0))
+        _warm_up(watching, opts.warmup_s)
+        _phase(profiler, "replay")
         result: ReplayResult = replay(
             plan, watch, sample_id=opts.sample_id, speed=opts.speed, clock=watching
         )
@@ -165,12 +171,16 @@ def run(
         record.placed = [asdict(p) for p in result.placed]
         record.max_lag_s = result.max_lag_s
         _save(out, record)
+        _phase(profiler, "settle")
         record.settle_s = round(
             wait_until_quiet(
                 proc, work, quiet_s=opts.quiet_s, timeout_s=opts.settle_timeout_s, clock=clock
             ),
             1,
         )
+        if profiler is not None:
+            record.profile = asdict(profiler.stop())
+            profiler = None
         record.robin_exit = proc.stop()
         proc = None
         _collect(out, opts, record)
@@ -183,6 +193,8 @@ def run(
         record.error = str(e)
         raise
     finally:
+        if profiler is not None:
+            record.profile = asdict(profiler.stop())
         if proc is not None:
             record.robin_exit = proc.stop()
         record.finished = _iso(clock)
@@ -207,6 +219,25 @@ def _collect(out: Path, opts: RunOptions, record: RunRecord) -> None:
             )
         _cohort(out / "cohort.csv", opts, samples[0])
         record.cohort = "cohort.csv"
+
+
+def _start_profiler(proc: RobinProcess, out: Path, interval_s: float) -> Profiler | None:
+    if interval_s <= 0:
+        return None
+    profiler = Profiler(proc.proc.pid, out, interval_s)
+    profiler.start()
+    return profiler
+
+
+def _warm_up(clock: Clock, seconds: float) -> None:
+    end = clock.monotonic() + seconds
+    while (left := end - clock.monotonic()) > 0:
+        clock.sleep(min(left, 1.0))
+
+
+def _phase(profiler: Profiler | None, phase: str) -> None:
+    if profiler is not None:
+        profiler.phase = phase
 
 
 def sample_dirs(work: Path, sample_id: str) -> list[Path]:
