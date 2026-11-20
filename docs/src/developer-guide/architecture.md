@@ -339,6 +339,10 @@ first check of the phase 4 formats against real ROBIN output, and the evidence f
 thresholds (D12); copy number and fusion calls are compared with the reference methods outside
 batman until the cohort file carries their references.
 
+Runs can also be replayed in real time into the laboratory's ROBIN fork with `robin-runner`
+(`systest/`, D13), so that the whole chain is tested on real data before live use. See
+[System tests](system-tests.md).
+
 Phase 6 (plan §12), each with its own requirements and risk review:
 
 1. **LIMS input:** the request from HL7 v2 or AU FHIR instead of `request.json` (D7).

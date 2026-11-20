@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# robin-runner suite: replay finished runs into a ROBIN fork, one after another, for batman's
+# system tests. Run: robin-runner suite suite.example.toml out/
+# Then: batman validate --cohort out/cohort.csv --rules ... --labels ... --panel-bed ... --lab ... -o ...
+# Relative paths are relative to this file. Use run IDs, never patient identifiers.
+
+[robin]
+command = "conda run --no-capture-output -n robin-fork robin"
+reference = "/refs/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna"
+# workflow = "mgmt,cnv,fusion,target,sturgeon,nanodx,pannanodx,random_forest"
+# target_panel = "rCNS2"
+# center = "batman-systest"
+# extra = ["--no-use-ray"]
+
+[replay]
+speed = 1.0           # real time; faster replays are for rehearsals only
+max_hours = 24        # replay the first 24 h of each run
+pass_only = false
+warmup_s = 60         # ROBIN's start-up before T0
+quiet_minutes = 10    # ROBIN counts as finished after this long without new output
+settle_hours = 6      # longest wait for that
+export = "robin_export.py"   # batman exporter -o robin_export.py
+python = "conda run --no-capture-output -n robin-fork python"
+
+[[case]]
+run_id = "SYS-001"    # also the simulated sample ID
+run_dir = "/data/runs/2025-03-04_GBM"
+family = "Glioblastoma, IDH-wildtype"
+type = ""
+mgmt = "methylated"
+
+[[case]]
+run_id = "SYS-002"
+run_dir = "/data/runs/2025-05-12_MB"
+family = "Medulloblastoma"
+type = ""
+mgmt = ""

@@ -228,6 +228,22 @@ the four CpGs its GUI labels; the laboratory confirms them against its reference
 MGMT assay (for example the pyrosequencing CpGs) before the figure is used. The figure is
 descriptive and plays no part in the MGMT call.
 
+## D13. System tests with simulated runs
+
+**Question:** how to test batman end to end on real ROBIN output before live use, without
+waiting for live cases.
+
+**Decision:** replay finished runs in real time into the laboratory's ROBIN fork with
+`robin-runner` (`systest/`). The replay starts the run now (`DT` and read times moved, a new
+sample ID in `LB`), so ROBIN's files and timestamps fall where a live run's would. batman's time
+points then apply unchanged, and `batman validate` scores the result against the known diagnosis.
+The tool is test tooling, kept in this repository so that it is versioned with the batman build
+it tests. It runs in ROBIN's environment and does not affect the device software.
+
+**Consequences:** time-to-call and threshold evidence come from real-time replays only; faster
+replays are rehearsals. The first live runs are still verified separately, because MinKNOW's
+chunking, adaptive sampling and machine load are not simulated.
+
 ## Sources
 
 - NPAAC, [Pathology standards](https://www.safetyandquality.gov.au/pathology) (current and

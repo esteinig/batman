@@ -7,6 +7,7 @@
 | `cargo xtask test doc` | Documentation examples |
 | `cargo xtask test` | All of the above |
 | `cargo xtask coverage --fail-under 80` | Line coverage (cargo-llvm-cov) |
+| `cd systest && uv run pytest` | Tests of `robin-runner`, the system test tool ([System tests](system-tests.md)) |
 | `cargo xtask trace --junit target/nextest/unit/junit.xml --junit target/nextest/integration/junit.xml --strict` | Traceability matrix in `target/traceability.md` |
 
 Golden files: `tests/fixtures/golden/draft_2h.json` (provisional report model),
@@ -31,3 +32,11 @@ Requirements are items of the medtrace register in `compliance/requirements/`, l
 fails when a test has no tag, a tag names an unknown requirement, a requirement has no test, or
 a tagged test failed or did not run. CI runs it on every pull request and the release attaches
 the matrix.
+
+## System tests
+
+The system test layer replays finished runs in real time into the laboratory's ROBIN fork and
+scores batman's calls on ROBIN's live-like output with `batman validate`. It uses `robin-runner`
+in `systest/` and runs on a machine with ROBIN, its models and the reference, not in CI. See
+[System tests](system-tests.md).
+

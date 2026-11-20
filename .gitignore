@@ -12,4 +12,8 @@ junit*.xml
 *.log
 .env
 __pycache__/
+/systest/.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 *.pyc
