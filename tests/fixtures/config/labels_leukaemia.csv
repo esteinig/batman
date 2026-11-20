@@ -1,0 +1,7 @@
+classifier,raw_label,cns5_family,cns5_type,display_name,icc_term,lineage
+marlin,SYN_AML_NPM1,Acute myeloid leukaemia with defining genetic abnormalities,Acute myeloid leukaemia with NPM1 mutation,Acute myeloid leukaemia with NPM1 mutation,AML with mutated NPM1,Myeloid
+marlin,SYN_AML_KMT2A,Acute myeloid leukaemia with defining genetic abnormalities,Acute myeloid leukaemia with KMT2A rearrangement,Acute myeloid leukaemia with KMT2A rearrangement,AML with other KMT2A rearrangements,Myeloid
+marlin,SYN_AML_CBFB_MYH11,Acute myeloid leukaemia with defining genetic abnormalities,Acute myeloid leukaemia with CBFB::MYH11 fusion,Acute myeloid leukaemia with CBFB::MYH11 fusion,AML with inv(16)(p13.1q22) or t(16;16)(p13.1;q22)/CBFB::MYH11,Myeloid
+marlin,SYN_BALL_ETV6_RUNX1,B-lymphoblastic leukaemia/lymphoma,B-lymphoblastic leukaemia/lymphoma with ETV6::RUNX1 fusion,B-lymphoblastic leukaemia/lymphoma with ETV6::RUNX1 fusion,B-ALL with t(12;21)(p13.2;q22.1)/ETV6::RUNX1,B-lymphoid
+marlin,SYN_TALL,T-lymphoblastic leukaemia/lymphoma,"T-lymphoblastic leukaemia/lymphoma, NOS","T-lymphoblastic leukaemia/lymphoma, NOS",T-ALL,T-lymphoid
+marlin,SYN_CTRL_BLOOD,Non-leukaemic control,Normal blood or bone marrow,Normal blood or bone marrow (control class),,Control (normal blood)

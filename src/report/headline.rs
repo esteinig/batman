@@ -8,6 +8,7 @@ use crate::audit::review::Reviewed;
 use crate::decide::ProposedResult;
 use crate::decide::integrate::IntegratedState;
 use crate::model::ClassifierId;
+use crate::model::labels::Label;
 use crate::model::review::Confidence;
 use crate::report::charts::thousands;
 
@@ -34,8 +35,12 @@ pub struct Headline {
     pub kicker: String,
     /// Class name, or the no-call statement.
     pub headline: String,
-    /// CNS5 family line (calls only).
+    /// WHO family line (calls only).
     pub family: Option<String>,
+    /// ICC term of the call, when the label map has one (leukaemia).
+    pub icc: Option<String>,
+    /// Lineage of the call, when the label map has one (leukaemia).
+    pub lineage: Option<String>,
     /// Candidate classes (discordant only).
     pub candidates: Vec<String>,
     /// State icon.
@@ -61,34 +66,27 @@ pub struct Headline {
 #[must_use]
 pub fn headline(proposal: &ProposedResult, min_gate: u64) -> Headline {
     let i = &proposal.integrated;
-    let names = |ids: &[ClassifierId]| {
-        ids.iter()
-            .map(|c| c.display_name())
-            .collect::<Vec<_>>()
-            .join(", ")
-    };
     let class_name = i
         .cns5_type
         .clone()
         .or_else(|| i.family.clone())
         .unwrap_or_default();
-    let agreement = format!(
-        "{} of {} contributing classifiers agree ({} high and stable: {})",
-        i.agreeing.len(),
-        i.contributing.len(),
-        i.supporting.len(),
-        if i.supporting.is_empty() {
-            "none".into()
-        } else {
-            names(&i.supporting)
-        }
-    );
-    let max_cpgs = proposal
-        .classifiers
-        .values()
-        .filter_map(|c| c.gate.number_probes)
-        .max();
+    let profile = proposal.profile;
+    let single = profile.single_evidence();
+    let only = profile.counted().first().map_or("", |c| c.display_name());
+    let agreement = agreement_text(proposal);
+    let max_cpgs = max_cpgs(proposal);
+    let call_label = call_label(proposal);
+    let nonempty = |s: &str| (!s.is_empty()).then(|| s.to_owned());
     let (kicker, headline, family, icon, state_text, style) = match i.state {
+        IntegratedState::Concordant if single => (
+            "Methylation class",
+            class_name,
+            i.family.clone(),
+            "✔",
+            format!("HIGH CONFIDENCE · {only} high and stable"),
+            BoxStyle::Solid,
+        ),
         IntegratedState::Concordant => (
             "Methylation class",
             class_name,
@@ -118,7 +116,11 @@ pub fn headline(proposal: &ProposedResult, min_gate: u64) -> Headline {
             "NO CALL · classification indeterminate".to_owned(),
             None,
             "○",
-            "NO CALL · no classifier is high and stable".to_owned(),
+            if single {
+                format!("NO CALL · {only} is not high and stable")
+            } else {
+                "NO CALL · no classifier is high and stable".to_owned()
+            },
             BoxStyle::DashedGrey,
         ),
         IntegratedState::InsufficientData => (
@@ -130,7 +132,11 @@ pub fn headline(proposal: &ProposedResult, min_gate: u64) -> Headline {
             ),
             None,
             "○",
-            "NO CALL · no classifier passed its data gate".to_owned(),
+            if single {
+                format!("NO CALL · {only} did not pass its data gate")
+            } else {
+                "NO CALL · no classifier passed its data gate".to_owned()
+            },
             BoxStyle::DashedGrey,
         ),
     };
@@ -140,6 +146,8 @@ pub fn headline(proposal: &ProposedResult, min_gate: u64) -> Headline {
         kicker: kicker.to_uppercase(),
         headline,
         family,
+        icc: call_label.and_then(|l| nonempty(&l.icc_term)),
+        lineage: call_label.and_then(|l| nonempty(&l.lineage)),
         candidates: if i.state == IntegratedState::Discordant {
             i.candidates.clone()
         } else {
@@ -155,6 +163,69 @@ pub fn headline(proposal: &ProposedResult, min_gate: u64) -> Headline {
         review_line: "Proposed by batman; not yet reviewed by a pathologist.".into(),
     }
     .with_proposed()
+}
+
+/// The most CpG sites of a counted classifier.
+fn max_cpgs(proposal: &ProposedResult) -> Option<u64> {
+    proposal
+        .classifiers
+        .iter()
+        .filter(|(id, _)| proposal.profile.counts(**id))
+        .filter_map(|(_, c)| c.gate.number_probes)
+        .max()
+}
+
+/// The label of the call (its first supporting classifier's), for the ICC term and lineage.
+fn call_label(proposal: &ProposedResult) -> Option<&Label> {
+    let i = &proposal.integrated;
+    i.supporting
+        .first()
+        .and_then(|id| proposal.classifiers.get(id))
+        .and_then(|d| d.label.as_ref())
+        .filter(|_| i.state.is_call())
+}
+
+/// The agreement line: how many contributing classifiers agree, or for a single-classifier
+/// profile, the tier and stability of its one classifier.
+fn agreement_text(proposal: &ProposedResult) -> String {
+    let i = &proposal.integrated;
+    let profile = proposal.profile;
+    let single = profile.single_evidence();
+    let only = profile.counted().first().map_or("", |c| c.display_name());
+    let names = |ids: &[ClassifierId]| {
+        ids.iter()
+            .map(|c| c.display_name())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    if single {
+        let d = profile
+            .counted()
+            .first()
+            .and_then(|c| proposal.classifiers.get(c));
+        match d {
+            Some(d) if d.top_class.is_some() => format!(
+                "Single-classifier assay: {only} {} tier, {} over {} update{}",
+                d.tier.map_or_else(|| "no".to_owned(), |t| t.to_string()),
+                if d.stable { "stable" } else { "not yet stable" },
+                d.stable_updates,
+                if d.stable_updates == 1 { "" } else { "s" },
+            ),
+            _ => format!("Single-classifier assay: no {only} result at the cut-off"),
+        }
+    } else {
+        format!(
+            "{} of {} contributing classifiers agree ({} high and stable: {})",
+            i.agreeing.len(),
+            i.contributing.len(),
+            i.supporting.len(),
+            if i.supporting.is_empty() {
+                "none".into()
+            } else {
+                names(&i.supporting)
+            }
+        )
+    }
 }
 
 impl Headline {
@@ -207,6 +278,8 @@ impl Headline {
                 self.kicker = "RESULT".into();
                 self.headline = "NO CALL · no class reported on review".into();
                 self.family = None;
+                self.icc = None;
+                self.lineage = None;
                 self.candidates.clear();
                 self.icon = "○".into();
                 self.state_text = "NO CALL · set on review".into();
@@ -238,6 +311,7 @@ mod tests {
             labels_sha256: String::new(),
             rules_approved: false,
             auto_tier: true,
+            profile: crate::model::profile::Profile::default(),
             classifiers: std::collections::BTreeMap::new(),
             integrated: Integrated {
                 state,

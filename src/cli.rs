@@ -8,7 +8,8 @@ use log::LevelFilter;
 
 use crate::snapshot::timepoint::Timepoint;
 
-/// Clinical reporting for ROBIN nanopore methylation classification of CNS tumours.
+/// Clinical reporting for nanopore methylation classification: ROBIN for CNS tumours, MARLIN for
+/// acute leukaemia.
 ///
 /// Implements: SRS-CLI-001
 #[derive(Debug, Parser)]

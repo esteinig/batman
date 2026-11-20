@@ -11,7 +11,9 @@ adds.
 Version 0.1 delivered roadmap **phases 0 and 1** of the plan (§12), version 0.2 **phase 2**, the
 draft provisional report, version 0.3 **phase 3**, the report lifecycle and audit, version 0.4
 **phase 4**, the final report, version 0.5 **phase 5**, validation support, and version 0.6 adds
-the MGMT promoter CpG island figure to the final report (SRS-ING-008, SRS-RPT-012):
+the MGMT promoter CpG island figure to the final report (SRS-ING-008, SRS-RPT-012). The current
+development version adds assay profiles (§5.9): the CNS report is unchanged, and an acute
+leukaemia profile reports MARLIN (SRS-PRF-001, SRS-ING-009, SRS-RPT-013, SRS-RPT-014):
 
 | Phase | Content | State |
 |---|---|---|
@@ -22,7 +24,7 @@ the MGMT promoter CpG island figure to the final report (SRS-ING-008, SRS-RPT-01
 | 4. Final report | Python exporter; MGMT, CNV, fusions, coverage; integrated diagnosis; agreement with the provisional reports; consultant authorisation | Done |
 | 5. Validation support | `batman validate`: cohort replay against known diagnoses, metrics with Wilson intervals, MGMT agreement, threshold sweep with acceptance criteria, validation report | Done |
 | 6. Integrations | LIMS input, FHIR output, PAdES signing, SSO | Next |
-| 7 | Other panels (Appendix A) | Planned |
+| 7 | Other panels (Appendix A) | Acute leukaemia profile with MARLIN built on synthetic data and an assumed score format; others planned |
 
 The ROBIN file formats read in phase 4 (MGMT CSV, the copy number `.npy` files, the fusion
 pickles, the coverage CSVs and `assets.json`) were taken from the ROBIN 0.6.0 source and are
@@ -136,7 +138,8 @@ both the proposed and the reported tier (§10 "automated tier trusted blindly").
 
 `model::request::Request`: `patient` (`family_name`, `given_names`, `mrn`, `date_of_birth`,
 `sex`), `specimen` (`id`, `robin_sample_id`, `kind`, `site`, optional `collected` and `received`
-with a UTC offset), `requester` (`name`, `location`, `contact`) and `clinical_details`. Unknown
+with a UTC offset, and `blast_pct`, a whole-number percentage used by the leukaemia profile),
+`requester` (`name`, `location`, `contact`) and `clinical_details`. Unknown
 fields are errors, and errors name the field, never its value. `robin_sample_id` must equal the
 snapshot's sample ID or `render` refuses (exit code 4). See `config/examples/request.json`.
 
@@ -237,6 +240,33 @@ invalid. The output directory holds `runs.csv`, `metrics.csv`, `classifiers.csv`
 `templates/validation.typ` in the same closed Typst world), all written once and read-only. The
 report ID is `VAL-` and 12 hex digits of the inputs' hashes, the time points and the batman
 version.
+
+### 5.9 Assay profiles
+
+`model::profile::Profile`, chosen by `profile` in `rules.toml` (SRS-PRF-001), is the seam the
+plan's Appendix A asked for. It fixes the counted classifiers, the classification (CNS5 or
+WHO-HAEM5), the title, intended use, method and limitations, the sections and the specimen kinds:
+
+| | `cns_methylation` (default) | `acute_leukaemia_methylation` |
+|---|---|---|
+| Counted classifiers | Sturgeon, NanoDX, PanNanoDX, random forest | MARLIN |
+| Also allowed | MARLIN, for information only | none |
+| Classification | WHO CNS5 | WHO-HAEM5, with the ICC term and the lineage (`icc_term`, `lineage` columns of `labels.csv`) |
+| Call wording | CONCORDANT / SINGLE-CLASSIFIER CALL | HIGH CONFIDENCE (`concordant_min_high = 1`) |
+| Specimens | any | peripheral blood or bone marrow; `[specimen] min_blast_pct` caution |
+| Sections | 9, with the molecular analysis | 8, no molecular analysis; no final report |
+
+`Rules::classifier_ids` lists the counted classifiers first and the others after; ingest reads
+every known score file, the snapshot freezes the configured ones, `decide` integrates only the
+counted ones, and the page-1 table and the overview timeline show only the counted ones. A
+classifier shown for information only keeps its own evidence page, marked as such.
+
+MARLIN's score file is an assumed format (SRS-ING-009): `marlin_scores.csv` beside ROBIN's
+files, written like them (millisecond `timestamp`, class scores 0–1, `number_probes`). It was
+not available to check when this was built; the fixtures (`tests/fixtures/robin/LEUK001`, from
+`make_leukaemia.py`) and the `SYN_` class labels are synthetic. Before clinical use the format
+is checked against MARLIN's own output, the label map is written from MARLIN's 38 classes by a
+haematopathologist, and the profile is validated like the CNS profile (HAZ-024).
 
 ## 6. Decision engine semantics
 

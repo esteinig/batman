@@ -1,0 +1,32 @@
+# Test fixture rules for the acute leukaemia profile: synthetic values for
+# tests/fixtures/robin/LEUK001, not validated thresholds. MARLIN's score format is assumed.
+version = "2026.1-draft"
+approved_by = ""
+auto_tier = true
+profile = "acute_leukaemia_methylation"
+expected_panel = "AML"
+panel_bed_sha256 = "a567ddfb9965758b5af33308ac54fc1bd882a68ec23a38654fa06886d81ff0c0"
+
+[timepoints]
+provisional = ["1h", "2h", "4h"]
+interim = ["8h"]
+final = "24h"
+replay = ["30m", "1h", "2h", "4h", "8h", "12h", "24h"]
+
+[classifier.marlin]
+tier_high = 80.0
+tier_medium = 50.0
+min_probes = 2000
+min_stable_updates = 3
+min_stable_minutes = 15
+
+[integrate]
+concordant_min_high = 1
+level = "family"
+discordant_if_high_in_other_family = true
+
+[issue]
+max_age_minutes = 60
+
+[specimen]
+min_blast_pct = 20

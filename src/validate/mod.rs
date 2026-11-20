@@ -198,6 +198,11 @@ fn evaluate(
         .zip(truths)
         .map(|(ps, t)| ps.iter().map(|p| score(p, t)).collect())
         .collect();
+    // The classifiers the profile counts (all proposals of a cohort share the rules).
+    let ids: Vec<ClassifierId> = decided.iter().flatten().next().map_or_else(
+        || ClassifierId::ALL.to_vec(),
+        |p| p.profile.counted().to_vec(),
+    );
     let mut metrics = Vec::new();
     let mut classifiers = Vec::new();
     for (j, &tp) in tps.iter().enumerate() {
@@ -208,7 +213,7 @@ fn evaluate(
             .zip(truths)
             .map(|(ps, t)| (&ps[j], *t))
             .collect();
-        for id in ClassifierId::ALL {
+        for &id in &ids {
             classifiers.push(classifier_metrics(id, tp, &pairs));
         }
     }
@@ -224,7 +229,7 @@ fn evaluate(
         "Integrated (first time point with a call)",
         &first_call,
     )];
-    for id in ClassifierId::ALL {
+    for &id in &ids {
         let firsts: Vec<Option<f64>> = decided
             .iter()
             .filter_map(|ps| ps.last())

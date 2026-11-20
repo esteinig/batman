@@ -7,4 +7,4 @@ safety_class = "C"
 text = """
 Computes the proposed per-classifier tiers and the integrated state. Classified C until the ISO 14971 analysis decides whether mandatory human review is accepted as an external risk control (plan §7.3, open decision 2).
 """
-paths = ["src/decide/", "src/replay.rs", "src/model/rules.rs", "src/model/labels.rs"]
+paths = ["src/decide/", "src/replay.rs", "src/model/rules.rs", "src/model/labels.rs", "src/model/profile.rs"]

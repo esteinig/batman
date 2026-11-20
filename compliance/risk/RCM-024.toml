@@ -1,0 +1,9 @@
+id = "RCM-024"
+kind = "rcm"
+title = "Assay profiles, specimen checks and a flagged score format"
+status = "draft"
+implementation = "implemented"
+text = "The profile fixes which classifiers count and refuses rules that mix them; the leukaemia profile refuses other specimen kinds and final reports and cautions on a low or unrecorded blast percentage; MARLIN's assumed format is stated in the code, the requirements and the report glossary and must be confirmed on MARLIN output before clinical use."
+
+[links]
+implemented-by = ["SRS-PRF-001", "SRS-ING-009", "SRS-RPT-014"]

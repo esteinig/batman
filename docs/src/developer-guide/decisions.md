@@ -202,9 +202,10 @@ share with backups, not the sequencing workstation.
 
 ## D11. Multi-panel extension
 
-**Recommendation:** not before v1 is validated and in clinical service. The section registry
-keeps the seam (plan Appendix A), and a second panel (for example AML) would be a separate
-validation.
+**Recommendation:** not before v1 is validated and in clinical service. The seam is now the
+assay profile (architecture §5.9): the acute leukaemia profile with MARLIN is built and tested on
+synthetic data, at the laboratory's request, but needs MARLIN's real output format, a label map
+from MARLIN's classes and its own validation before clinical use.
 
 ## D12. Thresholds and data gates
 

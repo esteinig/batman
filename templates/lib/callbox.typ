@@ -24,6 +24,12 @@
     #if h.family != none [
       \ #text(size: 10pt)[Family: #h.family]
     ]
+    #if h.icc != none [
+      \ #text(size: 9.5pt)[ICC: #h.icc]
+    ]
+    #if h.lineage != none [
+      \ #text(size: 9.5pt)[Lineage: #h.lineage]
+    ]
     #if h.candidates.len() > 0 [
       \ #text(size: 9pt)[Candidates: #h.candidates.join("; ")]
     ]

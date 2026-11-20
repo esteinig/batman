@@ -87,6 +87,23 @@ new page. The draft lists notes for the reviewer on page 1, for example unapprov
 laboratory's fonts were not supplied (`[report] fonts_dir` in `lab.toml`) and embedded fallback
 fonts were used. The same inputs always give a byte-identical PDF.
 
+With `profile = "acute_leukaemia_methylation"` in `rules.toml` the report is for acute
+leukaemia: MARLIN is the one counted classifier, page 1 names the WHO-HAEM5 class with the ICC
+term and the lineage from `labels.csv`, a high, stable MARLIN result reads HIGH CONFIDENCE, and
+MARLIN's evidence page adds its scores summed by lineage. The request needs a peripheral blood or
+bone marrow `specimen.kind` and should give `specimen.blast_pct`; below `[specimen]
+min_blast_pct` (or when it is missing) page 1 carries a caution. There is no final report for
+this profile yet. MARLIN's score file (`marlin_scores.csv`) is read in an assumed format until it
+is checked against MARLIN's own output. A CNS rules file may add `[classifier.marlin]` to show
+MARLIN on its own page for information only; it never counts towards the CNS call.
+
+```sh
+batman snapshot <robin_work_dir>/<sample_id> --at 2h --rules rules_leukaemia.toml \
+  --panel-bed AML_panel_name_uniq.bed -o snap_2h.json
+batman render --snapshot snap_2h.json --request request.json --lab lab.toml \
+  --rules rules_leukaemia.toml --labels labels_leukaemia.csv -o draft_2h.pdf
+```
+
 With `--type final` the draft is the final report: page 1 gets the integrated diagnosis box
 (filled from `review.toml`) and a summary of the molecular findings, and section 4 prints the
 MGMT gauge, the copy number arm chart and gene table, the fusions with their read support, the

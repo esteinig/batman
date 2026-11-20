@@ -2,7 +2,7 @@
 // Sections of the CNS methylation report (plan §4.4), dispatched by the registry in the model.
 
 #import "/lib/callbox.typ": callbox
-#import "/lib/charts.typ": chart, mgmt-gauge, mgmt-lollipop, cnv-chart
+#import "/lib/charts.typ": chart, mgmt-gauge, mgmt-lollipop, cnv-chart, lineage-bars
 #import "/lib/tables.typ": classifier-table, top5-table, pairs, files, head, plain
 
 #let title(s) = heading(level: 1)[#s.number #h(4pt) #s.title]
@@ -62,6 +62,14 @@
     ]
   }
   callbox(d.headline, d.timing, d.report.caution)
+  if d.specimen.blast_caution != none {
+    block(
+      width: 100%,
+      inset: 5pt,
+      stroke: 1.2pt + black,
+      text(size: 9pt, weight: "bold")[⚠ #d.specimen.blast_caution],
+    )
+  }
   v(4pt)
   if d.molecular != none {
     table(
@@ -73,7 +81,10 @@
     if d.agreement_line != "" { text(size: 8pt, d.agreement_line) }
     v(2pt)
   }
-  classifier-table(d.classifiers)
+  classifier-table(d.classifiers.filter(c => c.counted), d.assay.classification)
+  if d.classifiers.any(c => not c.counted) {
+    text(size: 7.5pt)[Shown for information only and not counted towards the call: #d.classifiers.filter(c => not c.counted).map(c => c.name).join(", ") (section #number-of(d, "classification")).]
+  }
   v(4pt)
   grid(
     columns: (1fr, 1.3fr),
@@ -106,29 +117,45 @@
   title(s)
   for (i, c) in d.classifiers.enumerate() {
     if i > 0 { pagebreak(weak: true) }
-    part(s, i + 1, c.name)
+    part(s, i + 1, if c.counted { c.name } else [#c.name (for information only)])
+    if not c.counted {
+      block(
+        width: 100%,
+        inset: 5pt,
+        stroke: (paint: black, thickness: 0.8pt, dash: "dotted"),
+        text(size: 8.5pt)[#text(weight: "bold")[For information only.] #c.name is not counted towards the #d.assay.classification call of this report and is not in the summary or the timeline of section #number-of(d, "timelines").],
+      )
+    }
     grid(
       columns: (1fr, 1fr),
       column-gutter: 12pt,
       pairs((
         ("Result", c.status),
-        ("Top class (ROBIN label)", c.raw_label),
-        ("Harmonised (CNS5)", [#c.call \ #c.family]),
+        ([Top class (#c.label_source label)], c.raw_label),
+        ([Harmonised (#d.assay.classification)], [#c.call \ #c.family]),
+        ..if c.icc_term != "" { (("ICC", c.icc_term),) } else { () },
+        ..if c.lineage != "" { (("Lineage", c.lineage),) } else { () },
         ("Score (0–100)", c.score),
         ("Tier", c.tier),
       )),
-      pairs((
-        ("CpG sites", c.cpgs),
-        ("Data gate", c.gate),
-        ("Stability", c.stable),
-        ("First reportable", c.first_reportable),
-        ("Latest update", c.updated),
-      )),
+      {
+        pairs((
+          ("CpG sites", c.cpgs),
+          ("Data gate", c.gate),
+          ("Stability", c.stable),
+          ("First reportable", c.first_reportable),
+          ("Latest update", c.updated),
+        ))
+        if c.lineages != none {
+          v(6pt)
+          lineage-bars(c.lineages)
+        }
+      },
     )
     v(4pt)
-    if c.top5.len() > 0 { top5-table(c.top5) }
+    if c.top5.len() > 0 { top5-table(c.top5, c.label_source, d.assay.classification) }
     v(4pt)
-    chart(c.trend, height: 72mm)
+    chart(c.trend, height: if c.lineages == none { 72mm } else if c.counted { 50mm } else { 42mm })
   }
 }
 
@@ -230,6 +257,7 @@
     ("Data cut-off", d.timing.cutoff),
     ("Classifier updates used", d.run.updates.join("; ")),
     ("Specimen", [#d.specimen.id · #d.specimen.kind, #d.specimen.site]),
+    ..if d.specimen.blast_pct != none { (("Blast percentage (request)", d.specimen.blast_pct),) } else { () },
     ..if d.run.qc.len() > 0 { d.run.qc.map(r => (r.at(0), r.at(1))) } else {
       (("Sequencing quality metrics", [Not available at the cut-off; see the ROBIN run report.]),)
     },
@@ -328,15 +356,36 @@
 #let glossary(d, meta, s) = {
   title(s)
   set text(size: 8.5pt)
+  let marlin = d.classifiers.any(c => c.name == "MARLIN")
   terms(
-    terms.item[Score][Classifier output for a class on a 0–100 scale. Sturgeon, NanoDX and PanNanoDX report 0–1 and are multiplied by 100; the random forest reports 0–100.],
+    if d.assay.lineage {
+      terms.item[Score][MARLIN output for a class on a 0–100 scale (MARLIN reports 0–1, multiplied by 100).]
+    } else {
+      terms.item[Score][Classifier output for a class on a 0–100 scale. Sturgeon, NanoDX and PanNanoDX report 0–1 and are multiplied by 100; the random forest reports 0–100.]
+    },
     terms.item[Tier][High or medium when the top score is at or above the classifier's threshold in section #number-of(d, "method"), otherwise low.],
     terms.item[Data gate][Minimum number of CpG sites a classifier must have used for its result to count.],
     terms.item[Stable][The top class has been the same for at least the required number of updates and minutes.],
-    terms.item[Concordant][Enough contributing classifiers are high and stable in one class and none in another.],
+    if d.assay.single_evidence {
+      terms.item[High confidence][The one counted classifier is high and stable in one class. With a single classifier there is no agreement between classifiers to report.]
+    } else {
+      terms.item[Concordant][Enough contributing classifiers are high and stable in one class and none in another.]
+    },
     terms.item[T0][Start of sequencing. Time points are measured from T0; the data cut-off is T0 plus the time point.],
-    terms.item[CNS5][WHO Classification of Tumours of the Central Nervous System, 5th edition (2021).],
-    terms.item[ROBIN][Real-time analysis software that runs the classifiers during nanopore sequencing.],
+    terms.item[#d.assay.classification][#d.assay.classification_name],
+    ..if d.assay.lineage {
+      (
+        terms.item[ICC][International Consensus Classification of Myeloid Neoplasms and Acute Leukemias (2022).],
+        terms.item[Lineage][Myeloid, B-lymphoid, T-lymphoid or other lineage of a class, from the laboratory's label map.],
+        terms.item[Blast percentage][Blasts in the specimen from morphology or flow cytometry, as given in the request. A low blast percentage can give a class resembling normal blood.],
+      )
+    } else { () },
+    ..if not d.assay.lineage {
+      (terms.item[ROBIN][Real-time analysis software that runs the classifiers during nanopore sequencing.],)
+    } else { () },
+    ..if marlin {
+      (terms.item[MARLIN][Methylation classifier of acute leukaemia for nanopore sequencing (Nature Genetics, 2025). batman reads its scores in an assumed format until it is checked against MARLIN's own output.],)
+    } else { () },
   )
 }
 

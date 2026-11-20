@@ -26,11 +26,12 @@ pub const MAX_POINTS: usize = 200;
 
 /// Colour-blind-safe colours (Okabe–Ito), dash patterns and short codes per classifier, so a
 /// series can be told apart in greyscale by its line style and label.
-const STYLES: [(ClassifierId, &str, &str, &str); 4] = [
+const STYLES: [(ClassifierId, &str, &str, &str); 5] = [
     (ClassifierId::Sturgeon, "#0072B2", "solid", "ST"),
     (ClassifierId::Nanodx, "#D55E00", "dashed", "ND"),
     (ClassifierId::Pannanodx, "#009E73", "dotted", "PN"),
     (ClassifierId::RandomForest, "#CC79A7", "dash-dotted", "RF"),
+    (ClassifierId::Marlin, "#0072B2", "solid", "ML"),
 ];
 
 /// Colours of the class lines in a classifier's timeline, with their dash patterns.
@@ -300,7 +301,11 @@ fn integrated_milestone(stage: &Stage) -> Milestone {
     let (call, detail, icon, style) = match i.state {
         IntegratedState::Concordant => (
             class_of(&stage.proposal),
-            format!("concordant · {supporting}"),
+            if stage.proposal.profile.single_evidence() {
+                format!("high confidence · {supporting}")
+            } else {
+                format!("concordant · {supporting}")
+            },
             "✔",
             BoxStyle::Solid,
         ),
@@ -353,8 +358,13 @@ fn stage_summary(stages: &[Stage], milestones: &[Milestone]) -> String {
 ///
 /// Implements: SRS-RPT-006
 #[must_use]
-pub fn overview(current: &Snapshot, stages: &[Stage], axis: &TimeAxis) -> Chart {
-    let series = ClassifierId::ALL
+pub fn overview(
+    current: &Snapshot,
+    stages: &[Stage],
+    axis: &TimeAxis,
+    counted: &[ClassifierId],
+) -> Chart {
+    let series = counted
         .iter()
         .filter_map(|id| {
             let c = current.classifiers.get(id)?;
@@ -383,7 +393,7 @@ pub fn overview(current: &Snapshot, stages: &[Stage], axis: &TimeAxis) -> Chart 
     let mut markers = Vec::new();
     for (i, stage) in stages.iter().enumerate() {
         let x = axis.map(f64::from(stage.timepoint.minutes()));
-        for id in ClassifierId::ALL {
+        for &id in counted {
             let Some(d) = stage.proposal.classifiers.get(&id) else {
                 continue;
             };
@@ -690,7 +700,8 @@ pub fn data_depth(current: &Snapshot, stages: &[Stage], axis: &TimeAxis, rules: 
     let mut series = Vec::new();
     let mut gates = Vec::new();
     let mut y_max: f64 = 0.0;
-    for id in ClassifierId::ALL {
+    let counted = rules.profile.counted();
+    for &id in counted {
         let Some(c) = current.classifiers.get(&id) else {
             continue;
         };
@@ -734,7 +745,7 @@ pub fn data_depth(current: &Snapshot, stages: &[Stage], axis: &TimeAxis, rules: 
     let mut milestones = Vec::new();
     let mut markers = Vec::new();
     for (i, stage) in stages.iter().enumerate() {
-        let decisions: Vec<(ClassifierId, &ClassifierDecision)> = ClassifierId::ALL
+        let decisions: Vec<(ClassifierId, &ClassifierDecision)> = counted
             .iter()
             .filter_map(|id| stage.proposal.classifiers.get(id).map(|d| (*id, d)))
             .collect();

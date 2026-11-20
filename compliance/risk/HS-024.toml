@@ -1,0 +1,12 @@
+id = "HS-024"
+kind = "hs"
+title = "Wrong acute leukaemia class reported"
+status = "draft"
+harm = "Wrong or delayed induction treatment from a wrong provisional leukaemia class"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "serious"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-024"]

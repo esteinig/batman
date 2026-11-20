@@ -92,6 +92,9 @@ pub struct Specimen {
     /// Receipt in the laboratory (RFC 3339 with offset), if known.
     #[serde(default)]
     pub received: Option<Timestamp>,
+    /// Blast percentage from morphology or flow cytometry, 0–100 (leukaemia profile).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blast_pct: Option<u8>,
 }
 
 /// The requester.

@@ -1,0 +1,12 @@
+id = "SRS-ING-009"
+kind = "srs"
+title = "MARLIN scores (assumed format)"
+status = "draft"
+text = """
+batman reads MARLIN's acute leukaemia class scores from `marlin_scores.csv` in the ROBIN sample directory, in an ASSUMED format until it is checked against MARLIN's own output: a ROBIN-style score file with a `timestamp` in milliseconds since the epoch, one column per class with scores from 0 to 1 (multiplied by 100 for the report) and `number_probes`, parsed and refused like ROBIN's score files (SRS-ING-003). A score file that is absent is recorded in the snapshot as missing only for a classifier the rules configure. Before clinical use the format must be confirmed on MARLIN output and this requirement updated.
+"""
+source = ["User request: MARLIN leukaemia report"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-INGEST"]

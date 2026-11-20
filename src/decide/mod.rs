@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{Error, Result};
 use crate::model::ClassifierId;
 use crate::model::labels::{Label, LabelMap};
+use crate::model::profile::Profile;
 use crate::model::rules::{Loaded, Rules};
 use crate::model::snapshot::{ClassifierStatus, Snapshot};
 use crate::snapshot::timepoint::Timepoint;
@@ -78,6 +79,9 @@ pub struct ProposedResult {
     pub rules_approved: bool,
     /// `false` when `auto_tier = false`: the reviewer must set the tier by hand.
     pub auto_tier: bool,
+    /// The assay profile of the rules.
+    #[serde(default)]
+    pub profile: Profile,
     /// Per-classifier decisions.
     pub classifiers: BTreeMap<ClassifierId, ClassifierDecision>,
     /// Integrated proposal.
@@ -133,9 +137,9 @@ pub fn decide(
     }
 
     let mut classifiers = BTreeMap::new();
-    for id in ClassifierId::ALL {
+    for id in r.classifier_ids() {
         let Some(cr) = r.for_classifier(id) else {
-            continue; // validated rules always have every classifier
+            continue;
         };
         let Some(snap) = snapshot.classifiers.get(&id) else {
             continue;
@@ -152,7 +156,9 @@ pub fn decide(
                 id.display_name()
             ));
         }
-        let contributes = snap.status == ClassifierStatus::Ok && gate.passed && label.is_some();
+        // A classifier shown for information only (MARLIN on a CNS report) never contributes.
+        let contributes =
+            r.counts(id) && snap.status == ClassifierStatus::Ok && gate.passed && label.is_some();
         classifiers.insert(
             id,
             ClassifierDecision {
@@ -169,7 +175,13 @@ pub fn decide(
             },
         );
     }
-    let integrated = integrate(&classifiers, &r.integrate);
+    // Only the classifiers the profile counts take part in the integrated result.
+    let counted: BTreeMap<ClassifierId, ClassifierDecision> = classifiers
+        .iter()
+        .filter(|(id, _)| r.counts(**id))
+        .map(|(id, d)| (*id, d.clone()))
+        .collect();
+    let integrated = integrate(&counted, &r.integrate);
     if !r.auto_tier {
         warnings.push("auto_tier = false: the reviewer must set the tier by hand".to_owned());
     }
@@ -183,6 +195,7 @@ pub fn decide(
         labels_sha256: labels.source.sha256.clone(),
         rules_approved: r.is_approved(),
         auto_tier: r.auto_tier,
+        profile: r.profile,
         classifiers,
         integrated,
         warnings,

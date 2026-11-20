@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Label map (`labels.csv`): harmonises each classifier's raw class label to a WHO CNS5 family
-//! and type. Owned and versioned by a neuropathologist.
+//! Label map (`labels.csv`): harmonises each classifier's raw class label to a WHO family and
+//! type (CNS5 for the CNS profile, WHO-HAEM5 for the leukaemia profile; the columns keep their
+//! `cns5_` names). Owned and versioned by a pathologist. The leukaemia profile adds two
+//! optional columns, `icc_term` and `lineage`.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -30,6 +32,12 @@ pub struct Label {
     pub cns5_type: String,
     /// Name printed in the headline, e.g. `Glioblastoma, IDH-wildtype`.
     pub display_name: String,
+    /// International Consensus Classification term (leukaemia; optional column `icc_term`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub icc_term: String,
+    /// Lineage, e.g. `Myeloid` (leukaemia; optional column `lineage`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lineage: String,
 }
 
 /// Raw label → CNS5 mapping per classifier.
@@ -45,6 +53,10 @@ struct Row {
     cns5_family: String,
     cns5_type: String,
     display_name: String,
+    #[serde(default)]
+    icc_term: String,
+    #[serde(default)]
+    lineage: String,
 }
 
 impl LabelMap {
@@ -98,6 +110,8 @@ impl LabelMap {
                 cns5_family: row.cns5_family,
                 cns5_type: row.cns5_type,
                 display_name: row.display_name,
+                icc_term: row.icc_term,
+                lineage: row.lineage,
             };
             if entries
                 .insert((classifier, row.raw_label.clone()), label)
@@ -180,7 +194,7 @@ random_forest,MB,Embryonal tumour,Medulloblastoma,Medulloblastoma
         let err = LabelMap::parse(path, dup.as_bytes()).unwrap_err();
         assert!(err.to_string().contains("duplicate"), "{err}");
 
-        let unknown = format!("{LABELS}marlin,A_IDH,X,Y,Z\n");
+        let unknown = format!("{LABELS}crystal,A_IDH,X,Y,Z\n");
         let err = LabelMap::parse(path, unknown.as_bytes()).unwrap_err();
         assert!(err.to_string().contains("unknown classifier"), "{err}");
 
@@ -191,5 +205,26 @@ random_forest,MB,Embryonal tumour,Medulloblastoma,Medulloblastoma
         let empty = format!("{LABELS}sturgeon,O_IDH,,Y,Z\n");
         let err = LabelMap::parse(path, empty.as_bytes()).unwrap_err();
         assert!(err.to_string().contains("empty field"), "{err}");
+    }
+
+    /// Verifies: SRS-PRF-001
+    #[test]
+    fn leukaemia_labels_carry_an_icc_term_and_a_lineage() {
+        let path = Path::new("labels.csv");
+        let csv = "classifier,raw_label,cns5_family,cns5_type,display_name,icc_term,lineage\n\
+                   marlin,SYN_AML_NPM1,AML with defining genetic abnormalities,AML with NPM1 mutation,AML with NPM1 mutation,AML with mutated NPM1,Myeloid\n\
+                   marlin,SYN_CTRL,Control,Normal blood,Normal blood,,\n";
+        let map = LabelMap::parse(path, csv.as_bytes()).unwrap();
+        let npm1 = map.get(ClassifierId::Marlin, "SYN_AML_NPM1").unwrap();
+        assert_eq!(npm1.icc_term, "AML with mutated NPM1");
+        assert_eq!(npm1.lineage, "Myeloid");
+        let ctrl = map.get(ClassifierId::Marlin, "SYN_CTRL").unwrap();
+        assert!(ctrl.icc_term.is_empty() && ctrl.lineage.is_empty());
+        // The optional columns are left out of the JSON when empty, so CNS outputs do not change.
+        let json = serde_json::to_string(ctrl).unwrap();
+        assert!(
+            !json.contains("icc_term") && !json.contains("lineage"),
+            "{json}"
+        );
     }
 }

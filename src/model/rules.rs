@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{Error, Result};
 use crate::ingest::fsutil::read_stable;
 use crate::model::ClassifierId;
+use crate::model::profile::Profile;
 use crate::model::provenance::InputFile;
 use crate::snapshot::timepoint::Timepoint;
 
@@ -20,6 +21,9 @@ use crate::snapshot::timepoint::Timepoint;
 pub struct Rules {
     /// Version of this rules file, e.g. `2026.1`. A version containing `draft` is a draft.
     pub version: String,
+    /// The assay these rules are for (default: CNS methylation).
+    #[serde(default)]
+    pub profile: Profile,
     /// Who approved this rules file; must be set for a non-draft report.
     #[serde(default)]
     pub approved_by: String,
@@ -31,8 +35,13 @@ pub struct Rules {
     pub panel_bed_sha256: String,
     /// Report time points after T0.
     pub timepoints: Timepoints,
-    /// Rules per classifier; every classifier must be present.
+    /// Rules per classifier: every classifier the profile counts, and any it shows for
+    /// information.
     pub classifier: BTreeMap<ClassifierId, ClassifierRules>,
+    /// Specimen checks (acute leukaemia: the blast percentage below which page 1 carries a
+    /// caution).
+    #[serde(default)]
+    pub specimen: Option<SpecimenRules>,
     /// Cross-classifier integration.
     pub integrate: IntegrateRules,
     /// MGMT rules; a final report cannot be issued without them.
@@ -60,6 +69,15 @@ pub struct IssueRules {
     /// authorised later than this is stale: newer data exist and a later time point should be
     /// reported instead.
     pub max_age_minutes: u32,
+}
+
+/// `[specimen]`: checks on the specimen from the request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpecimenRules {
+    /// Blast percentage (from the request) below which the result carries a caution that a
+    /// low blast count can give a class resembling normal blood or a wrong class (0–100).
+    pub min_blast_pct: u8,
 }
 
 /// Report time points.
@@ -353,12 +371,9 @@ impl Rules {
                 self.panel_bed_sha256
             )));
         }
-        for id in ClassifierId::ALL {
-            let Some(rules) = self.classifier.get(&id) else {
-                findings.push(Finding::error(format!("[classifier.{id}] is missing")));
-                continue;
-            };
-            validate_classifier(id, rules, &mut findings);
+        validate_profile(self, &mut findings);
+        for (id, rules) in &self.classifier {
+            validate_classifier(*id, rules, &mut findings);
         }
         if self.integrate.concordant_min_high == 0 {
             findings.push(Finding::error(
@@ -397,8 +412,33 @@ impl Rules {
             }
             Some(_) => {}
         }
-        validate_final(self, &mut findings);
+        if self.profile.has_final_report() {
+            validate_final(self, &mut findings);
+        }
         findings
+    }
+
+    /// The configured classifiers in report order: those the profile counts first, then any
+    /// shown for information.
+    #[must_use]
+    pub fn classifier_ids(&self) -> Vec<ClassifierId> {
+        let counted = self.profile.counted();
+        counted
+            .iter()
+            .copied()
+            .filter(|id| self.classifier.contains_key(id))
+            .chain(
+                ClassifierId::KNOWN
+                    .into_iter()
+                    .filter(|id| !counted.contains(id) && self.classifier.contains_key(id)),
+            )
+            .collect()
+    }
+
+    /// Whether `id` counts towards the call (otherwise it is shown for information only).
+    #[must_use]
+    pub fn counts(&self, id: ClassifierId) -> bool {
+        self.profile.counts(id)
     }
 
     /// Whether the rules may be used for non-draft reports: `approved_by` is set and the
@@ -412,6 +452,54 @@ impl Rules {
     #[must_use]
     pub fn for_classifier(&self, id: ClassifierId) -> Option<&ClassifierRules> {
         self.classifier.get(&id)
+    }
+}
+
+/// Checks the classifiers and specimen rules against the profile.
+///
+/// Implements: SRS-PRF-001
+fn validate_profile(rules: &Rules, findings: &mut Vec<Finding>) {
+    let profile = rules.profile;
+    for id in profile.counted() {
+        if !rules.classifier.contains_key(id) {
+            findings.push(Finding::error(format!("[classifier.{id}] is missing")));
+        }
+    }
+    for id in rules.classifier.keys() {
+        if !profile.allows(*id) {
+            findings.push(Finding::error(format!(
+                "[classifier.{id}] is not allowed in the {profile} profile"
+            )));
+        }
+    }
+    if profile.single_evidence() && rules.integrate.concordant_min_high != 1 {
+        findings.push(Finding::error(format!(
+            "integrate.concordant_min_high must be 1 in the {profile} profile, which has one classifier"
+        )));
+    }
+    match (profile.has_lineage(), &rules.specimen) {
+        (true, None) => findings.push(Finding::error(format!(
+            "[specimen] min_blast_pct is missing: the {profile} profile needs it"
+        ))),
+        (true, Some(s)) if s.min_blast_pct > 100 => {
+            findings.push(Finding::error(
+                "[specimen] min_blast_pct must be between 0 and 100",
+            ));
+        }
+        (false, Some(_)) => findings.push(Finding::error(format!(
+            "[specimen] is not used in the {profile} profile"
+        ))),
+        _ => {}
+    }
+    if !profile.has_final_report()
+        && (rules.mgmt.is_some()
+            || rules.cnv.is_some()
+            || rules.fusion.is_some()
+            || rules.final_.is_some())
+    {
+        findings.push(Finding::error(format!(
+            "[mgmt], [cnv], [fusion] and [final] are not used in the {profile} profile, which has no final report yet"
+        )));
     }
 }
 
@@ -542,6 +630,7 @@ pub(crate) fn is_sha256(s: &str) -> bool {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::{MgmtRules, Rules, Severity};
+    use crate::model::ClassifierId;
 
     pub(crate) const RULES: &str = r#"
 version = "2026.1-draft"
@@ -612,6 +701,93 @@ discordant_if_high_in_other_family = true
                 .validate()
                 .iter()
                 .any(|f| f.severity == Severity::Warning && f.message.contains("not approved"))
+        );
+    }
+
+    const LEUKAEMIA: &str = r#"
+version = "2026.1-draft"
+approved_by = ""
+auto_tier = true
+profile = "acute_leukaemia_methylation"
+expected_panel = "AML"
+panel_bed_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+
+[timepoints]
+provisional = ["1h", "2h"]
+interim = []
+final = "24h"
+
+[classifier.marlin]
+tier_high = 80.0
+tier_medium = 50.0
+min_probes = 2000
+min_stable_updates = 3
+min_stable_minutes = 15
+
+[integrate]
+concordant_min_high = 1
+level = "family"
+discordant_if_high_in_other_family = true
+
+[specimen]
+min_blast_pct = 20
+"#;
+
+    /// Verifies: SRS-PRF-001
+    #[test]
+    fn profiles_fix_which_classifiers_and_sections_the_rules_may_have() {
+        let leuk: Rules = toml::from_str(LEUKAEMIA).unwrap();
+        assert!(errors(&leuk).is_empty(), "{:?}", errors(&leuk));
+        assert_eq!(leuk.classifier_ids(), [ClassifierId::Marlin]);
+
+        let with_sturgeon = LEUKAEMIA.replace(
+            "[integrate]",
+            "[classifier.sturgeon]\ntier_high = 95.0\ntier_medium = 80.0\nmin_probes = 1000\nmin_stable_updates = 3\nmin_stable_minutes = 15\n\n[integrate]",
+        );
+        let e = errors(&toml::from_str(&with_sturgeon).unwrap());
+        assert!(
+            e.iter()
+                .any(|m| m.contains("[classifier.sturgeon] is not allowed")),
+            "{e:?}"
+        );
+
+        let two = LEUKAEMIA.replace("concordant_min_high = 1", "concordant_min_high = 2");
+        let e = errors(&toml::from_str(&two).unwrap());
+        assert!(e.iter().any(|m| m.contains("must be 1")), "{e:?}");
+
+        let no_specimen = LEUKAEMIA.replace("[specimen]\nmin_blast_pct = 20\n", "");
+        let e = errors(&toml::from_str(&no_specimen).unwrap());
+        assert!(
+            e.iter().any(|m| m.contains("min_blast_pct is missing")),
+            "{e:?}"
+        );
+
+        let over = LEUKAEMIA.replace("min_blast_pct = 20", "min_blast_pct = 120");
+        let e = errors(&toml::from_str(&over).unwrap());
+        assert!(e.iter().any(|m| m.contains("between 0 and 100")), "{e:?}");
+
+        let fusion = format!("{LEUKAEMIA}\n[fusion]\nmin_reads = 4\n");
+        let e = errors(&toml::from_str(&fusion).unwrap());
+        assert!(e.iter().any(|m| m.contains("no final report yet")), "{e:?}");
+
+        let no_marlin = LEUKAEMIA.replace("[classifier.marlin]", "[classifier.unused]");
+        assert!(toml::from_str::<Rules>(&no_marlin).is_err());
+
+        // The CNS profile counts ROBIN's four and may show MARLIN for information.
+        let cns = RULES.replace(
+            "[integrate]",
+            "[classifier.marlin]\ntier_high = 80.0\ntier_medium = 50.0\nmin_probes = 2000\nmin_stable_updates = 3\nmin_stable_minutes = 15\n\n[integrate]",
+        );
+        let cns: Rules = toml::from_str(&cns).unwrap();
+        assert!(errors(&cns).is_empty(), "{:?}", errors(&cns));
+        assert_eq!(cns.classifier_ids().last(), Some(&ClassifierId::Marlin));
+        assert!(!cns.counts(ClassifierId::Marlin));
+        let mut specimen = rules();
+        specimen.specimen = Some(super::SpecimenRules { min_blast_pct: 20 });
+        let e = errors(&specimen);
+        assert!(
+            e.iter().any(|m| m.contains("[specimen] is not used")),
+            "{e:?}"
         );
     }
 

@@ -190,6 +190,35 @@
   ],
 )
 
+// Lineage bars (leukaemia): the latest scores of a classifier summed by lineage, one labelled
+// bar per lineage on a 0–100 scale. batman computes every value (0–1) and the order.
+#let lineage-bars(c) = figure(
+  kind: "chart",
+  supplement: [Chart],
+  numbering: none,
+  alt: c.alt,
+  block(width: 100%, breakable: false)[
+    #set align(left)
+    #text(size: 8pt, weight: "bold")[Scores by lineage] #text(size: 7pt)[(latest update, class scores summed, 0–100)]
+    #v(2pt)
+    #grid(
+      columns: (auto, 1fr, auto),
+      column-gutter: 6pt,
+      row-gutter: 3pt,
+      align: (left + horizon, left + horizon, right + horizon),
+      ..c.bars.map(b => (
+        text(size: 7.5pt)[#b.lineage #text(size: 6.5pt, fill: luma(60))[(#b.classes)]],
+        layout(size => box(width: size.width, height: 7pt, {
+          place(rect(width: size.width, height: 7pt, fill: luma(248), stroke: 0.4pt + luma(170)))
+          place(rect(width: size.width * b.value, height: 7pt, fill: luma(120), stroke: 0.5pt + black))
+        })),
+        text(size: 7.5pt, weight: "bold", b.score),
+      )).flatten(),
+    )
+    #text(size: 6.5pt, fill: luma(60))[Number of classes summed in brackets. A lineage score is the sum of its class scores; it is not a call.]
+  ],
+)
+
 // MGMT gauge: a 0–100 % bar with the value filled, the borderline zone outlined and hatched
 // over it, and the cut-off as a dashed line. Every position is computed by batman (0–1); the
 // value and status are written above the marker and the key below.

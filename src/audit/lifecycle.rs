@@ -568,7 +568,10 @@ fn supersede(
     let status = ReportStatus::Superseded;
     model["report"]["status"] = serde_json::json!(status);
     model["report"]["status_label"] = status.label().to_uppercase().into();
-    model["report"]["badge"] = status.badge(kind).into();
+    let kind_label = model["report"]["kind_label"]
+        .as_str()
+        .map_or_else(|| kind.label().to_uppercase(), str::to_owned);
+    model["report"]["badge"] = status.badge_with(&kind_label).into();
     model["report"]["watermark"] = status.watermark(kind).into();
     let lab = &p.lab.value;
     let tz = lab

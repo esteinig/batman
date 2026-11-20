@@ -186,6 +186,8 @@ mod tests {
                 cns5_family: class.0.into(),
                 cns5_type: class.1.into(),
                 display_name: class.1.into(),
+                icc_term: String::new(),
+                lineage: String::new(),
             }),
             contributes: true,
             first_reportable: None,

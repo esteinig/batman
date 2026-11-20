@@ -66,7 +66,10 @@ pub fn build(request: &Request<'_>) -> Result<Snapshot> {
             ),
         });
     }
-    let classifiers: BTreeMap<ClassifierId, ClassifierSnapshot> = ClassifierId::ALL
+    let classifiers: BTreeMap<ClassifierId, ClassifierSnapshot> = request
+        .rules
+        .value
+        .classifier_ids()
         .into_iter()
         .map(|id| {
             let snap = sample.scores.get(&id).map_or_else(

@@ -6,6 +6,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::model::profile::Profile;
+
 /// Kind of report (plan §3.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "snake_case")]
@@ -27,6 +29,16 @@ impl ReportKind {
             Self::Provisional => "Provisional intraoperative",
             Self::Interim => "Interim",
             Self::Final => "Final",
+        }
+    }
+
+    /// Badge text of this kind in a report of `profile`: a leukaemia report is not
+    /// intraoperative.
+    #[must_use]
+    pub fn label_in(self, profile: Profile) -> &'static str {
+        match (self, profile) {
+            (Self::Provisional, Profile::AcuteLeukaemiaMethylation) => "Provisional",
+            _ => self.label(),
         }
     }
 
@@ -101,7 +113,13 @@ impl ReportStatus {
     /// Implements: SRS-AUD-005
     #[must_use]
     pub fn badge(self, kind: ReportKind) -> String {
-        let kind = kind.label().to_uppercase();
+        self.badge_with(&kind.label().to_uppercase())
+    }
+
+    /// Badge with the kind's badge text `kind`, e.g. `DRAFT · PROVISIONAL`.
+    #[must_use]
+    pub fn badge_with(self, kind: &str) -> String {
+        let kind = kind.to_owned();
         match self {
             Self::Issued => kind,
             other => format!("{} · {kind}", other.label().to_uppercase()),

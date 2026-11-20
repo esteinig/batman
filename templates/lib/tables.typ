@@ -8,10 +8,10 @@
   inset: (x: 3pt, y: 3pt),
 )
 
-#let classifier-table(rows) = table(
+#let classifier-table(rows, classification) = table(
   columns: (auto, 1fr, auto, auto, auto, auto),
   ..plain,
-  head[Classifier][Call (CNS5 family)][Score][Tier][CpG sites][Stable],
+  head[Classifier][Call (#classification family)][Score][Tier][CpG sites][Stable],
   ..rows
     .map(r => (
       text(weight: "bold", r.name),
@@ -24,10 +24,10 @@
     .flatten(),
 )
 
-#let top5-table(rows) = table(
+#let top5-table(rows, source, classification) = table(
   columns: (1fr, 1.6fr, auto),
   ..plain,
-  head[ROBIN label][CNS5 (family)][Score],
+  head[#source label][#classification (family)][Score],
   ..rows.map(r => (r.raw_label, r.mapped, r.score)).flatten(),
 )
 

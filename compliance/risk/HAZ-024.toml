@@ -1,0 +1,10 @@
+id = "HAZ-024"
+kind = "haz"
+title = "MARLIN scores read in the wrong format or applied to the wrong specimen"
+status = "draft"
+text = "Cause: MARLIN's real output differs from the assumed format (other columns, scale or time stamps), a CNS classifier is counted for a leukaemia specimen or MARLIN for a CNS one, or a specimen with few blasts is classified, so the report names a wrong class."
+source = ["User request: MARLIN leukaemia report"]
+
+[links]
+leads-to = ["HS-024"]
+affects = ["SWI-INGEST", "SWI-REPORT"]

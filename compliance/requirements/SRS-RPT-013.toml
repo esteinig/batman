@@ -1,0 +1,12 @@
+id = "SRS-RPT-013"
+kind = "srs"
+title = "MARLIN evidence page and lineage bars"
+status = "draft"
+text = """
+MARLIN has its own page in the evidence by classifier section, like each ROBIN classifier: its result, top class with the MARLIN label, the harmonised class with the ICC term and the lineage when the label map has them, its top five classes, and its timeline. When the label map gives lineages for MARLIN's classes, the page shows a bar chart of the latest scores summed by lineage (classes without a lineage or not in the label map are summed under their own bars), largest first, with the number of classes in each bar and a text alternative; the chart states that a lineage score is not a call. Time-point headings and the report history say "high confidence" for a single-classifier call, never "concordant".
+"""
+source = ["User request: MARLIN leukaemia report"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

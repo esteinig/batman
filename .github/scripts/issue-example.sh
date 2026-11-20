@@ -74,3 +74,34 @@ final=(--snapshot "$out/snap_24h.json" --request "$F/config/request.json" --lab 
 "$bin" -q review "${final[@]}" --review "$out/review-final.toml" -o "$out/final-draft.pdf"
 "$bin" -q authorise "${final[@]}" --review "$out/review-final.toml" -o "$out/final.pdf" | tee "$out/authorise-final.txt"
 "$bin" -q verify --store "$out/store" | tee "$out/verify.txt"
+
+# The acute leukaemia profile: MARLIN on the synthetic run LEUK001 (synthetic classes; MARLIN's
+# score format is assumed), issued at 2 h, plus a draft with a low blast percentage. A separate
+# laboratory file and store, with a haematopathologist on the roster.
+L="$out/leukaemia"
+mkdir -p "$L"
+sed -e 's/^version = "2026.1-draft"/version = "2026.1-example"/' \
+    -e 's/^approved_by = ""/approved_by = "Example only (synthetic fixtures)"/' \
+    -e 's/^max_age_minutes = 60/max_age_minutes = 4000000000/' \
+    "$F/config/rules_leukaemia.toml" > "$L/rules.toml"
+{
+  sed -e 's/^name = "Test Neuropathology Laboratory"/name = "Test Haematopathology Laboratory"/' "$F/config/lab.toml"
+  printf '\n[report]\nfonts = "embedded"\n\n[store]\npath = "store"\n\n'
+  printf '[[staff]]\naccount = "%s"\nname = "Dr C Haematopathologist"\nrole = "Haematopathologist"\n' "$account"
+  printf 'registration = "MED0000000002"\nreport = true\nauthorise = true\nauthorise_final = true\n'
+} > "$L/lab.toml"
+"$bin" -q snapshot "$F/robin/LEUK001" --at 2h --rules "$L/rules.toml" \
+  --panel-bed "$F/robin/resources/AML_panel_name_uniq.bed" -o "$L/snap_2h.json"
+cat > "$L/review.toml" <<TOML
+reported_by = "$account"
+comment = "Methylation class consistent with the blast morphology. NPM1 mutation analysis to follow."
+TOML
+largs=(--snapshot "$L/snap_2h.json" --request "$F/config/request_leukaemia.json" --lab "$L/lab.toml"
+       --rules "$L/rules.toml" --labels "$F/config/labels_leukaemia.csv")
+"$bin" -q store-init --lab "$L/lab.toml"
+"$bin" -q review "${largs[@]}" --review "$L/review.toml" -o "$out/leukaemia-draft.pdf"
+"$bin" -q authorise "${largs[@]}" --review "$L/review.toml" -o "$out/leukaemia-issued.pdf" > "$L/authorise.txt"
+python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); r["specimen"]["blast_pct"]=12; json.dump(r,open(sys.argv[2],"w"),indent=2)' \
+  "$F/config/request_leukaemia.json" "$L/request-low-blasts.json"
+"$bin" -q render --snapshot "$L/snap_2h.json" --request "$L/request-low-blasts.json" --lab "$L/lab.toml" \
+  --rules "$L/rules.toml" --labels "$F/config/labels_leukaemia.csv" -o "$out/leukaemia-low-blasts.pdf"

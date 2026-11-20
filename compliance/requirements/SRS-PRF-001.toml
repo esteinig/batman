@@ -1,0 +1,12 @@
+id = "SRS-PRF-001"
+kind = "srs"
+title = "Assay profiles"
+status = "draft"
+text = """
+`rules.toml` selects one assay profile with `profile`: `cns_methylation` (the default) or `acute_leukaemia_methylation`. The profile fixes the classifiers that count towards the call, the classification the labels map to, the report title, intended use, method and limitations, and the sections. The CNS profile counts Sturgeon, NanoDX, PanNanoDX and the random forest, maps to WHO CNS5 and may configure MARLIN for information only: MARLIN then has its own evidence page marked for information only, is listed under page 1's classifier table, and takes no part in the integrated result, the page-1 table or the timeline of the call. The leukaemia profile counts MARLIN only, maps to WHO-HAEM5 with the ICC term and the lineage from the optional `icc_term` and `lineage` columns of `labels.csv`, has no supplementary molecular section (later sections are renumbered), and reports a high, stable MARLIN result as HIGH CONFIDENCE rather than as agreement between classifiers. Rules are refused when a counted classifier is missing, a classifier is configured that the profile does not allow, a single-classifier profile has `integrate.concordant_min_high` other than 1, the leukaemia profile lacks `[specimen] min_blast_pct` (0–100) or the CNS profile has `[specimen]`, or the leukaemia profile has `[mgmt]`, `[cnv]`, `[fusion]` or `[final]`.
+"""
+source = ["User request: MARLIN leukaemia report", "Plan Appendix A (other assay profiles)"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-DECIDE", "SWI-REPORT"]

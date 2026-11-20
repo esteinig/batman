@@ -11,6 +11,8 @@ pub mod molecular;
 pub mod sections;
 pub mod status;
 
+use std::collections::BTreeMap;
+
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use serde::Serialize;
@@ -24,6 +26,7 @@ use crate::model::ClassifierId;
 use crate::model::jurisdiction::{DateStyle, Paper, format_civil_date, format_date_time};
 use crate::model::lab::{Fonts, Lab, Staff};
 use crate::model::labels::LabelMap;
+use crate::model::profile::Profile;
 use crate::model::provenance::InputFile;
 use crate::model::request::Request;
 use crate::model::rules::{Loaded, Rules};
@@ -37,9 +40,6 @@ use crate::snapshot::timepoint::Timepoint;
 
 /// Schema identifier of the report model.
 pub const SCHEMA: &str = "batman.report/1";
-
-/// Title of the CNS methylation report.
-pub const TITLE: &str = "Nanopore DNA methylation classification of CNS tumour";
 
 /// The report model.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -60,7 +60,7 @@ pub struct ReportModel {
     pub requester: RequesterBlock,
     /// Clinical details from the request.
     pub clinical_details: String,
-    /// The assay (one per profile; v1 has only the CNS methylation assay).
+    /// The assay, from the profile of the rules.
     pub assay: Assay,
     /// Headline call box.
     pub headline: Headline,
@@ -202,6 +202,11 @@ pub struct SpecimenBlock {
     pub collected: String,
     /// Receipt time, or `not recorded`.
     pub received: String,
+    /// Blast percentage, e.g. `12 %`, when the profile uses it (`not recorded` if missing).
+    pub blast_pct: Option<String>,
+    /// Caution printed on page 1 when the blast percentage is below the rules' minimum or not
+    /// recorded.
+    pub blast_caution: Option<String>,
 }
 
 /// Requester.
@@ -215,11 +220,21 @@ pub struct RequesterBlock {
     pub contact: String,
 }
 
-/// The assay.
+/// The assay, from the profile of the rules.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Assay {
-    /// Profile key.
+    /// Assay ID of the profile, e.g. `cns-methylation`.
     pub id: &'static str,
+    /// The profile.
+    pub profile: Profile,
+    /// Short name of the classification, e.g. `CNS5` or `WHO-HAEM5`.
+    pub classification: &'static str,
+    /// Full name of the classification, for the glossary.
+    pub classification_name: &'static str,
+    /// Whether labels carry a lineage and an ICC term (leukaemia).
+    pub lineage: bool,
+    /// Whether one classifier counts towards the call.
+    pub single_evidence: bool,
     /// Title.
     pub title: &'static str,
     /// Intended use.
@@ -270,6 +285,18 @@ pub struct ClassifierRow {
     pub stable: String,
     /// Whether the classifier contributed to the integrated result.
     pub contributes: bool,
+    /// Whether the profile counts the classifier towards the call; `false` for a classifier
+    /// shown for information only (MARLIN on a CNS report).
+    pub counted: bool,
+    /// ICC term of the top class, when the label map has one.
+    pub icc_term: String,
+    /// Lineage of the top class, when the label map has one.
+    pub lineage: String,
+    /// Scores of the latest update summed by lineage, when the label map has lineages for
+    /// the classifier.
+    pub lineages: Option<LineageChart>,
+    /// Whose labels the raw label is: `ROBIN` or `MARLIN`.
+    pub label_source: &'static str,
     /// First time point at which it was reportable.
     pub first_reportable: String,
     /// Latest update time, local.
@@ -278,6 +305,30 @@ pub struct ClassifierRow {
     pub top5: Vec<TopClass>,
     /// Detail chart.
     pub trend: Chart,
+}
+
+/// The latest scores of a classifier summed by lineage (leukaemia).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct LineageChart {
+    /// Text alternative of the chart.
+    pub alt: String,
+    /// One bar per lineage, largest first.
+    pub bars: Vec<LineageBar>,
+}
+
+/// The summed score of one lineage.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct LineageBar {
+    /// Lineage, e.g. `Myeloid`, or `Not in label map`.
+    pub lineage: String,
+    /// Summed score, 0–100.
+    pub pct: f64,
+    /// Bar length, 0–1.
+    pub value: f64,
+    /// Score text.
+    pub score: String,
+    /// Number of classes summed.
+    pub classes: usize,
 }
 
 /// One of the top classes of a classifier.
@@ -544,6 +595,8 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
     } = *inputs;
     let req = &request.value;
     req.check_sample(snapshot)?;
+    let assay_profile = inputs.rules.value.profile;
+    check_profile(inputs)?;
     let lab_v = &lab.value;
     let tz = lab_v
         .zone()
@@ -579,11 +632,10 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
     let stages = stages(inputs)?;
     let minutes: Vec<u32> = stages.iter().map(|s| s.timepoint.minutes()).collect();
     let axis = TimeAxis::new(&minutes);
-    let min_gate = inputs
-        .rules
-        .value
-        .classifier
-        .values()
+    let min_gate = assay_profile
+        .counted()
+        .iter()
+        .filter_map(|id| inputs.rules.value.for_classifier(*id))
         .map(|c| c.min_probes)
         .min()
         .unwrap_or(0);
@@ -673,14 +725,14 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
             id,
             version,
             kind,
-            kind_label: kind.label().to_uppercase(),
+            kind_label: kind.label_in(assay_profile).to_uppercase(),
             status,
             status_label: status.label().to_uppercase(),
-            badge: status.badge(kind),
+            badge: status.badge_with(&kind.label_in(assay_profile).to_uppercase()),
             watermark: status.watermark(kind).map(str::to_owned),
-            title: TITLE.into(),
+            title: assay_profile.title().into(),
             issued,
-            caution: kind.caution().into(),
+            caution: caution(assay_profile, kind),
         },
         style: page_style(lab_v, inputs.environment),
         lab: lab_block(lab_v, inputs.environment),
@@ -704,6 +756,12 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
                 .specimen
                 .received
                 .map_or_else(|| "not recorded".into(), when),
+            blast_pct: assay_profile.has_lineage().then(|| {
+                req.specimen
+                    .blast_pct
+                    .map_or_else(|| "not recorded".into(), |b| format!("{b} %"))
+            }),
+            blast_caution: blast_caution(inputs),
         },
         requester: RequesterBlock {
             name: req.requester.name.clone(),
@@ -712,22 +770,28 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
         },
         clinical_details: req.clinical_details.clone(),
         assay: Assay {
-            id: "cns-methylation",
-            title: TITLE,
-            intended_use: sections::INTENDED_USE,
+            id: assay_profile.assay_id(),
+            profile: assay_profile,
+            classification: assay_profile.classification(),
+            classification_name: assay_profile.classification_name(),
+            lineage: assay_profile.has_lineage(),
+            single_evidence: assay_profile.single_evidence(),
+            title: assay_profile.title(),
+            intended_use: assay_profile.intended_use(),
             method: if final_ {
-                format!("{} {}", sections::METHOD, sections::METHOD_FINAL)
+                format!("{} {}", assay_profile.method(), sections::METHOD_FINAL)
             } else {
-                sections::METHOD.to_owned()
+                assay_profile.method().to_owned()
             },
             limitations: if final_ {
-                sections::LIMITATIONS
+                assay_profile
+                    .limitations()
                     .iter()
                     .chain(&sections::LIMITATIONS_FINAL)
                     .copied()
                     .collect()
             } else {
-                sections::LIMITATIONS.to_vec()
+                assay_profile.limitations().to_vec()
             },
         },
         headline,
@@ -735,13 +799,15 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
         classifiers: classifier_rows(inputs, &stages, &axis, &tz, style),
         charts: Charts {
             overview: match inputs.review {
-                Some(r) => charts::overview(snapshot, &stages, &axis).reviewed(r),
-                None => charts::overview(snapshot, &stages, &axis),
+                Some(r) => {
+                    charts::overview(snapshot, &stages, &axis, assay_profile.counted()).reviewed(r)
+                }
+                None => charts::overview(snapshot, &stages, &axis, assay_profile.counted()),
             },
             depth: charts::data_depth(snapshot, &stages, &axis, &inputs.rules.value),
         },
         ladder,
-        sections: sections::cns_sections(kind),
+        sections: sections::sections(assay_profile, kind),
         integrated: final_.then(|| molecular::integrated(inputs.review)),
         molecular: molecular_block,
         agreement,
@@ -751,12 +817,15 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
             sample_id: snapshot.sample_id.clone(),
             panel: snapshot.panel.analysis_panel.clone(),
             starts: snapshot.run.run_starts.iter().map(|t| when(*t)).collect(),
-            updates: ClassifierId::ALL
-                .iter()
+            updates: inputs
+                .rules
+                .value
+                .classifier_ids()
+                .into_iter()
                 .filter_map(|id| {
                     snapshot
                         .classifiers
-                        .get(id)
+                        .get(&id)
                         .map(|c| format!("{} {}", id.display_name(), c.n_updates))
                 })
                 .collect(),
@@ -1008,7 +1077,8 @@ fn classifier_rows(
 ) -> Vec<ClassifierRow> {
     let snapshot = inputs.snapshot;
     let labels = &inputs.labels.value;
-    ClassifierId::ALL
+    let r = &inputs.rules.value;
+    r.classifier_ids()
         .iter()
         .filter_map(|id| {
             let snap = snapshot.classifiers.get(id)?;
@@ -1073,6 +1143,15 @@ fn classifier_rows(
                 },
                 stable: stability_text(decision, snap.stable_s),
                 contributes: decision.contributes,
+                counted: r.counts(*id),
+                icc_term: label_field(decision, |l| &l.icc_term),
+                lineage: label_field(decision, |l| &l.lineage),
+                lineages: lineages(*id, &snap.scores_pct, labels),
+                label_source: if *id == ClassifierId::Marlin {
+                    "MARLIN"
+                } else {
+                    "ROBIN"
+                },
                 first_reportable: decision
                     .first_reportable
                     .map_or_else(|| "not yet".into(), |t| elapsed(snapshot.t0, t)),
@@ -1091,6 +1170,144 @@ fn classifier_rows(
             })
         })
         .collect()
+}
+
+/// Scores of `scores_pct` summed by the lineage of each class in the label map, largest first;
+/// empty when no class of the classifier has a lineage.
+///
+/// Implements: SRS-RPT-013
+fn lineages(
+    id: ClassifierId,
+    scores_pct: &BTreeMap<String, f64>,
+    labels: &LabelMap,
+) -> Option<LineageChart> {
+    let mut sums: BTreeMap<String, (f64, usize)> = BTreeMap::new();
+    let mut any = false;
+    for (raw, pct) in scores_pct {
+        let lineage = match labels.get(id, raw) {
+            Some(l) if !l.lineage.is_empty() => {
+                any = true;
+                l.lineage.clone()
+            }
+            Some(_) => "No lineage".into(),
+            None => "Not in label map".into(),
+        };
+        let e = sums.entry(lineage).or_default();
+        e.0 += pct;
+        e.1 += 1;
+    }
+    if !any {
+        return None;
+    }
+    let mut bars: Vec<LineageBar> = sums
+        .into_iter()
+        .map(|(lineage, (pct, classes))| LineageBar {
+            lineage,
+            pct,
+            value: (pct / 100.0).clamp(0.0, 1.0),
+            score: format!("{pct:.1}"),
+            classes,
+        })
+        .collect();
+    bars.sort_by(|a, b| {
+        b.pct
+            .total_cmp(&a.pct)
+            .then_with(|| a.lineage.cmp(&b.lineage))
+    });
+    Some(LineageChart {
+        alt: format!(
+            "Bar chart of the latest {} scores (0 to 100) summed by lineage: {}.",
+            id.display_name(),
+            bars.iter()
+                .map(|b| format!("{} {}", b.lineage, b.score))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        bars,
+    })
+}
+
+/// The comparison level of the integration rule, e.g. `CNS5 family`.
+fn level(r: &Rules) -> String {
+    format!(
+        "{} {}",
+        r.profile.classification(),
+        match r.integrate.level {
+            crate::model::rules::CompareLevel::Family => "family",
+            crate::model::rules::CompareLevel::Type => "type",
+        }
+    )
+}
+
+/// The statement under the headline box.
+fn caution(profile: Profile, kind: ReportKind) -> String {
+    if profile.has_final_report() {
+        return kind.caution().into();
+    }
+    let what = match kind {
+        ReportKind::Interim => "Interim",
+        ReportKind::Provisional | ReportKind::Final => "Provisional",
+    };
+    format!(
+        "{what} result. Must be interpreted together with morphology, immunophenotype, cytogenetics and molecular genetics."
+    )
+}
+
+/// Refuses a report the profile does not have (a final report of the leukaemia profile) and a
+/// specimen kind the profile does not accept.
+///
+/// Implements: SRS-RPT-014
+fn check_profile(inputs: &Inputs<'_>) -> Result<()> {
+    let profile = inputs.rules.value.profile;
+    if inputs.kind == ReportKind::Final && !profile.has_final_report() {
+        return Err(Error::config(
+            &inputs.rules.source.path,
+            format!("the {profile} profile has no final report"),
+        ));
+    }
+    if let Some(kinds) = profile.specimen_kinds() {
+        let kind = inputs.request.value.specimen.kind.trim().to_lowercase();
+        if !kinds.iter().any(|k| kind.starts_with(k)) {
+            return Err(Error::config(
+                &inputs.request.source.path,
+                format!(
+                    "specimen kind {:?} is not accepted by the {profile} profile (accepted: {})",
+                    inputs.request.value.specimen.kind,
+                    kinds.join(", ")
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// The blast-percentage caution of a lineage profile.
+///
+/// Implements: SRS-RPT-014
+fn blast_caution(inputs: &Inputs<'_>) -> Option<String> {
+    let min = inputs.rules.value.specimen.as_ref()?.min_blast_pct;
+    match inputs.request.value.specimen.blast_pct {
+        None => Some(format!(
+            "Blast percentage not recorded in the request: a specimen with fewer than {min} % blasts can give a class resembling normal blood or a wrong class."
+        )),
+        Some(b) if b < min => Some(format!(
+            "LOW BLAST PERCENTAGE ({b} %, below {min} %): the class may reflect normal blood cells rather than the leukaemia. Interpret with caution."
+        )),
+        Some(_) => None,
+    }
+}
+
+/// A field of the decision's label, or empty.
+fn label_field(
+    decision: &ClassifierDecision,
+    field: impl Fn(&crate::model::labels::Label) -> &String,
+) -> String {
+    decision
+        .label
+        .as_ref()
+        .map(field)
+        .cloned()
+        .unwrap_or_default()
 }
 
 fn family_text(decision: &ClassifierDecision) -> String {
@@ -1185,6 +1402,9 @@ fn step(snapshot: &Snapshot, proposal: &ProposedResult, current: bool) -> Ladder
     LadderStep {
         timepoint: snapshot.timepoint.label(),
         result: match i.state {
+            IntegratedState::Concordant if proposal.profile.single_evidence() => {
+                format!("{class} (high confidence)")
+            }
             IntegratedState::Concordant => format!("{class} (concordant)"),
             IntegratedState::SingleClassifier => format!("{class} (single classifier)"),
             IntegratedState::Discordant => "Discordant (no class)".into(),
@@ -1211,19 +1431,29 @@ fn method(rules: &Loaded<Rules>, proposal: &ProposedResult) -> Method {
         } else {
             "off: the reviewer sets every tier".into()
         },
-        integration: format!(
-            "Concordant when at least {} contributing classifiers are high and stable in one class and none in another, compared at the {} level.",
-            r.integrate.concordant_min_high,
-            match r.integrate.level {
-                crate::model::rules::CompareLevel::Family => "CNS5 family",
-                crate::model::rules::CompareLevel::Type => "CNS5 type",
-            }
-        ),
-        thresholds: ClassifierId::ALL
-            .iter()
+        integration: if r.profile.single_evidence() {
+            format!(
+                "Single-classifier assay: high confidence when {} is high and stable in one class, compared at the {} level; otherwise no call.",
+                r.profile.counted().first().map_or("", |c| c.display_name()),
+                level(r)
+            )
+        } else {
+            format!(
+                "Concordant when at least {} contributing classifiers are high and stable in one class and none in another, compared at the {} level.",
+                r.integrate.concordant_min_high,
+                level(r)
+            )
+        },
+        thresholds: r
+            .classifier_ids()
+            .into_iter()
             .filter_map(|id| {
-                r.for_classifier(*id).map(|c| ThresholdRow {
-                    name: id.display_name().into(),
+                r.for_classifier(id).map(|c| ThresholdRow {
+                    name: if r.counts(id) {
+                        id.display_name().into()
+                    } else {
+                        format!("{} (information only)", id.display_name())
+                    },
                     high: format!("{:.0}", c.tier_high),
                     medium: format!("{:.0}", c.tier_medium),
                     min_cpgs: thousands(c.min_probes),

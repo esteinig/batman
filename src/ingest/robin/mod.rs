@@ -59,7 +59,7 @@ impl RobinSample {
     /// [`Error::Missing`] if `dir` or `master.csv` does not exist; any error from reading or
     /// parsing the files.
     ///
-    /// Implements: SRS-ING-001, SRS-ING-003, SRS-ING-005, SRS-ING-006, SRS-ING-007
+    /// Implements: SRS-ING-001, SRS-ING-003, SRS-ING-005, SRS-ING-006, SRS-ING-007, SRS-ING-009
     pub fn load(dir: &Path) -> Result<Self> {
         if !dir.is_dir() {
             return Err(Error::Missing {
@@ -79,9 +79,11 @@ impl RobinSample {
         let run = master::parse(&master_path, &bytes)?;
 
         let mut scores = BTreeMap::new();
-        for id in ClassifierId::ALL {
+        for id in ClassifierId::KNOWN {
+            // Which classifiers must be present depends on the rules' profile; the snapshot
+            // records a configured classifier without a score file as missing.
             let Some(path) = find_ci(dir, id.score_file())? else {
-                log::warn!("{sample_id}: no {} found", id.score_file());
+                log::debug!("{sample_id}: no {} found", id.score_file());
                 continue;
             };
             let (bytes, source) = read_stable(&path)?;

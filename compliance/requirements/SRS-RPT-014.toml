@@ -1,0 +1,12 @@
+id = "SRS-RPT-014"
+kind = "srs"
+title = "Acute leukaemia result page"
+status = "draft"
+text = """
+Page 1 of a leukaemia report has the title "Nanopore DNA methylation classification of acute leukaemia", a badge without "intraoperative", the WHO-HAEM5 class and family with the ICC term and the lineage in the headline box, the single-classifier agreement line (MARLIN's tier and stability), the classifier table headed with WHO-HAEM5, and a caution that the result must be interpreted with morphology, immunophenotype, cytogenetics and molecular genetics. When the request's `specimen.blast_pct` is below `[specimen] min_blast_pct`, or is not recorded, a bordered caution under the headline box says that the class may reflect normal blood; the blast percentage is printed in the sample section. A request whose `specimen.kind` does not begin with "peripheral blood" or "bone marrow" (case-insensitive) is refused, and a final report is refused for the leukaemia profile.
+"""
+source = ["User request: MARLIN leukaemia report"]
+verification = "test"
+
+[links]
+allocated-to = ["SWI-REPORT"]

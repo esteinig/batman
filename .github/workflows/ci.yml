@@ -231,10 +231,10 @@ jobs:
           </project>
           POM
           mvn -q -B -f target/verapdf/pom.xml dependency:copy-dependencies -DoutputDirectory=lib
-      - name: Validate the draft, the issued, amended, superseded and final reports and the validation report
+      - name: Validate the draft, the issued, amended, superseded, final and leukaemia reports and the validation report
         run: |
           set -euo pipefail
-          for pdf in target/pdf/draft.pdf target/pdf/issued/{reviewed-draft,issued,amended,superseded,final-draft,final}.pdf \
+          for pdf in target/pdf/draft.pdf target/pdf/issued/{reviewed-draft,issued,amended,superseded,final-draft,final,leukaemia-draft,leukaemia-issued,leukaemia-low-blasts}.pdf \
             target/pdf/validation/validation/validation.pdf; do
             for flavour in 2a ua1; do
               report="${pdf%.pdf}-verapdf-$flavour.txt"

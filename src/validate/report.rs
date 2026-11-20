@@ -438,7 +438,7 @@ pub fn build(i: &Inputs<'_>) -> ValidationModel {
         ]
         .map(str::to_owned)
         .to_vec(),
-        rows: ClassifierId::ALL
+        rows: ClassifierId::KNOWN
             .iter()
             .flat_map(|id| {
                 e.classifiers

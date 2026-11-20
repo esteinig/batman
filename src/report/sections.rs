@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! The fixed CNS section registry (plan §4.4) and the fixed method texts. The registry is the
-//! seam for other assay profiles (plan Appendix A); v1 has only the CNS methylation list.
+//! The section registry (plan §4.4) per assay profile, and the fixed texts of the CNS final
+//! report. The other fixed texts come from the profile.
 
 use serde::Serialize;
 
+use crate::model::profile::Profile;
 use crate::report::status::ReportKind;
 
 /// Whether a section is printed in a report.
@@ -31,62 +32,55 @@ pub struct Section {
     pub note: &'static str,
 }
 
-/// The CNS methylation sections for a report kind, in order.
+/// The sections of a report of `profile` and `kind`, in order and numbered from 1. The
+/// supplementary molecular section exists only in profiles that have one (CNS).
 ///
-/// Implements: SRS-RPT-009
+/// Implements: SRS-RPT-009, SRS-PRF-001
 #[must_use]
-pub fn cns_sections(kind: ReportKind) -> Vec<Section> {
+pub fn sections(profile: Profile, kind: ReportKind) -> Vec<Section> {
     let gated_molecular = match kind {
         ReportKind::Provisional | ReportKind::Interim => Inclusion::Gated,
         ReportKind::Final => Inclusion::Included,
     };
-    vec![
-        section(1, "summary", "Result summary", Inclusion::Included, ""),
-        section(
-            2,
-            "timelines",
-            "Classifier timelines",
-            Inclusion::Included,
-            "",
-        ),
-        section(
-            3,
+    let all = [
+        ("summary", "Result summary", Inclusion::Included, ""),
+        ("timelines", "Classifier timelines", Inclusion::Included, ""),
+        (
             "classification",
             "Evidence by classifier",
             Inclusion::Included,
             "",
         ),
-        section(
-            4,
+        (
             "molecular",
             "Supplementary genomic and molecular analysis",
             gated_molecular,
             "MGMT promoter methylation, copy number, fusions and target coverage are not reported at this time point. They follow in the final report.",
         ),
-        section(
-            5,
-            "quality",
-            "Sample and sequencing",
-            Inclusion::Included,
-            "",
-        ),
-        section(
-            6,
+        ("quality", "Sample and sequencing", Inclusion::Included, ""),
+        (
             "method",
             "Method, decision values and limitations",
             Inclusion::Included,
             "",
         ),
-        section(7, "history", "Report history", Inclusion::Included, ""),
-        section(
-            8,
-            "provenance",
-            "Data and provenance",
-            Inclusion::Included,
-            "",
-        ),
-        section(9, "glossary", "Notes and glossary", Inclusion::Included, ""),
-    ]
+        ("history", "Report history", Inclusion::Included, ""),
+        ("provenance", "Data and provenance", Inclusion::Included, ""),
+        ("glossary", "Notes and glossary", Inclusion::Included, ""),
+    ];
+    all.into_iter()
+        .filter(|(id, ..)| *id != "molecular" || profile.has_molecular())
+        .zip(1..)
+        .map(|((id, title, inclusion, note), number)| section(number, id, title, inclusion, note))
+        .collect()
+}
+
+/// The CNS methylation sections for a report kind, in order.
+///
+/// Implements: SRS-RPT-009
+#[must_use]
+pub fn cns_sections(kind: ReportKind) -> Vec<Section> {
+    sections(Profile::CnsMethylation, kind)
 }
 
 fn section(
@@ -105,12 +99,6 @@ fn section(
     }
 }
 
-/// Intended use (plan §1.2, draft until finalised in the validation file).
-pub const INTENDED_USE: &str = "batman reports DNA methylation-based CNS tumour classification produced by the ROBIN software from nanopore sequencing of tumour tissue, at defined time points after the start of sequencing. Results are for use by qualified neuropathologists as part of an integrated diagnosis and are not to be used as the sole basis for diagnosis.";
-
-/// Method summary.
-pub const METHOD: &str = "Tumour DNA is sequenced on an Oxford Nanopore device with adaptive sampling over the rCNS2 panel. ROBIN calls CpG methylation in real time and classifies it with Sturgeon, NanoDX, PanNanoDX and a random forest. batman freezes the classifier results at the report time point, applies the laboratory's data gates, confidence tiers and stability rules, harmonises the class labels to WHO CNS5, and proposes an integrated result for review by a pathologist.";
-
 /// Method of the final report's molecular findings.
 pub const METHOD_FINAL: &str = "For the final report batman also reads ROBIN's MGMT promoter result, its normalised copy number track and fusion candidates (exported from ROBIN's own files by the exporter built into batman) and its target coverage, taken as at the data cut-off. batman calls MGMT status, arm-level and focal copy number changes and reportable fusions itself with the laboratory's rules in section 4; ROBIN's own MGMT status is shown beside batman's.";
 
@@ -121,18 +109,10 @@ pub const LIMITATIONS_FINAL: [&str; 3] = [
     "Fusion partners are named in the order ROBIN gives, which does not establish the 5′ and 3′ partners; fusions with few reads are not reported.",
 ];
 
-/// Known limitations.
-pub const LIMITATIONS: [&str; 5] = [
-    "A methylation class supports but does not replace histological and molecular diagnosis.",
-    "Low tumour content, necrosis or few CpG sites can give low scores or a wrong class; a no-call is a valid result.",
-    "Classes outside the classifiers' reference sets cannot be called and may be reported as the nearest class.",
-    "Provisional results can change as more data arrive; the final report is the reference result.",
-    "Scores from different classifiers are on different scales and are compared only through their tiers.",
-];
-
 #[cfg(test)]
 mod tests {
-    use super::{Inclusion, cns_sections};
+    use super::{Inclusion, cns_sections, sections};
+    use crate::model::profile::Profile;
     use crate::report::status::ReportKind;
 
     /// Verifies: SRS-RPT-009
@@ -170,5 +150,16 @@ mod tests {
         );
         let final_ = cns_sections(ReportKind::Final);
         assert!(final_.iter().all(|s| s.inclusion == Inclusion::Included));
+    }
+
+    /// Verifies: SRS-PRF-001
+    #[test]
+    fn the_leukaemia_profile_has_no_molecular_section() {
+        let s = sections(Profile::AcuteLeukaemiaMethylation, ReportKind::Provisional);
+        assert_eq!(s.len(), 8);
+        assert!(s.iter().all(|x| x.id != "molecular"));
+        assert_eq!(s[3].id, "quality");
+        assert_eq!(s[3].number, 4);
+        assert_eq!(s[7].number, 8);
     }
 }

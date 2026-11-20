@@ -1013,6 +1013,8 @@ mod tests {
             kicker: String::new(),
             headline: class.into(),
             family: family.map(Into::into),
+            icc: None,
+            lineage: None,
             candidates: Vec::new(),
             icon: String::new(),
             state_text: String::new(),

@@ -13,7 +13,9 @@ PDF/UA-1). A pathologist on the laboratory's roster reviews the draft and author
 issued and amended reports are kept in an append-only store with manifests that `batman verify`
 checks. The final report adds MGMT promoter methylation, copy number, fusions and coverage,
 read from ROBIN's Python outputs by a small exporter built into batman, with the pathologist's
-integrated diagnosis and its agreement with each issued provisional report. See the
+integrated diagnosis and its agreement with each issued provisional report. An acute leukaemia
+profile (in development, synthetic data only) reports the MARLIN classifier against WHO-HAEM5
+with the ICC term and the lineage. See the
 [architecture](docs/src/developer-guide/architecture.md) for the roadmap.
 
 > **Status: pre-release, not for clinical use.** ROBIN is research-use-only software. Reporting

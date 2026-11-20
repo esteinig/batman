@@ -166,6 +166,7 @@ mod tests {
             labels_sha256: String::new(),
             rules_approved: true,
             auto_tier,
+            profile: crate::model::profile::Profile::default(),
             classifiers: std::collections::BTreeMap::new(),
             integrated: Integrated {
                 state,
