@@ -1,6 +1,6 @@
 [package]
 name = "batman"
-version = "0.0.0"
+version = "0.1.0"
 description = "Clinical reporting for ROBIN nanopore methylation classification of CNS tumours"
 authors = ["esteinig"]
 edition = "2024"
