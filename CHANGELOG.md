@@ -2,6 +2,10 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.2.0](https://github.com/esteinig/batman/compare/e958c31b4c27e65ee9f18926bcf8ed6ff1a8b1e7..v0.2.0) - 2026-11-22
+
+- - -
+
 ## [v0.1.0](https://github.com/esteinig/batman/compare/a19bde1aa28962d1a73d5c035018dfc147fd66c7..v0.1.0) - 2026-11-22
 #### Features
 - (**audit**) review, authorise, amend and verify reports - ([672bb13](https://github.com/esteinig/batman/commit/672bb13a2dc24b79a6080f45d2dd3e9ae76a5068)) - esteinig
