@@ -1,0 +1,10 @@
+id = "HAZ-026"
+kind = "haz"
+title = "Result-selection error in the decision engine"
+status = "draft"
+text = "Cause: An error in the tier, data gate, stability, cut-off, tie-break or integration rules, or in score scaling at a threshold, makes the proposal name a class the rules do not support, or report more confidence (concordant) than the rules allow."
+source = ["User request: validation testing of the result-picking algorithm", "Plan §3"]
+
+[links]
+leads-to = ["HS-026"]
+affects = ["SWI-DECIDE", "SWI-INGEST"]

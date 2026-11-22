@@ -68,7 +68,7 @@
         },
         {
           "mapped": "Medulloblastoma, SHH-activated (Embryonal tumour)",
-          "pct": 28.000000000000004,
+          "pct": 28.0,
           "raw_label": "MB_SHH",
           "score": "28.0"
         },

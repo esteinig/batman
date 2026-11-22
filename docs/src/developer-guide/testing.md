@@ -7,6 +7,8 @@
 | `cargo xtask test doc` | Documentation examples |
 | `cargo xtask test` | All of the above |
 | `cargo xtask coverage --fail-under 80` | Line coverage (cargo-llvm-cov) |
+| `cargo nextest run -E 'binary(verify_decision) \| binary(verify_scenarios) \| binary(verify_charts)'` | The verification suites for the result selection and the plots ([Verification](verification.md)) |
+| `python3 tools/fault_injection.py --out faults.md` | Fault injection against those suites (about an hour) |
 | `cd systest && uv run pytest` | Tests of `robin-runner`, the system test tool ([System tests](system-tests.md)) |
 | `cargo xtask trace --junit target/nextest/unit/junit.xml --junit target/nextest/integration/junit.xml --strict` | Traceability matrix in `target/traceability.md` |
 

@@ -167,6 +167,12 @@ are past their data gate (CpG timeline) are ringed. Page 2 shows the overview ti
 CpG timeline together, and each classifier's timeline is on its own evidence page in section 3;
 the ladder table is in section 7.
 
+Every line is drawn from real updates at or before the cut-off. A line is broken where its value is
+unknown (a class outside the top five at an update) instead of being drawn across the gap, and a
+line longer than 200 points is downsampled to real updates, keeping the first and the last. The
+CpG timeline draws one gate line for each distinct gate in the rules. These properties, and every
+marker and heading, are checked by the verification suites ([Verification](verification.md)).
+
 Page layout (SRS-RPT-009): page 1 is the result and its authorisation (integrated diagnosis on a
 final report, the headline box, the molecular summary, the classifier table, the clinical details,
 the comment and the signatures). Page 2 is the two timelines. Every later section starts a new
@@ -289,8 +295,8 @@ Integration (§4.3 states):
 |---|---|
 | `insufficient_data` | No classifier has a result that passed its gate |
 | `discordant` | High, stable contributing classifiers fall into more than one class (compared at `level`), and `discordant_if_high_in_other_family` is set. Without it, the largest group wins; a tie stays discordant |
-| `concordant` | One class, with at least `concordant_min_high` high, stable classifiers |
-| `single_classifier` | One class, with at least one but fewer than `concordant_min_high` high, stable classifiers. With the default of 2 this is exactly one classifier |
+| `concordant` | One class, with at least `concordant_min_high` high, stable classifiers, and no other class high and stable |
+| `single_classifier` | One class, with at least one but fewer than `concordant_min_high` high, stable classifiers. With the default of 2 this is exactly one classifier. Also a majority call: without `discordant_if_high_in_other_family`, the largest group wins even when it has enough classifiers, but another class is also high and stable, so it is not concordant; the other classes are its candidates and the headline says MAJORITY CALL |
 | `indeterminate` | Otherwise: data passed the gate but no classifier is high and stable |
 
 For a call, `family` is the CNS5 family of the supporting classifiers and `cns5_type` is set only

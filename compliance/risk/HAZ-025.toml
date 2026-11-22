@@ -1,0 +1,10 @@
+id = "HAZ-025"
+kind = "haz"
+title = "Timeline misrepresents the data or the call"
+status = "draft"
+text = "Cause: A point, marker, heading or reference line is drawn at the wrong time or value, a line bridges a gap in the data, a heading gives another call than the report of that time point, or a downsampled line leaves out the latest update, so the reader of the timelines sees a more certain or a different course than the data support."
+source = ["User request: validation testing of the plots", "Plan §4.3"]
+
+[links]
+leads-to = ["HS-025"]
+affects = ["SWI-REPORT"]

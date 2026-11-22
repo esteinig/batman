@@ -100,7 +100,7 @@ pub fn headline(proposal: &ProposedResult, min_gate: u64) -> Headline {
             class_name,
             i.family.clone(),
             "◐",
-            "SINGLE-CLASSIFIER CALL · interpret with caution".to_owned(),
+            single_text(i),
             BoxStyle::Solid,
         ),
         IntegratedState::Discordant => (
@@ -148,11 +148,8 @@ pub fn headline(proposal: &ProposedResult, min_gate: u64) -> Headline {
         family,
         icc: call_label.and_then(|l| nonempty(&l.icc_term)),
         lineage: call_label.and_then(|l| nonempty(&l.lineage)),
-        candidates: if i.state == IntegratedState::Discordant {
-            i.candidates.clone()
-        } else {
-            Vec::new()
-        },
+        // Set only for a discordant or a majority call.
+        candidates: i.candidates.clone(),
         icon: icon.into(),
         state_text,
         agreement,
@@ -163,6 +160,15 @@ pub fn headline(proposal: &ProposedResult, min_gate: u64) -> Headline {
         review_line: "Proposed by batman; not yet reviewed by a pathologist.".into(),
     }
     .with_proposed()
+}
+
+/// State text of a single-classifier call; a majority call says another class is also high.
+fn single_text(i: &crate::decide::integrate::Integrated) -> String {
+    if i.candidates.is_empty() {
+        "SINGLE-CLASSIFIER CALL · interpret with caution".to_owned()
+    } else {
+        "MAJORITY CALL · another class is also high and stable · interpret with caution".to_owned()
+    }
 }
 
 /// The most CpG sites of a counted classifier.

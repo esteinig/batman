@@ -3,7 +3,7 @@ kind = "srs"
 title = "Normalise classifier scores to 0-100"
 status = "draft"
 text = """
-Scores are normalised to 0–100 in one place: Sturgeon, NanoDX and PanNanoDX scores (0–1) are multiplied by 100, random forest scores (0–100) are kept. A score that is not finite or is outside the classifier's scale is an error.
+Scores are normalised to 0–100 in one place: Sturgeon, NanoDX, PanNanoDX and MARLIN scores (0–1) are multiplied by 100, random forest scores (0–100) are kept, and the result is rounded to 6 decimals, so that a score written as 0.57 compares equal to a threshold of 57 (0.57 × 100 is 56.99999999999999 in binary floating point). A score that is not finite or is outside the classifier's scale is an error.
 """
 source = ["Plan §5.1", "Plan §10 (score scale)"]
 verification = "test"

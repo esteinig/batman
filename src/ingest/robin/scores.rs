@@ -18,6 +18,20 @@ use crate::model::provenance::InputFile;
 /// Tolerance for scores just outside their range from floating-point rounding in ROBIN.
 const SCALE_TOLERANCE: f64 = 1e-6;
 
+/// Scaled scores are rounded to this many parts per unit (6 decimals on the 0–100 scale), so
+/// that a score written as 0.57 is 57 and not 56.99999999999999, and compares as expected with a
+/// threshold of 57. ROBIN writes at most 4 decimals on the 0–1 scale.
+const SCORE_RESOLUTION: f64 = 1e6;
+
+/// A raw score on the 0–100 scale: multiplied by `factor`, rounded to [`SCORE_RESOLUTION`] and
+/// clamped to 0–100.
+///
+/// Implements: SRS-ING-002
+#[must_use]
+pub fn to_percent(raw: f64, factor: f64) -> f64 {
+    ((raw * factor * SCORE_RESOLUTION).round() / SCORE_RESOLUTION).clamp(0.0, 100.0)
+}
+
 /// One update of a classifier.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScoreRow {
@@ -124,7 +138,7 @@ pub fn parse(
                     ),
                 ));
             }
-            scores_pct.push((raw * factor).clamp(0.0, 100.0));
+            scores_pct.push(to_percent(raw, factor));
         }
         rows.push(ScoreRow {
             time,

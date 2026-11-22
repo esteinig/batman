@@ -1,0 +1,9 @@
+id = "RCM-026"
+kind = "rcm"
+title = "Independent reference and exhaustive verification of the decision rules"
+status = "draft"
+implementation = "implemented"
+text = "A reference implementation written from the requirement text is compared with batman on every combination of classifier states under several rule variants, with scores, CpG counts and streaks exactly on their limits and an update after the cut-off always present (tests/verify_decision.rs); boundary values run through the whole pipeline from score files; ten clinical scenarios have hand-written expected results (tests/verify_scenarios.rs); the fault-injection run shows each check catches a deliberate error. The pathologist reviews every proposal (SRS-REV-001)."
+
+[links]
+implemented-by = ["SRS-DEC-001", "SRS-DEC-002", "SRS-DEC-003", "SRS-DEC-004", "SRS-DEC-005", "SRS-DEC-007", "SRS-ING-002", "SRS-SNP-002", "SRS-SNP-003"]

@@ -50,8 +50,10 @@ pub struct Series {
     pub color: String,
     /// Typst dash pattern.
     pub dash: String,
-    /// `[x on the timeline (0–1), value]`, oldest first.
-    pub points: Vec<[f64; 2]>,
+    /// Unbroken runs of `[x on the timeline (0–1), value]`, oldest first. A line is broken
+    /// where the value is not known (a class outside an update's top classes), never drawn
+    /// across the gap.
+    pub segments: Vec<Vec<[f64; 2]>>,
 }
 
 /// A labelled axis position.
@@ -311,7 +313,11 @@ fn integrated_milestone(stage: &Stage) -> Milestone {
         ),
         IntegratedState::SingleClassifier => (
             class_of(&stage.proposal),
-            format!("single classifier · {supporting}"),
+            if i.candidates.is_empty() {
+                format!("single classifier · {supporting}")
+            } else {
+                format!("majority · {supporting}")
+            },
             "◐",
             BoxStyle::Solid,
         ),
@@ -385,7 +391,7 @@ pub fn overview(
                 name: format!("{code} {}", id.display_name()),
                 color: color.into(),
                 dash: dash.into(),
-                points: downsample(&points, MAX_POINTS),
+                segments: vec![downsample(&points, MAX_POINTS)],
             })
         })
         .collect();
@@ -405,9 +411,10 @@ pub fn overview(
                 y: score,
                 color: color.into(),
                 lines: vec![format!(
-                    "{code} {score:.0} {}{}",
+                    "{code} {score:.0} {}{}{}",
                     tier_word(d.tier),
-                    if d.stable { " ✔" } else { "" }
+                    if d.stable { " ✔" } else { "" },
+                    if d.gate.passed { "" } else { " · below gate" }
                 )],
                 strong: stage.proposal.integrated.supporting.contains(&id),
             });
@@ -428,7 +435,7 @@ pub fn overview(
         series,
         milestones,
         markers,
-        key: "Labels: classifier, score, tier, ✔ stable. Ringed points support the call.".into(),
+        key: "Labels: classifier, score, tier, ✔ stable, and below gate when the classifier has too few CpG sites. Ringed points support the call.".into(),
     }
 }
 
@@ -601,21 +608,23 @@ pub fn classifier_timeline(
         .iter()
         .zip(CLASS_STYLES)
         .map(|(label, (color, dash))| {
-            let points: Vec<[f64; 2]> = snap
-                .series
-                .iter()
-                .filter_map(|p| {
-                    p.top
-                        .iter()
-                        .find(|c| &c.label == label)
-                        .map(|c| [axis.map(minutes_since(current.t0, p.time)), c.pct])
-                })
-                .collect();
+            let mut segments: Vec<Vec<[f64; 2]>> = Vec::new();
+            let mut run: Vec<[f64; 2]> = Vec::new();
+            for p in &snap.series {
+                match p.top.iter().find(|c| &c.label == label) {
+                    Some(c) => run.push([axis.map(minutes_since(current.t0, p.time)), c.pct]),
+                    None if !run.is_empty() => segments.push(std::mem::take(&mut run)),
+                    None => {}
+                }
+            }
+            if !run.is_empty() {
+                segments.push(run);
+            }
             Series {
                 name: display(label),
                 color: color.into(),
                 dash: dash.into(),
-                points: downsample(&points, MAX_POINTS),
+                segments: segments.iter().map(|s| downsample(s, MAX_POINTS)).collect(),
             }
         })
         .collect();
@@ -691,14 +700,14 @@ pub fn classifier_timeline(
     }
 }
 
-/// CpG sites used over time per classifier, with the lowest data gate, headed by how many
+/// CpG sites used over time per classifier, with each data gate, headed by how many
 /// classifiers passed their gate at each time point (section 2, beside the overview).
 ///
 /// Implements: SRS-RPT-006
 #[must_use]
 pub fn data_depth(current: &Snapshot, stages: &[Stage], axis: &TimeAxis, rules: &Rules) -> Chart {
     let mut series = Vec::new();
-    let mut gates = Vec::new();
+    let mut gates: std::collections::BTreeMap<u64, Vec<&str>> = std::collections::BTreeMap::new();
     let mut y_max: f64 = 0.0;
     let counted = rules.profile.counted();
     for &id in counted {
@@ -719,7 +728,7 @@ pub fn data_depth(current: &Snapshot, stages: &[Stage], axis: &TimeAxis, rules: 
         }
         let gate = rules.for_classifier(id).map_or(0, |r| r.min_probes);
         if gate > 0 {
-            gates.push(gate);
+            gates.entry(gate).or_default().push(style(id).2);
         }
         y_max = points.iter().map(|p| p[1]).fold(y_max, f64::max);
         let (color, dash, code) = style(id);
@@ -727,18 +736,21 @@ pub fn data_depth(current: &Snapshot, stages: &[Stage], axis: &TimeAxis, rules: 
             name: format!("{code} {}", id.display_name()),
             color: color.into(),
             dash: dash.into(),
-            points: downsample(&points, MAX_POINTS),
+            segments: vec![downsample(&points, MAX_POINTS)],
         });
     }
     #[expect(clippy::cast_precision_loss, reason = "CpG counts fit in f64")]
+    // One line per distinct data gate; when the gates differ, each names its classifiers.
     let thresholds: Vec<Threshold> = gates
         .iter()
-        .min()
-        .map(|g| Threshold {
+        .map(|(g, codes)| Threshold {
             value: *g as f64,
-            label: format!("gate {}", thousands(*g)),
+            label: if gates.len() == 1 {
+                format!("gate {}", thousands(*g))
+            } else {
+                format!("gate {} {}", thousands(*g), codes.join(" "))
+            },
         })
-        .into_iter()
         .collect();
     y_max = thresholds.iter().map(|t| t.value).fold(y_max, f64::max);
     let y_max = nice_ceiling(y_max);

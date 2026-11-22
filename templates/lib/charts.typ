@@ -29,7 +29,8 @@
     set align(center)
     text(size: 6.5pt, fill: luma(60))[#m.icon T0+#m.time#if m.current [ · this report]]
     linebreak()
-    text(size: 7.5pt, weight: "bold", hyphenate: true, m.call)
+    // Class names wrap at spaces only: a diagnosis is never split with a hyphen of its own.
+    text(size: 7.5pt, weight: "bold", hyphenate: false, m.call)
     linebreak()
     text(size: 6.3pt, fill: luma(40), m.detail)
   },
@@ -122,13 +123,16 @@
     }
 
     // Lines.
+    // Each unbroken run of a line is drawn on its own: a line never bridges a gap in the data.
     for s in c.series {
-      let pts = s.points.map(p => (xpos(p.at(0)), top + ypos(p.at(1))))
-      if pts.len() >= 2 {
-        place(curve(stroke: stroke-of(s), curve.move(pts.first()), ..pts.slice(1).map(p => curve.line(p))))
-      } else if pts.len() == 1 {
-        let p = pts.first()
-        place(dx: p.at(0) - 1.5pt, dy: p.at(1) - 1.5pt, circle(radius: 1.5pt, fill: rgb(s.color)))
+      for seg in s.segments {
+        let pts = seg.map(p => (xpos(p.at(0)), top + ypos(p.at(1))))
+        if pts.len() >= 2 {
+          place(curve(stroke: stroke-of(s), curve.move(pts.first()), ..pts.slice(1).map(p => curve.line(p))))
+        } else if pts.len() == 1 {
+          let p = pts.first()
+          place(dx: p.at(0) - 1.5pt, dy: p.at(1) - 1.5pt, circle(radius: 1.5pt, fill: rgb(s.color)))
+        }
       }
     }
 

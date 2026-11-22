@@ -1406,6 +1406,9 @@ fn step(snapshot: &Snapshot, proposal: &ProposedResult, current: bool) -> Ladder
                 format!("{class} (high confidence)")
             }
             IntegratedState::Concordant => format!("{class} (concordant)"),
+            IntegratedState::SingleClassifier if !i.candidates.is_empty() => {
+                format!("{class} (majority call)")
+            }
             IntegratedState::SingleClassifier => format!("{class} (single classifier)"),
             IntegratedState::Discordant => "Discordant (no class)".into(),
             IntegratedState::Indeterminate => "No call (indeterminate)".into(),

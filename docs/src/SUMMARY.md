@@ -14,6 +14,7 @@
 - [Decisions](developer-guide/decisions.md)
 - [Testing and traceability](developer-guide/testing.md)
 - [System tests](developer-guide/system-tests.md)
+- [Verification of results and plots](developer-guide/verification.md)
 - [Compliance](developer-guide/compliance.md)
 - [Releasing](developer-guide/releasing.md)
 - [Requirements](requirements.md)

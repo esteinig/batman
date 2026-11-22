@@ -3,7 +3,7 @@ kind = "srs"
 title = "Integrate classifiers into one proposed state"
 status = "draft"
 text = """
-The integrated state is: `concordant` if at least `concordant_min_high` contributing classifiers are high and stable in one class and none in another; `single_classifier` if fewer, but at least one, are; `discordant` if high, stable classifiers disagree (with `discordant_if_high_in_other_family`); `indeterminate` if none is high and stable; `insufficient_data` if no classifier passed its data gate. Comparison is at the family or type level set by `level`. Only `concordant` and `single_classifier` name a class.
+The integrated state is: `concordant` if at least `concordant_min_high` contributing classifiers are high and stable in one class and none in another; `single_classifier` if fewer, but at least one, are; `discordant` if high, stable classifiers disagree (with `discordant_if_high_in_other_family`; without it, the class with more high, stable classifiers than any other is called as `single_classifier`, never `concordant`, with the other classes listed and the headline saying MAJORITY CALL, and a tie is `discordant`); `indeterminate` if none is high and stable; `insufficient_data` if no classifier passed its data gate. Comparison is at the family or type level set by `level`. Only `concordant` and `single_classifier` name a class.
 """
 source = ["Plan §4.3", "Plan §6.1"]
 verification = "test"

@@ -1,0 +1,9 @@
+id = "RCM-025"
+kind = "rcm"
+title = "Chart elements verified against the data"
+status = "draft"
+implementation = "implemented"
+text = "batman computes every chart position and label, the templates only draw them. Every point, marker, heading, threshold and gate line and the text alternative is verified against the snapshot data and against decisions on snapshots frozen at each time point (tests/verify_charts.rs, tests/verify_scenarios.rs); lines break at gaps; the fault-injection run (tools/fault_injection.py) shows the checks catch deliberate errors."
+
+[links]
+implemented-by = ["SRS-RPT-006", "SRS-RPT-013", "SRS-SNP-005"]

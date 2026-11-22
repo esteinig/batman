@@ -1,0 +1,12 @@
+id = "HS-026"
+kind = "hs"
+title = "Wrong class or confidence proposed"
+status = "draft"
+harm = "Wrong or delayed treatment from a wrong provisional class or overstated confidence"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "serious"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-026"]

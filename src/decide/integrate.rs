@@ -19,7 +19,9 @@ pub enum IntegratedState {
     /// high and stable in another.
     Concordant,
     /// At least one but fewer than `concordant_min_high` classifiers are high and stable in one
-    /// class, and none in another.
+    /// class, and none in another; or, when the rules allow a majority
+    /// (`discordant_if_high_in_other_family = false`), more classifiers are high and stable in
+    /// one class than in any other (a majority call is never concordant).
     SingleClassifier,
     /// High, stable classifiers disagree on the class.
     Discordant,
@@ -53,7 +55,8 @@ pub struct Integrated {
     pub agreeing: Vec<ClassifierId>,
     /// Classifiers that contributed (result present, data gate passed, label mapped).
     pub contributing: Vec<ClassifierId>,
-    /// Classes of the high, stable classifiers when discordant.
+    /// Classes of the high, stable classifiers when discordant, or when a majority call was
+    /// made over another high, stable class.
     pub candidates: Vec<String>,
 }
 
@@ -111,6 +114,9 @@ pub fn integrate(
         let best = high.values().map(Vec::len).max().unwrap_or(0);
         let mut tied = high.iter().filter(|(_, v)| v.len() == best);
         if let (Some(one), None) = (tied.next(), tied.next()) {
+            // A majority: the other classes stay listed, and the call is at most a
+            // single-classifier call ("none in another" does not hold).
+            result.candidates = high.keys().cloned().collect();
             Some(one)
         } else {
             result.state = IntegratedState::Discordant;
@@ -125,7 +131,7 @@ pub fn integrate(
     };
 
     let min_high = usize::try_from(rules.concordant_min_high).unwrap_or(usize::MAX);
-    result.state = if supporting.len() >= min_high {
+    result.state = if supporting.len() >= min_high && high.len() == 1 {
         IntegratedState::Concordant
     } else {
         IntegratedState::SingleClassifier
@@ -289,7 +295,10 @@ mod tests {
             ],
             majority,
         );
-        assert_eq!(out.state, IntegratedState::Concordant);
+        // A majority call is never concordant: another family is also high and stable.
+        assert_eq!(out.state, IntegratedState::SingleClassifier);
+        assert_eq!(out.family.as_deref(), Some(GLIOMA.0));
+        assert_eq!(out.candidates, [GLIOMA.0, MB.0]);
     }
 
     /// Verifies: SRS-DEC-005

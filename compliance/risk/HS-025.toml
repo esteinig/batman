@@ -1,0 +1,12 @@
+id = "HS-025"
+kind = "hs"
+title = "Interpretation supported by a misleading timeline"
+status = "draft"
+harm = "Wrong or delayed treatment when a pathologist relies on a timeline that does not show the data"
+# Proposed severity; probability is set in the ISO 14971 risk analysis.
+severity = "serious"
+probability = ""
+residual_probability = ""
+
+[links]
+controlled-by = ["RCM-025"]
