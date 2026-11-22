@@ -2,6 +2,10 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.6.0](https://github.com/esteinig/batman/compare/c544e5536a169861a6d1f92815d5e5002082e830..v0.6.0) - 2026-11-22
+
+- - -
+
 ## [v0.5.0](https://github.com/esteinig/batman/compare/a77f3b9e0768d08dc80b40ce6e89ba80e38a1a3e..v0.5.0) - 2026-11-22
 
 - - -
