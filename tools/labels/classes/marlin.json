@@ -1,0 +1,422 @@
+[
+ {
+  "model_id": 1,
+  "class_name_current": "AMKL_mixed",
+  "class_name_old": "AMKL",
+  "lineage": "AML",
+  "mcf": "AMKL_mixed",
+  "group": "Acute megakaryoblastic/erythrocytic leukemia",
+  "methylation_class_origin_publication": "This study",
+  "methylation_class_origin_name": "NA"
+ },
+ {
+  "model_id": 2,
+  "class_name_current": "B-Cells",
+  "class_name_old": "B-Cells",
+  "lineage": "Controls",
+  "mcf": "Controls",
+  "group": "Controls",
+  "methylation_class_origin_publication": "NA",
+  "methylation_class_origin_name": "B-Cells"
+ },
+ {
+  "model_id": 3,
+  "class_name_current": "BCL11B",
+  "class_name_old": "BCL11B",
+  "lineage": "ALAL",
+  "mcf": "BCL11B",
+  "group": "BCL11B",
+  "methylation_class_origin_publication": "This study",
+  "methylation_class_origin_name": "BCL11B"
+ },
+ {
+  "model_id": 4,
+  "class_name_current": "BM controls",
+  "class_name_old": "BM controls",
+  "lineage": "Controls",
+  "mcf": "Controls",
+  "group": "Controls",
+  "methylation_class_origin_publication": "NA",
+  "methylation_class_origin_name": "Bone marrow"
+ },
+ {
+  "model_id": 5,
+  "class_name_current": "CBFA2T3::GLIS2",
+  "class_name_old": "CBFA2T3::GLIS2",
+  "lineage": "AML",
+  "mcf": "CBFA2T3::GLIS2",
+  "group": "Acute megakaryoblastic/erythrocytic leukemia",
+  "methylation_class_origin_publication": "This study",
+  "methylation_class_origin_name": "NA"
+ },
+ {
+  "model_id": 6,
+  "class_name_current": "CBFB::MYH11",
+  "class_name_old": "CBFB::MYH11",
+  "lineage": "AML",
+  "mcf": "CBFB::MYH11",
+  "group": "Fusion/mutation-driven AML",
+  "methylation_class_origin_publication": "Giacopelli et al.",
+  "methylation_class_origin_name": "E3 - inv(16)"
+ },
+ {
+  "model_id": 7,
+  "class_name_current": "CEBPA",
+  "class_name_old": "CEBPA",
+  "lineage": "AML",
+  "mcf": "CEBPA",
+  "group": "Fusion/mutation-driven AML",
+  "methylation_class_origin_publication": "Giacopelli et al.",
+  "methylation_class_origin_name": "E4 - CEBPA"
+ },
+ {
+  "model_id": 8,
+  "class_name_current": "CRLF2-r/Ph-like",
+  "class_name_old": "CRLF2-r/Ph-like",
+  "lineage": "B-ALL",
+  "mcf": "Ph/Pax5",
+  "group": "B-ALL",
+  "methylation_class_origin_publication": "This study",
+  "methylation_class_origin_name": "CRLF2-r + Ph-like"
+ },
+ {
+  "model_id": 9,
+  "class_name_current": "Chromatin_Splicosome",
+  "class_name_old": "DNMT3A",
+  "lineage": "AML",
+  "mcf": "Myelodysplasia",
+  "group": "Myelodysplasia",
+  "methylation_class_origin_publication": "Giacopelli et al.",
+  "methylation_class_origin_name": "E13 - DNMT3A"
+ },
+ {
+  "model_id": 10,
+  "class_name_current": "HOX Grp 1",
+  "class_name_old": "DNMT3A & NPM1",
+  "lineage": "AML",
+  "mcf": "HOX NPM1",
+  "group": "HOXB AML",
+  "methylation_class_origin_publication": "Giacopelli et al.",
+  "methylation_class_origin_name": "E7 - DNMT3A & NPM1"
+ },
+ {
+  "model_id": 11,
+  "class_name_current": "DNMT3A/IDH",
+  "class_name_old": "DNMT3A/IDH",
+  "lineage": "T-ALL",
+  "mcf": "DNMT3A/IDH",
+  "group": "DNMT3A/IDH",
+  "methylation_class_origin_publication": "Touzart et al.",
+  "methylation_class_origin_name": "C1 - DNMT3A/IDH"
+ },
+ {
+  "model_id": 12,
+  "class_name_current": "DUX4-r",
+  "class_name_old": "DUX4-r",
+  "lineage": "B-ALL",
+  "mcf": "DUX4-r",
+  "group": "B-ALL",
+  "methylation_class_origin_publication": "Krali et al.",
+  "methylation_class_origin_name": "DUX4-r"
+ },
+ {
+  "model_id": 13,
+  "class_name_current": "ETV6::MNX1",
+  "class_name_old": "ETV6::MNX1",
+  "lineage": "AML",
+  "mcf": "ETV6::MNX1",
+  "group": "Fusion/mutation-driven AML",
+  "methylation_class_origin_publication": "This study",
+  "methylation_class_origin_name": "NA"
+ },
+ {
+  "model_id": 14,
+  "class_name_current": "ETV6::RUNX1",
+  "class_name_old": "ETV6::RUNX1",
+  "lineage": "B-ALL",
+  "mcf": "ETV6::RUNX1",
+  "group": "B-ALL",
+  "methylation_class_origin_publication": "Krali et al.",
+  "methylation_class_origin_name": "ETV6-RUNX1 + ETV6-RUNX1-like"
+ },
+ {
+  "model_id": 15,
+  "class_name_current": "FUS_r",
+  "class_name_old": "FUS-r",
+  "lineage": "AML",
+  "mcf": "FUS_r",
+  "group": "Fusion/mutation-driven AML",
+  "methylation_class_origin_publication": "This study",
+  "methylation_class_origin_name": "NA"
+ },
+ {
+  "model_id": 16,
+  "class_name_current": "HeH",
+  "class_name_old": "HeH",
+  "lineage": "B-ALL",
+  "mcf": "HeH",
+  "group": "B-ALL",
+  "methylation_class_origin_publication": "Krali et al.",
+  "methylation_class_origin_name": "HeH"
+ },
+ {
+  "model_id": 17,
+  "class_name_current": "HNRNPH1::ERG",
+  "class_name_old": "HNRNPH1-ERG",
+  "lineage": "AML",
+  "mcf": "HNRNPH1::ERG",
+  "group": "Fusion/mutation-driven AML",
+  "methylation_class_origin_publication": "This study",
+  "methylation_class_origin_name": "NA"
+ },
+ {
+  "model_id": 18,
+  "class_name_current": "HOXA9",
+  "class_name_old": "HOXA9",
+  "lineage": "T-ALL",
+  "mcf": "HOXA9",
+  "group": "HOXA9",
+  "methylation_class_origin_publication": "Touzart et al.",
+  "methylation_class_origin_name": "C5 - HOXA"
+ },
+ {
+  "model_id": 19,
+  "class_name_current": "iAMP21",
+  "class_name_old": "iAMP21",
+  "lineage": "B-ALL",
+  "mcf": "iAMP21",
+  "group": "B-ALL",
+  "methylation_class_origin_publication": "Krali et al.",
+  "methylation_class_origin_name": "iAMP21"
+ },
+ {
+  "model_id": 20,
+  "class_name_current": "IDH1_2",
+  "class_name_old": "IDH1/2",
+  "lineage": "AML",
+  "mcf": "Myelodysplasia",
+  "group": "Myelodysplasia",
+  "methylation_class_origin_publication": "Giacopelli et al.",
+  "methylation_class_origin_name": "E11 - IDH1/2"
+ },
+ {
+  "model_id": 21,
+  "class_name_current": "HOX Grp 3",
+  "class_name_old": "IDH1/2 & NPM1",
+  "lineage": "AML",
+  "mcf": "HOX NPM1",
+  "group": "HOXB AML",
+  "methylation_class_origin_publication": "Giacopelli et al.",
+  "methylation_class_origin_name": "E10 - IDH1/2 & NPM1"
+ },
+ {
+  "model_id": 22,
+  "class_name_current": "HOX Grp 6",
+  "class_name_old": "KAT6A_r",
+  "lineage": "AML",
+  "mcf": "HOX KMT2A",
+  "group": "HOXA AML",
+  "methylation_class_origin_publication": "This study",
+  "methylation_class_origin_name": "NA"
+ },
+ {
+  "model_id": 23,
+  "class_name_current": "HOX Grp 7",
+  "class_name_old": "KMT2A-r AML Grp A",
+  "lineage": "AML",
+  "mcf": "HOX KMT2A",
+  "group": "HOXA AML",
+  "methylation_class_origin_publication": "Giacopelli et al.",
+  "methylation_class_origin_name": "E5 - t(9;11)/t(v;11)"
+ },
+ {
+  "model_id": 24,
+  "class_name_current": "HOX Grp 5",
+  "class_name_old": "KMT2A-r AML Grp B",
+  "lineage": "AML",
+  "mcf": "HOX KMT2A",
+  "group": "HOXA AML",
+  "methylation_class_origin_publication": "Giacopelli et al.",
+  "methylation_class_origin_name": "E6 - t(v;11)"
+ },
+ {
+  "model_id": 25,
+  "class_name_current": "HOX Grp 9",
+  "class_name_old": "KMT2A-r AML Grp C",
+  "lineage": "AML",
+  "mcf": "HOX KMT2A",
+  "group": "HOXA AML",
+  "methylation_class_origin_publication": "This study",
+  "methylation_class_origin_name": "NA"
+ },
+ {
+  "model_id": 26,
+  "class_name_current": "HOX Grp 8",
+  "class_name_old": "KMT2A-r AML Grp D",
+  "lineage": "AML",
+  "mcf": "HOX KMT2A",
+  "group": "HOXA AML",
+  "methylation_class_origin_publication": "This study",
+  "methylation_class_origin_name": "NA"
+ },
+ {
+  "model_id": 27,
+  "class_name_current": "KMT2A-r B-ALL",
+  "class_name_old": "KMT2A-r B-ALL",
+  "lineage": "B-ALL",
+  "mcf": "KMT2A-r B-ALL",
+  "group": "B-ALL",
+  "methylation_class_origin_publication": "Krali et al.",
+  "methylation_class_origin_name": "KMT2A-r"
+ },
+ {
+  "model_id": 28,
+  "class_name_current": "TP53_Aneuploidy",
+  "class_name_old": "Myelodysplasia-associated",
+  "lineage": "AML",
+  "mcf": "Myelodysplasia",
+  "group": "Myelodysplasia",
+  "methylation_class_origin_publication": "Giacopelli et al.",
+  "methylation_class_origin_name": "E12 - TP53"
+ },
+ {
+  "model_id": 29,
+  "class_name_current": "HOX Grp 4",
+  "class_name_old": "NPM1",
+  "lineage": "AML",
+  "mcf": "HOX NPM1",
+  "group": "HOXB AML",
+  "methylation_class_origin_publication": "Giacopelli et al.",
+  "methylation_class_origin_name": "E8 - NPM1"
+ },
+ {
+  "model_id": 30,
+  "class_name_current": "Pax5 Grp A",
+  "class_name_old": "Pax5 Grp A",
+  "lineage": "B-ALL",
+  "mcf": "Ph/Pax5",
+  "group": "B-ALL",
+  "methylation_class_origin_publication": "This study",
+  "methylation_class_origin_name": "Pax5alt + Pax5 P80R"
+ },
+ {
+  "model_id": 31,
+  "class_name_current": "Pax5 Grp B",
+  "class_name_old": "Pax5 Grp B",
+  "lineage": "B-ALL",
+  "mcf": "Ph/Pax5",
+  "group": "B-ALL",
+  "methylation_class_origin_publication": "This study",
+  "methylation_class_origin_name": "Pax5 alt"
+ },
+ {
+  "model_id": 32,
+  "class_name_current": "PB controls",
+  "class_name_old": "PB controls",
+  "lineage": "Controls",
+  "mcf": "Controls",
+  "group": "Controls",
+  "methylation_class_origin_publication": "NA",
+  "methylation_class_origin_name": "Peripheral blood"
+ },
+ {
+  "model_id": 33,
+  "class_name_current": "Ph/Ph-like",
+  "class_name_old": "Ph/Ph-like",
+  "lineage": "B-ALL",
+  "mcf": "Ph/Pax5",
+  "group": "B-ALL",
+  "methylation_class_origin_publication": "This study",
+  "methylation_class_origin_name": "Ph + Ph-like"
+ },
+ {
+  "model_id": 34,
+  "class_name_current": "PML::RARA",
+  "class_name_old": "PML::RARA",
+  "lineage": "AML",
+  "mcf": "PML::RARA",
+  "group": "Fusion/mutation-driven AML",
+  "methylation_class_origin_publication": "Giacopelli et al.",
+  "methylation_class_origin_name": "E1 - t(15;17)"
+ },
+ {
+  "model_id": 35,
+  "class_name_current": "RUNX1::RUNX1T1",
+  "class_name_old": "RUNX1::RUNX1T1",
+  "lineage": "AML",
+  "mcf": "RUNX1::RUNX1T1",
+  "group": "Fusion/mutation-driven AML",
+  "methylation_class_origin_publication": "Giacopelli et al.",
+  "methylation_class_origin_name": "E2 - t(8;21)"
+ },
+ {
+  "model_id": 36,
+  "class_name_current": "T-Cells",
+  "class_name_old": "T-Cells",
+  "lineage": "Controls",
+  "mcf": "Controls",
+  "group": "Controls",
+  "methylation_class_origin_publication": "NA",
+  "methylation_class_origin_name": "T-Cells"
+ },
+ {
+  "model_id": 37,
+  "class_name_current": "TAL1",
+  "class_name_old": "TAL1",
+  "lineage": "T-ALL",
+  "mcf": "TAL1",
+  "group": "T-ALL",
+  "methylation_class_origin_publication": "Touzart et al.",
+  "methylation_class_origin_name": "C4 - TLX1"
+ },
+ {
+  "model_id": 38,
+  "class_name_current": "TCF3::PBX1",
+  "class_name_old": "TCF3::PBX1",
+  "lineage": "B-ALL",
+  "mcf": "TCF3::PBX1",
+  "group": "B-ALL",
+  "methylation_class_origin_publication": "Krali et al.",
+  "methylation_class_origin_name": "TCF3::PBX1"
+ },
+ {
+  "model_id": 39,
+  "class_name_current": "HOX Grp 2",
+  "class_name_old": "TET2 & NPM1",
+  "lineage": "AML",
+  "mcf": "HOX NPM1",
+  "group": "HOXB AML",
+  "methylation_class_origin_publication": "Giacopelli et al.",
+  "methylation_class_origin_name": "E9 - TET2 & NPM1"
+ },
+ {
+  "model_id": 40,
+  "class_name_current": "TLX1",
+  "class_name_old": "TLX1",
+  "lineage": "T-ALL",
+  "mcf": "TLX1",
+  "group": "T-ALL",
+  "methylation_class_origin_publication": "Touzart et al.",
+  "methylation_class_origin_name": "C2 - TAL1"
+ },
+ {
+  "model_id": 41,
+  "class_name_current": "TLX3",
+  "class_name_old": "TLX3",
+  "lineage": "T-ALL",
+  "mcf": "TLX3",
+  "group": "T-ALL",
+  "methylation_class_origin_publication": "Touzart et al.",
+  "methylation_class_origin_name": "C3 - TLX3"
+ },
+ {
+  "model_id": 42,
+  "class_name_current": "ZNF384-r",
+  "class_name_old": "ZNF384-r",
+  "lineage": "B-ALL",
+  "mcf": "ZNF384-r",
+  "group": "B-ALL",
+  "methylation_class_origin_publication": "Krali et al.",
+  "methylation_class_origin_name": "ZNF384-r"
+ }
+]

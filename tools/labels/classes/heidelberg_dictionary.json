@@ -1,0 +1,1088 @@
+{
+ "A IDH": {
+  "methylation_class": "IDH glioma, subclass astrocytoma",
+  "mcf": "glioma, IDH mutant",
+  "mcf_abbr": "MCF IDH GLM",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "A IDH, HG": {
+  "methylation_class": "IDH glioma, subclass high grade astrocytoma",
+  "mcf": "glioma, IDH mutant",
+  "mcf_abbr": "MCF IDH GLM",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "ACC": {
+  "methylation_class": "adrenocortical carcinoma",
+  "mcf": "adrenocortical carcinoma",
+  "mcf_abbr": "ACC",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "AFH": {
+  "methylation_class": "angiomatoid fibrous histiocytoma",
+  "mcf": "angiomatoid fibrous histiocytoma",
+  "mcf_abbr": "AFH",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "AFX/PDS": {
+  "methylation_class": "atypical fibroxanthoma / pleomorphic dermal sarcoma",
+  "mcf": "atypical fibroxanthoma / pleomorphic dermal sarcoma",
+  "mcf_abbr": "AFX/PDS",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "ALMO/MPC": {
+  "methylation_class": "angioleiomyoma / myopericytoma",
+  "mcf": "angioleiomyoma / myopericytoma",
+  "mcf_abbr": "ALMO/MPC",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "ANA PA": {
+  "methylation_class": "anaplastic pilocytic astrocytoma",
+  "mcf": "anaplastic pilocytic astrocytoma",
+  "mcf_abbr": "ANA PA",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "AS": {
+  "methylation_class": "angiosarcoma",
+  "mcf": "angiosarcoma",
+  "mcf_abbr": "AS",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "ASPS": {
+  "methylation_class": "alveolar soft part sarcoma",
+  "mcf": "alveolar soft part sarcoma",
+  "mcf_abbr": "ASPS",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "ATRT, MYC": {
+  "methylation_class": "atypical teratoid/rhabdoid tumor, subclass MYC",
+  "mcf": "atypical teratoid/rhabdoid tumor",
+  "mcf_abbr": "MCF ATRT",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "ATRT, SHH": {
+  "methylation_class": "atypical teratoid/rhabdoid tumor, subclass SHH",
+  "mcf": "atypical teratoid/rhabdoid tumor",
+  "mcf_abbr": "MCF ATRT",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "ATRT, TYR": {
+  "methylation_class": "atypical teratoid/rhabdoid tumor, subclass TYR",
+  "mcf": "atypical teratoid/rhabdoid tumor",
+  "mcf_abbr": "MCF ATRT",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "BLCA": {
+  "methylation_class": "bladder urothelial carcinoma",
+  "mcf": "bladder urothelial carcinoma",
+  "mcf_abbr": "BLCA",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "BRCA": {
+  "methylation_class": "breast invasive carcinoma",
+  "mcf": "breast invasive carcinoma",
+  "mcf_abbr": "BRCA",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CB": {
+  "methylation_class": "chondroblastoma",
+  "mcf": "chondroblastoma",
+  "mcf_abbr": "CB",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CCS": {
+  "methylation_class": "clear cell sarcoma of soft parts",
+  "mcf": "clear cell sarcoma of soft parts",
+  "mcf_abbr": "CCS",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CCSK": {
+  "methylation_class": "clear cell sarcoma of the kidney",
+  "mcf": "sarcoma with BCOR alteration",
+  "mcf_abbr": "MCF SARC (BCOR)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CESC": {
+  "methylation_class": "cervical squamous cell carcinoma and endocervical adenocarcinoma",
+  "mcf": "squamous cell carcinoma superfamily",
+  "mcf_abbr": "SQSC",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CHGL": {
+  "methylation_class": "chordoid glioma of the third ventricle",
+  "mcf": "chordoid glioma of the third ventricle",
+  "mcf_abbr": "CHGL",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CHOL": {
+  "methylation_class": "cholangiocarcinoma",
+  "mcf": "cholangiocarcinoma",
+  "mcf_abbr": "CHOL",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CHORD": {
+  "methylation_class": "chordoma",
+  "mcf": "chordoma",
+  "mcf_abbr": "CHORD",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CHORD (DD)": {
+  "methylation_class": "chordoma (dedifferentiated)",
+  "mcf": "chordoma (dedifferentiated)",
+  "mcf_abbr": "CHORD (DD)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CHORDM": {
+  "methylation_class": "chordoma",
+  "mcf": "chordoma",
+  "mcf_abbr": "CHORDM",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CN": {
+  "methylation_class": "central neurocytoma",
+  "mcf": "central neurocytoma",
+  "mcf_abbr": "CN",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CNS NB, FOXR2": {
+  "methylation_class": "CNS neuroblastoma with FOXR2 activation",
+  "mcf": "CNS neuroblastoma with FOXR2 activation",
+  "mcf_abbr": "CNS NB, FOXR2",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CO-READ": {
+  "methylation_class": "colo-rectal adenocarcinoma",
+  "mcf": "colo-rectal adenocarcinoma",
+  "mcf_abbr": "CO-READ",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CONTR, ADENOPIT": {
+  "methylation_class": "control tissue, pituitary gland anterior lobe",
+  "mcf": "control tissue, pituitary gland anterior lobe",
+  "mcf_abbr": "CONTR, ADENOPIT",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CONTR, CEBM": {
+  "methylation_class": "control tissue, cerebellar hemisphere",
+  "mcf": "control tissue, cerebellar hemisphere",
+  "mcf_abbr": "CONTR, CEBM",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CONTR, HEMI": {
+  "methylation_class": "control tissue, hemispheric cortex",
+  "mcf": "control tissue, hemispheric cortex",
+  "mcf_abbr": "CONTR, HEMI",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CONTR, HYPTHAL": {
+  "methylation_class": "control tissue, hypothalamus",
+  "mcf": "control tissue, hypothalamus",
+  "mcf_abbr": "CONTR, HYPTHAL",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CONTR, INFLAM": {
+  "methylation_class": "control tissue, inflammatory tumor microenvironment",
+  "mcf": "control tissue, inflammatory tumor microenvironment",
+  "mcf_abbr": "CONTR, INFLAM",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CONTR, PINEAL": {
+  "methylation_class": "control tissue, pineal gland",
+  "mcf": "control tissue, pineal gland",
+  "mcf_abbr": "CONTR, PINEAL",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CONTR, PONS": {
+  "methylation_class": "control tissue, pons",
+  "mcf": "control tissue, pons",
+  "mcf_abbr": "CONTR, PONS",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CONTR, REACT": {
+  "methylation_class": "control tissue, reactive tumor microenvironment",
+  "mcf": "control tissue, reactive tumor microenvironment",
+  "mcf_abbr": "CONTR, REACT",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CONTR, WM": {
+  "methylation_class": "control tissue, white matter",
+  "mcf": "control tissue, white matter",
+  "mcf_abbr": "CONTR, WM",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CPH, ADM": {
+  "methylation_class": "craniopharyngioma, adamantinomatous",
+  "mcf": "craniopharyngioma, adamantinomatous",
+  "mcf_abbr": "CPH, ADM",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CPH, PAP": {
+  "methylation_class": "craniopharyngioma, papillary",
+  "mcf": "craniopharyngioma, papillary",
+  "mcf_abbr": "CPH, PAP",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "CSA (A)": {
+  "methylation_class": "chondrosarcoma (group A)",
+  "mcf": "chondrosarcoma",
+  "mcf_abbr": "MCF CSA",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CSA (B)": {
+  "methylation_class": "chondrosarcoma (group B)",
+  "mcf": "chondrosarcoma",
+  "mcf_abbr": "MCF CSA",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CSA (CC)": {
+  "methylation_class": "chondrosarcoma (clear cell)",
+  "mcf": "chondrosarcoma (clear cell)",
+  "mcf_abbr": "CSA (CC)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CSA (IDH A)": {
+  "methylation_class": "chondrosarcoma (IDH group A)",
+  "mcf": "chondrosarcoma (IDH)",
+  "mcf_abbr": "MCF CSA (IDH)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CSA (IDH B)": {
+  "methylation_class": "chondrosarcoma (IDH group B)",
+  "mcf": "chondrosarcoma (IDH)",
+  "mcf_abbr": "MCF CSA (IDH)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CSA (MES)": {
+  "methylation_class": "chondrosarcoma (mesenchymal)",
+  "mcf": "chondrosarcoma (mesenchymal)",
+  "mcf_abbr": "CSA (MES)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CTRL (BLOOD)": {
+  "methylation_class": "control (blood)",
+  "mcf": "control (blood)",
+  "mcf_abbr": "CTRL (BLOOD)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CTRL (MUS)": {
+  "methylation_class": "control (muscle tissue)",
+  "mcf": "control (muscle tissue)",
+  "mcf_abbr": "CTRL (MUS)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "CTRL (REA)": {
+  "methylation_class": "control (reactive tissue)",
+  "mcf": "control (reactive tissue)",
+  "mcf_abbr": "CTRL (REA)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "DFSP": {
+  "methylation_class": "dermatofibrosarcoma protuberans",
+  "mcf": "dermatofibrosarcoma protuberans",
+  "mcf_abbr": "DFSP",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "DLBCL": {
+  "methylation_class": "diffuse large B-cell lymphoma",
+  "mcf": "diffuse large B-cell lymphoma",
+  "mcf_abbr": "DLBCL",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "DLGNT": {
+  "methylation_class": "diffuse leptomeningeal glioneuronal tumor",
+  "mcf": "diffuse leptomeningeal glioneuronal tumor",
+  "mcf_abbr": "DLGNT",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "DMG, K27": {
+  "methylation_class": "diffuse midline glioma H3 K27M mutant",
+  "mcf": "diffuse midline glioma H3 K27M mutant",
+  "mcf_abbr": "DMG, K27",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "DSRCT": {
+  "methylation_class": "desmoplastic small round cell tumour",
+  "mcf": "desmoplastic small round cell tumour",
+  "mcf_abbr": "DSRCT",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "DTFM": {
+  "methylation_class": "desmoid-type fibromatosis",
+  "mcf": "desmoid-type fibromatosis",
+  "mcf_abbr": "DTFM",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "EFT, CIC": {
+  "methylation_class": "CNS Ewing sarcoma family tumor with CIC alteration",
+  "mcf": "CNS Ewing sarcoma family tumor with CIC alteration",
+  "mcf_abbr": "EFT, CIC",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "EHE": {
+  "methylation_class": "epithelioid haemangioendothelioma",
+  "mcf": "epithelioid haemangioendothelioma",
+  "mcf_abbr": "EHE",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "EMCS": {
+  "methylation_class": "extraskeletal myxoid chondrosarcoma",
+  "mcf": "extraskeletal myxoid chondrosarcoma",
+  "mcf_abbr": "EMCS",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "ENB, A": {
+  "methylation_class": "esthesioneuroblastoma, subclass A",
+  "mcf": "esthesioneuroblastoma",
+  "mcf_abbr": "MCF ENB",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "ENB, B": {
+  "methylation_class": "esthesioneuroblastoma, subclass B",
+  "mcf": "esthesioneuroblastoma",
+  "mcf_abbr": "MCF ENB",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "EPN, MPE": {
+  "methylation_class": "ependymoma, myxopapillary",
+  "mcf": "ependymoma, myxopapillary",
+  "mcf_abbr": "EPN, MPE",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "EPN, PF A": {
+  "methylation_class": "ependymoma, posterior fossa group A",
+  "mcf": "ependymoma, posterior fossa group A",
+  "mcf_abbr": "EPN, PF A",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "EPN, PF B": {
+  "methylation_class": "ependymoma, posterior fossa group B",
+  "mcf": "ependymoma, posterior fossa group B",
+  "mcf_abbr": "EPN, PF B",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "EPN, RELA": {
+  "methylation_class": "ependymoma, RELA fusion",
+  "mcf": "ependymoma, RELA fusion",
+  "mcf_abbr": "EPN, RELA",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "EPN, SPINE": {
+  "methylation_class": "ependymoma, spinal",
+  "mcf": "ependymoma, spinal",
+  "mcf_abbr": "EPN, SPINE",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "EPN, YAP": {
+  "methylation_class": "ependymoma, YAP fusion",
+  "mcf": "ependymoma, YAP fusion",
+  "mcf_abbr": "EPN, YAP",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "ES": {
+  "methylation_class": "epithelioid sarcoma",
+  "mcf": "epithelioid sarcoma",
+  "mcf_abbr": "ES",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "ESS (HG)": {
+  "methylation_class": "endometrial stromal sarcoma (high grade)",
+  "mcf": "sarcoma with BCOR alteration",
+  "mcf_abbr": "MCF SARC (BCOR)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "ESS (LG)": {
+  "methylation_class": "endometrial stromal sarcoma (low grade)",
+  "mcf": "endometrial stromal sarcoma (low grade)",
+  "mcf_abbr": "ESS (LG)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "ETMR": {
+  "methylation_class": "embryonal tumor with multilayered rosettes",
+  "mcf": "embryonal tumor with multilayered rosettes",
+  "mcf_abbr": "ETMR",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "EWS": {
+  "methylation_class": "Ewing sarcoma",
+  "mcf": "Ewing sarcoma",
+  "mcf_abbr": "EWS",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "FDY": {
+  "methylation_class": "fibrous dysplasia",
+  "mcf": "fibrous dysplasia",
+  "mcf_abbr": "FDY",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "GBM, G34": {
+  "methylation_class": "glioblastoma, IDH wildtype, H3.3 G34 mutant",
+  "mcf": "glioblastoma, IDH wildtype, H3.3 G34 mutant",
+  "mcf_abbr": "GBM, G34",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "GBM, MES": {
+  "methylation_class": "glioblastoma, IDH wildtype, subclass mesenchymal",
+  "mcf": "glioblastoma, IDH wildtype",
+  "mcf_abbr": "MCF GBM",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "GBM, MID": {
+  "methylation_class": "glioblastoma, IDH wildtype, subclass midline",
+  "mcf": "glioblastoma, IDH wildtype",
+  "mcf_abbr": "MCF GBM",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "GBM, MYCN": {
+  "methylation_class": "glioblastoma, IDH wildtype, subclass MYCN",
+  "mcf": "glioblastoma, IDH wildtype",
+  "mcf_abbr": "MCF GBM",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "GBM, RTK I": {
+  "methylation_class": "glioblastoma, IDH wildtype, subclass RTK I",
+  "mcf": "glioblastoma, IDH wildtype",
+  "mcf_abbr": "MCF GBM",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "GBM, RTK II": {
+  "methylation_class": "glioblastoma, IDH wildtype, subclass RTK II",
+  "mcf": "glioblastoma, IDH wildtype",
+  "mcf_abbr": "MCF GBM",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "GBM, RTK III": {
+  "methylation_class": "glioblastoma, IDH wildtype, subclass RTK III",
+  "mcf": "glioblastoma, IDH wildtype",
+  "mcf_abbr": "MCF GBM",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "GCTB": {
+  "methylation_class": "giant cell tumour of bone",
+  "mcf": "giant cell tumour of bone",
+  "mcf_abbr": "GCTB",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "GIST": {
+  "methylation_class": "gastrointestinal stromal tumour",
+  "mcf": "gastrointestinal stromal tumour",
+  "mcf_abbr": "GIST",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "HGNET, BCOR": {
+  "methylation_class": "CNS high grade neuroepithelial tumor with BCOR alteration",
+  "mcf": "CNS high grade neuroepithelial tumor with BCOR alteration",
+  "mcf_abbr": "HGNET, BCOR",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "HGNET, MN1": {
+  "methylation_class": "CNS high grade neuroepithelial tumor with MN1 alteration",
+  "mcf": "CNS high grade neuroepithelial tumor with MN1 alteration",
+  "mcf_abbr": "HGNET, MN1",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "HMB": {
+  "methylation_class": "hemangioblastoma",
+  "mcf": "hemangioblastoma",
+  "mcf_abbr": "HMB",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "HNSC": {
+  "methylation_class": "head and neck squamous cell carcinoma",
+  "mcf": "squamous cell carcinoma superfamily",
+  "mcf_abbr": "SQSC",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "IFS": {
+  "methylation_class": "infantile fibrosarcoma",
+  "mcf": "infantile fibrosarcoma",
+  "mcf_abbr": "IFS",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "IHG": {
+  "methylation_class": "infantile hemispheric glioma",
+  "mcf": "infantile hemispheric glioma",
+  "mcf_abbr": "IHG",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "IMT": {
+  "methylation_class": "inflammatory myofibroblastic tumour",
+  "mcf": "inflammatory myofibroblastic tumour",
+  "mcf_abbr": "IMT",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "KICH": {
+  "methylation_class": "chromophobe renal cell carcinoma",
+  "mcf": "renal cell carcinoma",
+  "mcf_abbr": "KIDN",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "KIRC": {
+  "methylation_class": "renal clear cell carcinoma",
+  "mcf": "renal cell carcinoma",
+  "mcf_abbr": "KIDN",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "KIRP": {
+  "methylation_class": "renal papillary cell carcinoma",
+  "mcf": "renal cell carcinoma",
+  "mcf_abbr": "KIDN",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "Kaposi": {
+  "methylation_class": "Kaposi sarcoma",
+  "mcf": "Kaposi sarcoma",
+  "mcf_abbr": "Kaposi",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "LCH": {
+  "methylation_class": "Langerhans cell histiocytosis",
+  "mcf": "Langerhans cell histiocytosis",
+  "mcf_abbr": "LCH",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "LGFMS": {
+  "methylation_class": "low-grade fibromyxoid sarcoma",
+  "mcf": "low-grade fibromyxoid sarcoma",
+  "mcf_abbr": "LGFMS",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "LGG, DIG/DIA": {
+  "methylation_class": "low grade glioma, desmoplastic infantile astrocytoma / ganglioglioma",
+  "mcf": "low grade glioma, desmoplastic infantile astrocytoma / ganglioglioma",
+  "mcf_abbr": "LGG, DIG/DIA",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "LGG, DNT": {
+  "methylation_class": "low grade glioma, dysembryoplastic neuroepithelial tumor",
+  "mcf": "low grade glioma, dysembryoplastic neuroepithelial tumor",
+  "mcf_abbr": "LGG, DNT",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "LGG, GG": {
+  "methylation_class": "low grade glioma, ganglioglioma",
+  "mcf": "low grade glioma, ganglioglioma",
+  "mcf_abbr": "LGG, GG",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "LGG, MYB": {
+  "methylation_class": "low grade glioma, MYB/MYBL1",
+  "mcf": "low grade glioma, MYB/MYBL1",
+  "mcf_abbr": "LGG, MYB",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "LGG, PA MID": {
+  "methylation_class": "low grade glioma, subclass midline pilocytic astrocytoma",
+  "mcf": "pilocytic astrocytoma",
+  "mcf_abbr": "MCF PA",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "LGG, PA PF": {
+  "methylation_class": "low grade glioma, subclass posterior fossa pilocytic astrocytoma",
+  "mcf": "pilocytic astrocytoma",
+  "mcf_abbr": "MCF PA",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "LGG, PA/GG ST": {
+  "methylation_class": "low grade glioma, subclass hemispheric pilocytic astrocytoma and ganglioglioma",
+  "mcf": "pilocytic astrocytoma",
+  "mcf_abbr": "MCF PA",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "LGG, RGNT": {
+  "methylation_class": "low grade glioma, rosette forming glioneuronal tumor",
+  "mcf": "low grade glioma, rosette forming glioneuronal tumor",
+  "mcf_abbr": "LGG, RGNT",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "LGG, SEGA": {
+  "methylation_class": "low grade glioma, subependymal giant cell astrocytoma",
+  "mcf": "low grade glioma, subependymal giant cell astrocytoma",
+  "mcf_abbr": "LGG, SEGA",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "LIHC": {
+  "methylation_class": "liver hepatocellular carcinoma",
+  "mcf": "liver hepatocellular carcinoma",
+  "mcf_abbr": "LIHC",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "LIPN": {
+  "methylation_class": "cerebellar liponeurocytoma",
+  "mcf": "cerebellar liponeurocytoma",
+  "mcf_abbr": "LIPN",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "LIPO": {
+  "methylation_class": "lipoma",
+  "mcf": "lipoma",
+  "mcf_abbr": "LIPO",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "LMO": {
+  "methylation_class": "leiomyoma",
+  "mcf": "leiomyoma",
+  "mcf_abbr": "LMO",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "LMS": {
+  "methylation_class": "leiomyosarcoma",
+  "mcf": "leiomyosarcoma",
+  "mcf_abbr": "LMS",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "LUAD": {
+  "methylation_class": "lung adenocarcinoma",
+  "mcf": "lung adenocarcinoma",
+  "mcf_abbr": "LUAD",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "LUSC": {
+  "methylation_class": "lung squamous cell carcinoma",
+  "mcf": "squamous cell carcinoma superfamily",
+  "mcf_abbr": "SQSC",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "LYMPHO": {
+  "methylation_class": "lymphoma",
+  "mcf": "lymphoma",
+  "mcf_abbr": "LYMPHO",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "MB, G3": {
+  "methylation_class": "medulloblastoma, subclass group 3",
+  "mcf": "medulloblastoma group 3 and 4",
+  "mcf_abbr": "MCF MB G3G4",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "MB, G4": {
+  "methylation_class": "medulloblastoma, subclass group 4",
+  "mcf": "medulloblastoma group 3 and 4",
+  "mcf_abbr": "MCF MB G3G4",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "MB, SHH CHL AD": {
+  "methylation_class": "medulloblastoma, subclass SHH A (children and adult)",
+  "mcf": "medulloblastoma, SHH",
+  "mcf_abbr": "MCF MB SHH",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "MB, SHH INF": {
+  "methylation_class": "medulloblastoma, subclass SHH B (infant)",
+  "mcf": "medulloblastoma, SHH",
+  "mcf_abbr": "MCF MB SHH",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "MB, WNT": {
+  "methylation_class": "medulloblastoma, WNT",
+  "mcf": "medulloblastoma, WNT",
+  "mcf_abbr": "MB, WNT",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "MELAN": {
+  "methylation_class": "melanoma",
+  "mcf": "melanoma",
+  "mcf_abbr": "MELAN",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "MELCYT": {
+  "methylation_class": "melanocytoma",
+  "mcf": "melanocytoma",
+  "mcf_abbr": "MELCYT",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "MESO": {
+  "methylation_class": "mesothelioma",
+  "mcf": "mesothelioma",
+  "mcf_abbr": "MESO",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "MLS": {
+  "methylation_class": "myxoid liposarcoma",
+  "mcf": "myxoid liposarcoma",
+  "mcf_abbr": "MLS",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "MNG": {
+  "methylation_class": "meningioma",
+  "mcf": "meningioma",
+  "mcf_abbr": "MNG",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "MO": {
+  "methylation_class": "myositis ossificans",
+  "mcf": "myositis ossificans",
+  "mcf_abbr": "MO",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "MP": {
+  "methylation_class": "myositis proliferans",
+  "mcf": "myositis proliferans",
+  "mcf_abbr": "MP",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "MPNST": {
+  "methylation_class": "malignant peripheral nerve sheath tumour",
+  "mcf": "malignant peripheral nerve sheath tumour",
+  "mcf_abbr": "MPNST",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "MRT": {
+  "methylation_class": "malignant rhabdoid tumour",
+  "mcf": "malignant rhabdoid tumour",
+  "mcf_abbr": "MRT",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "NB": {
+  "methylation_class": "neuroblastoma",
+  "mcf": "neuroblastoma",
+  "mcf_abbr": "NB",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "NFA": {
+  "methylation_class": "nodular fasciitis",
+  "mcf": "nodular fasciitis",
+  "mcf_abbr": "NFA",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "NFB": {
+  "methylation_class": "neurofibroma",
+  "mcf": "neurofibroma",
+  "mcf_abbr": "NFB",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "NFB (PLEX)": {
+  "methylation_class": "neurofibroma (plexiform)",
+  "mcf": "neurofibroma (plexiform)",
+  "mcf_abbr": "NFB (PLEX)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "O IDH": {
+  "methylation_class": "IDH glioma, subclass 1p/19q codeleted oligodendroglioma",
+  "mcf": "glioma, IDH mutant",
+  "mcf_abbr": "MCF IDH GLM",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "OB": {
+  "methylation_class": "osteoblastoma",
+  "mcf": "osteoblastoma",
+  "mcf_abbr": "OB",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "OFMT": {
+  "methylation_class": "ossifying fibromyxoid tumour",
+  "mcf": "ossifying fibromyxoid tumour",
+  "mcf_abbr": "OFMT",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "OS (HG)": {
+  "methylation_class": "osteosarcoma (high grade)",
+  "mcf": "osteosarcoma (high grade)",
+  "mcf_abbr": "OS (HG)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "PAAD": {
+  "methylation_class": "pancreatic adenocarcinoma",
+  "mcf": "pancreatic adenocarcinoma",
+  "mcf_abbr": "PAAD",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "PCPG": {
+  "methylation_class": "pheochromocytoma and paraganglioma",
+  "mcf": "pheochromocytoma and paraganglioma",
+  "mcf_abbr": "PCPG",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "PGG, nC": {
+  "methylation_class": "paraganglioma, spinal non-CIMP",
+  "mcf": "paraganglioma, spinal non-CIMP",
+  "mcf_abbr": "PGG, nC",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PIN T,  PB A": {
+  "methylation_class": "pineoblastoma group A / intracranial retinoblastoma",
+  "mcf": "pineoblastoma group A / intracranial retinoblastoma",
+  "mcf_abbr": "PIN T,  PB A",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PIN T,  PB B": {
+  "methylation_class": "pineoblastoma group B",
+  "mcf": "pineoblastoma group B",
+  "mcf_abbr": "PIN T,  PB B",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PIN T, PPT": {
+  "methylation_class": "pineal parenchymal tumor",
+  "mcf": "pineal parenchymal tumor",
+  "mcf_abbr": "PIN T, PPT",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PITAD, ACTH": {
+  "methylation_class": "pituitary adenoma, ACTH",
+  "mcf": "pituitary adenoma, ACTH",
+  "mcf_abbr": "PITAD, ACTH",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PITAD, FSH LH": {
+  "methylation_class": "pituitary adenoma, FSH/LH",
+  "mcf": "pituitary adenoma, FSH/LH",
+  "mcf_abbr": "PITAD, FSH LH",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PITAD, PRL": {
+  "methylation_class": "pituitary adenoma, prolactin",
+  "mcf": "pituitary adenoma, prolactin",
+  "mcf_abbr": "PITAD, PRL",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PITAD, STH DNS A": {
+  "methylation_class": "pituitary adenoma, STH densely granulated, group A",
+  "mcf": "pituitary adenoma, STH densely granulated, group A",
+  "mcf_abbr": "PITAD, STH DNS A",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PITAD, STH DNS B": {
+  "methylation_class": "pituitary adenoma, STH densely granulated, group B",
+  "mcf": "pituitary adenoma, STH densely granulated, group B",
+  "mcf_abbr": "PITAD, STH DNS B",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PITAD, STH SPA": {
+  "methylation_class": "pituitary adenoma, STH sparsely granulated",
+  "mcf": "pituitary adenoma, STH sparsely granulated",
+  "mcf_abbr": "PITAD, STH SPA",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PITAD, TSH": {
+  "methylation_class": "pituitary adenoma, TSH",
+  "mcf": "pituitary adenoma, TSH",
+  "mcf_abbr": "PITAD, TSH",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PITUI": {
+  "methylation_class": "pituicytoma / granular cell tumor / spindle cell oncocytoma",
+  "mcf": "pituicytoma / granular cell tumor / spindle cell oncocytoma",
+  "mcf_abbr": "PITUI",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PLASMA": {
+  "methylation_class": "plasmacytoma",
+  "mcf": "plasmacytoma",
+  "mcf_abbr": "PLASMA",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PLEX, AD": {
+  "methylation_class": "plexus tumor, subclass adult",
+  "mcf": "plexus tumor",
+  "mcf_abbr": "MCF PLEX T",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PLEX, PED A": {
+  "methylation_class": "plexus tumor, subclass paediatric A",
+  "mcf": "plexus tumor",
+  "mcf_abbr": "MCF PLEX T",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PLEX, PED B": {
+  "methylation_class": "plexus tumor, subclass paediatric B",
+  "mcf": "plexus tumor",
+  "mcf_abbr": "MCF PLEX T",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PRAD": {
+  "methylation_class": "prostate adenocarcinoma",
+  "mcf": "prostate adenocarcinoma",
+  "mcf_abbr": "PRAD",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "PTPR, A": {
+  "methylation_class": "papillary tumor of the pineal region group A",
+  "mcf": "papillary tumor of the pineal region group A",
+  "mcf_abbr": "PTPR, A",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PTPR, B": {
+  "methylation_class": "papillary tumor of the pineal region group B",
+  "mcf": "papillary tumor of the pineal region group B",
+  "mcf_abbr": "PTPR, B",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PXA": {
+  "methylation_class": "(anaplastic) pleomorphic xanthoastrocytoma",
+  "mcf": "(anaplastic) pleomorphic xanthoastrocytoma",
+  "mcf_abbr": "PXA",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "PanNET": {
+  "methylation_class": "pancreatic neuroendocrine tumor",
+  "mcf": "pancreatic neuroendocrine tumor",
+  "mcf_abbr": "PanNET",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "RETB": {
+  "methylation_class": "retinoblastoma",
+  "mcf": "retinoblastoma",
+  "mcf_abbr": "RETB",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "RMS (ALV)": {
+  "methylation_class": "rhabdomyosarcoma (alveolar)",
+  "mcf": "rhabdomyosarcoma (alveolar)",
+  "mcf_abbr": "RMS (ALV)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "RMS (EMB)": {
+  "methylation_class": "rhabdomyosarcoma (embryonal)",
+  "mcf": "rhabdomyosarcoma (embryonal)",
+  "mcf_abbr": "RMS (EMB)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "RMS (MYOD1)": {
+  "methylation_class": "rhabdomyosarcoma (MYOD1)",
+  "mcf": "rhabdomyosarcoma (MYOD1)",
+  "mcf_abbr": "RMS (MYOD1)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "SARC (MPNST-like)": {
+  "methylation_class": "sarcoma (MPNST-like)",
+  "mcf": "sarcoma (MPNST-like)",
+  "mcf_abbr": "SARC (MPNST-like)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "SARC (RMS-like)": {
+  "methylation_class": "sarcoma (RMS-like)",
+  "mcf": "sarcoma (RMS-like)",
+  "mcf_abbr": "SARC (RMS-like)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "SBRCT (BCOR)": {
+  "methylation_class": "small blue round cell tumour with BCOR alteration",
+  "mcf": "sarcoma with BCOR alteration",
+  "mcf_abbr": "MCF SARC (BCOR)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "SBRCT (CIC)": {
+  "methylation_class": "small blue round cell tumour with CIC alteration",
+  "mcf": "small blue round cell tumour with CIC alteration",
+  "mcf_abbr": "SBRCT (CIC)",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "SCC (CUT)": {
+  "methylation_class": "squamous cell carcinoma (cutaneous)",
+  "mcf": "squamous cell carcinoma superfamily",
+  "mcf_abbr": "SQSC",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "SCHW": {
+  "methylation_class": "schwannoma",
+  "mcf": "schwannoma",
+  "mcf_abbr": "SCHW",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "SCHW, MEL": {
+  "methylation_class": "melanotic schwannoma",
+  "mcf": "melanotic schwannoma",
+  "mcf_abbr": "SCHW, MEL",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "SCLC": {
+  "methylation_class": "small cell lung cancer",
+  "mcf": "small cell lung cancer",
+  "mcf_abbr": "SCLC",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "SEF": {
+  "methylation_class": "sclerosing epithelioid fibrosarcoma",
+  "mcf": "sclerosing epithelioid fibrosarcoma",
+  "mcf_abbr": "SEF",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "SFT": {
+  "methylation_class": "solitary fibrous tumour",
+  "mcf": "solitary fibrous tumour",
+  "mcf_abbr": "SFT",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "SFT HMPC": {
+  "methylation_class": "solitary fibrous tumor / hemangiopericytoma",
+  "mcf": "solitary fibrous tumor / hemangiopericytoma",
+  "mcf_abbr": "SFT HMPC",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "STAD": {
+  "methylation_class": "stomach adenocarcinoma",
+  "mcf": "stomach adenocarcinoma",
+  "mcf_abbr": "STAD",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "SUBEPN, PF": {
+  "methylation_class": "subependymoma, posterior fossa",
+  "mcf": "subependymoma, posterior fossa",
+  "mcf_abbr": "SUBEPN, PF",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "SUBEPN, SPINE": {
+  "methylation_class": "subependymoma, spinal",
+  "mcf": "subependymoma, spinal",
+  "mcf_abbr": "SUBEPN, SPINE",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "SUBEPN, ST": {
+  "methylation_class": "subependymoma, supratentorial",
+  "mcf": "subependymoma, supratentorial",
+  "mcf_abbr": "SUBEPN, ST",
+  "dictionary": "Capper_et_al_dictionary.txt"
+ },
+ "SYSA": {
+  "methylation_class": "synovial sarcoma",
+  "mcf": "synovial sarcoma",
+  "mcf_abbr": "SYSA",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "THCA": {
+  "methylation_class": "thyroid carcinoma",
+  "mcf": "thyroid carcinoma",
+  "mcf_abbr": "THCA",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "THYM": {
+  "methylation_class": "thymoma",
+  "mcf": "thymoma",
+  "mcf_abbr": "THYM",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "UCEC": {
+  "methylation_class": "uterine corpus endometrial carcinoma",
+  "mcf": "uterine corpus endometrial carcinoma",
+  "mcf_abbr": "UCEC",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "UCS": {
+  "methylation_class": "uterine carcinosarcoma",
+  "mcf": "uterine carcinosarcoma",
+  "mcf_abbr": "UCS",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "USARC": {
+  "methylation_class": "undifferentiated sarcoma",
+  "mcf": "undifferentiated sarcoma",
+  "mcf_abbr": "USARC",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "UVM": {
+  "methylation_class": "uveal melanoma",
+  "mcf": "uveal melanoma",
+  "mcf_abbr": "UVM",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "WDLS/DDLS": {
+  "methylation_class": "well- / dedifferentiated liposarcoma",
+  "mcf": "well- / dedifferentiated liposarcoma",
+  "mcf_abbr": "WDLS/DDLS",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ },
+ "iGCT-G": {
+  "methylation_class": "germinoma",
+  "mcf": "germinoma",
+  "mcf_abbr": "iGCT-G",
+  "dictionary": "pancan_devel_v5i_dictionary.txt"
+ }
+}
