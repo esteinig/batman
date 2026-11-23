@@ -3,7 +3,7 @@ kind = "srs"
 title = "Read ROBIN classifier score files"
 status = "draft"
 text = """
-batman reads the Sturgeon, NanoDX, PanNanoDX and random forest score files from a ROBIN sample directory, matching file names case-insensitively: `timestamp` in epoch milliseconds, one column per class, and `number_probes` (all but the random forest). Rows are ordered by time; a missing column, a non-numeric value, a duplicate timestamp or several files matching one name is an error.
+batman reads the Sturgeon, NanoDX, PanNanoDX and random forest score files from a ROBIN sample directory, matching file names case-insensitively: `timestamp` in epoch milliseconds, as an integer or a decimal with a fractional millisecond (kept to the nanosecond), one column per class, and `number_probes` (all but the random forest). Rows are ordered by time; a missing column, a non-numeric value, a duplicate timestamp or several files matching one name is an error.
 """
 source = ["Plan §5.1"]
 verification = "test"

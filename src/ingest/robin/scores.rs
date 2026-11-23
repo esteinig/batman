@@ -2,7 +2,8 @@
 //! Classifier score files (`sturgeon_scores.csv`, `NanoDX_scores.csv`, `PanNanoDX_scores.csv`,
 //! `random_forest_scores.csv`) → time series with scores on the 0–100 scale.
 //!
-//! Format (ROBIN 0.5.x): a header row; `timestamp` (epoch milliseconds); one column per class;
+//! Format (ROBIN 0.5.x): a header row; `timestamp` (epoch milliseconds, possibly with a
+//! fractional millisecond); one column per class;
 //! `number_probes` for every classifier except the random forest. Rows are appended as ROBIN
 //! updates the result. A column with an empty name, or named `Unnamed: 0`, is a pandas index
 //! and is ignored.
@@ -161,23 +162,66 @@ pub fn parse(
     })
 }
 
-/// Parses epoch milliseconds, written by ROBIN as an integer or an integral float.
+/// Nanoseconds in one millisecond.
+const NS_PER_MS: i128 = 1_000_000;
+
+/// Parses epoch milliseconds, written by ROBIN as an integer, an integral float or a float
+/// with a fractional millisecond (`1795405005590.5427`). The fraction is kept to the
+/// nanosecond: a plain decimal is read exactly from its digits (rounded half up at the
+/// nanosecond), and a value in exponent notation is converted from `f64` and rounded to the
+/// nearest nanosecond.
+///
+/// Implements: SRS-ING-001
 fn parse_epoch_ms(s: &str) -> std::result::Result<Timestamp, String> {
-    let ms = if let Ok(ms) = s.parse::<i64>() {
-        ms
+    if let Ok(ms) = s.parse::<i64>() {
+        return Timestamp::from_millisecond(ms).map_err(|e| format!("is out of range: {e}"));
+    }
+    let ns = if let Some(ns) = decimal_ms_to_ns(s) {
+        ns
     } else {
         let f: f64 = s.parse().map_err(|_| format!("is not a number: {s:?}"))?;
-        if !f.is_finite() || f.fract() != 0.0 || f.abs() > 9.0e15 {
-            return Err(format!("is not whole milliseconds: {s:?}"));
+        if !f.is_finite() || f.abs() > 9.0e15 {
+            return Err(format!("is not a finite time in milliseconds: {s:?}"));
         }
         #[allow(
             clippy::cast_possible_truncation,
-            reason = "checked integral and in range"
+            reason = "checked finite and within ±9e15 ms, far inside i128 nanoseconds"
         )]
-        let ms = f as i64;
-        ms
+        let ns = (f * 1e6).round() as i128;
+        ns
     };
-    Timestamp::from_millisecond(ms).map_err(|e| format!("is out of range: {e}"))
+    Timestamp::from_nanosecond(ns).map_err(|e| format!("is out of range: {e}"))
+}
+
+/// A plain decimal number of milliseconds (`[-]digits[.digits]`) as nanoseconds, read from its
+/// digits without going through `f64`; `None` if `s` is not of that form or is too long.
+fn decimal_ms_to_ns(s: &str) -> Option<i128> {
+    let (negative, unsigned) = match s.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, s.strip_prefix('+').unwrap_or(s)),
+    };
+    let (whole, frac) = unsigned.split_once('.').unwrap_or((unsigned, ""));
+    let all_digits = |t: &str| t.bytes().all(|b| b.is_ascii_digit());
+    if whole.is_empty() || whole.len() > 18 || !all_digits(whole) || !all_digits(frac) {
+        return None;
+    }
+    let whole_ms: i128 = whole.parse().ok()?;
+    // Six digits of a millisecond are nanoseconds; the seventh rounds them.
+    let mut frac_ns: i128 = 0;
+    for (i, b) in frac.bytes().take(6).enumerate() {
+        let digit = i128::from(b - b'0');
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "i is below 6 and the exponent below 6"
+        )]
+        let place = 10_i128.pow(5 - i as u32);
+        frac_ns += digit * place;
+    }
+    if frac.as_bytes().get(6).is_some_and(|b| *b >= b'5') {
+        frac_ns += 1;
+    }
+    let ns = whole_ms * NS_PER_MS + frac_ns;
+    Some(if negative { -ns } else { ns })
 }
 
 fn parse_count(s: &str) -> std::result::Result<u64, String> {
@@ -305,5 +349,84 @@ mod tests {
         )
         .unwrap();
         assert_eq!(float_ms.rows[0].number_probes, Some(10));
+    }
+
+    /// Verifies: SRS-ING-001
+    #[test]
+    fn fractional_millisecond_timestamps_are_read_for_every_classifier() {
+        // ROBIN can write epoch milliseconds with a fraction, as in a sturgeon_scores.csv
+        // from a live run: 1795405005590.5427.
+        let files = [
+            (
+                ClassifierId::Sturgeon,
+                "timestamp,GBM,number_probes\n1795405005590.5427,0.5,10\n",
+            ),
+            (
+                ClassifierId::Nanodx,
+                "timestamp,GBM,number_probes\n1795405005590.5427,0.5,10\n",
+            ),
+            (
+                ClassifierId::Pannanodx,
+                ",timestamp,GBM,number_probes\n0,1795405005590.5427,0.5,10\n",
+            ),
+            (
+                ClassifierId::RandomForest,
+                "timestamp,GBM\n1795405005590.5427,50.0\n",
+            ),
+            (
+                ClassifierId::Marlin,
+                "timestamp,AML,number_probes\n1795405005590.5427,0.5,10\n",
+            ),
+        ];
+        for (id, text) in files {
+            let series = run(id, text).unwrap_or_else(|e| panic!("{id:?}: {e}"));
+            let time = series.rows[0].time;
+            assert_eq!(time.as_millisecond(), 1_795_405_005_590, "{id:?}");
+            assert_eq!(time.as_nanosecond(), 1_795_405_005_590_542_700, "{id:?}");
+        }
+    }
+
+    /// Verifies: SRS-ING-001
+    #[test]
+    fn fractional_timestamps_keep_order_and_sub_millisecond_differences() {
+        // Two updates in the same millisecond are distinct; a repeated fraction is a duplicate.
+        let series = run(
+            ClassifierId::Sturgeon,
+            "timestamp,GBM,number_probes\n1795405005590.9,0.6,20\n1795405005590.1,0.5,10\n",
+        )
+        .unwrap();
+        assert_eq!(series.rows[0].number_probes, Some(10));
+        assert_eq!(series.rows[1].number_probes, Some(20));
+        assert!(
+            run(
+                ClassifierId::Sturgeon,
+                "timestamp,GBM,number_probes\n1795405005590.5,0.5,1\n1795405005590.50,0.6,2\n"
+            )
+            .is_err()
+        );
+    }
+
+    /// Verifies: SRS-ING-001
+    #[test]
+    fn fractional_timestamp_forms_are_parsed_exactly() {
+        let ns = |s: &str| super::parse_epoch_ms(s).map(Timestamp::as_nanosecond);
+        assert_eq!(ns("1795405005590"), Ok(1_795_405_005_590_000_000));
+        assert_eq!(ns("1795405005590."), Ok(1_795_405_005_590_000_000));
+        assert_eq!(ns("1795405005590.0"), Ok(1_795_405_005_590_000_000));
+        assert_eq!(ns("1795405005590.000001"), Ok(1_795_405_005_590_000_001));
+        // Beyond the nanosecond: rounded half up.
+        assert_eq!(ns("1795405005590.0000014"), Ok(1_795_405_005_590_000_001));
+        assert_eq!(ns("1795405005590.0000015"), Ok(1_795_405_005_590_000_002));
+        assert_eq!(ns("+1795405005590.25"), Ok(1_795_405_005_590_250_000));
+        // Exponent notation goes through f64: exact to well under a microsecond.
+        let exp = ns("1.7954050055905e12").unwrap();
+        assert!((exp - 1_795_405_005_590_500_000).abs() < 1_000, "{exp}");
+        assert!(ns("").is_err());
+        assert!(ns("abc").is_err());
+        assert!(ns("1795405005590.5x").is_err());
+        assert!(ns("NaN").is_err());
+        assert!(ns("inf").is_err());
+        assert!(ns("1e300").is_err());
+        assert!(ns("99999999999999999999.5").is_err());
     }
 }
