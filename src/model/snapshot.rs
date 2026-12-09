@@ -14,6 +14,7 @@ use crate::ingest::robin::mgmt::MgmtFile;
 use crate::ingest::robin::panel::PanelCheck;
 use crate::model::ClassifierId;
 use crate::model::provenance::{InputFile, Versions};
+use crate::model::rules::CnvTrack;
 use crate::snapshot::timepoint::Timepoint;
 
 /// Schema identifier written into every snapshot.
@@ -119,9 +120,15 @@ pub struct CnvSnapshot {
     pub variance: Option<f64>,
     /// ROBIN's sex estimate.
     pub sex_estimate: String,
-    /// Bins of each chromosome arm.
+    /// The track the values are on; `difference` in snapshots of batman 0.6.
+    #[serde(default)]
+    pub track: CnvTrack,
+    /// Whether ROBIN's reference (`CNV2.npy`) masked the bins it cannot map.
+    #[serde(default)]
+    pub reference_mask: bool,
+    /// Bins of each chromosome arm (`None` where not finite or not mappable).
     pub arms: Vec<ArmValues>,
-    /// Bins over each gene in `[cnv] genes`.
+    /// Bins over each gene of the panel BED, in BED order.
     pub genes: Vec<GeneValues>,
     /// ROBIN files the values come from.
     pub sources: Vec<InputFile>,

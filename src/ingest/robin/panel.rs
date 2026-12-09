@@ -43,6 +43,18 @@ pub struct BedRegion {
 }
 
 impl PanelCheck {
+    /// Every gene the BED names, once each, in BED order.
+    #[must_use]
+    pub fn gene_names(&self) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for n in self.regions.iter().flat_map(|r| &r.names) {
+            if !out.contains(n) {
+                out.push(n.clone());
+            }
+        }
+        out
+    }
+
     /// Span of `gene` in the panel BED: its chromosome and the smallest interval covering every
     /// region that names it; `None` if no region names it.
     #[must_use]

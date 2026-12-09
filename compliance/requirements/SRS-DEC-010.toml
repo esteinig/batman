@@ -3,7 +3,7 @@ kind = "srs"
 title = "Fusions"
 status = "draft"
 text = """
-batman reports fusion candidates between panel genes with at least `[fusion] min_reads` supporting reads, named `GENE1::GENE2` (HGNC) in ROBIN's order, most reads first; candidates with fewer reads and genome-wide candidates outside the panel are listed as not reported.
+batman reports fusion candidates between panel genes with at least `[fusion] min_reads` supporting reads, named `GENE1::GENE2` (HGNC) in ROBIN's order, most reads first; candidates with fewer reads are listed as not reported, and genome-wide candidates outside the panel with at least `min_reads` reads are listed in a table of their own with reads and spans, marked not reported.
 """
 source = ["Plan §4.4", "Plan §10 phase 4"]
 verification = "test"

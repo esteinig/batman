@@ -23,7 +23,13 @@ pub const FILE: &str = "batman_export.json";
 pub const SCHEMA: &str = "batman.robin-export/1";
 
 /// Sample files of the copy number result, as the exporter names them.
-pub const CNV_FILES: [&str; 3] = ["CNV3.npy", "CNV_dict.npy", "XYestimate.pkl"];
+pub const CNV_FILES: [&str; 5] = [
+    "CNV3.npy",
+    "CNV_dict.npy",
+    "XYestimate.pkl",
+    "CNV.npy",
+    "CNV2.npy",
+];
 
 /// Sample files of the fusion result.
 pub const FUSION_FILES: [&str; 2] = [
@@ -125,8 +131,17 @@ pub struct CnvExport {
     pub sex_estimate: String,
     /// Chromosome arm spans from the cytoband file.
     pub arms: Vec<ArmSpan>,
-    /// Values per bin and chromosome (`null` where not finite).
+    /// Values per bin and chromosome (`null` where not finite): `CNV3.npy`, sample minus
+    /// reference in copy number units.
     pub chromosomes: std::collections::BTreeMap<String, Vec<Option<f64>>>,
+    /// Absolute copy number (ploidy) per bin and chromosome (`CNV.npy`), from exporter 1.1;
+    /// ROBIN 0.6 calls arm changes on log2 of it over the expected copy number.
+    #[serde(default)]
+    pub ploidy: Option<std::collections::BTreeMap<String, Vec<Option<f64>>>>,
+    /// Reference copy number per bin and chromosome (`CNV2.npy`), from exporter 1.1; a bin at
+    /// or below 0 is not mappable.
+    #[serde(default)]
+    pub reference: Option<std::collections::BTreeMap<String, Vec<Option<f64>>>>,
 }
 
 /// One chromosome arm.

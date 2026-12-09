@@ -142,9 +142,10 @@ fn a_leukaemia_report_names_the_who_haem5_class_the_icc_term_and_the_lineage() {
     );
     let all = pages.join(" ");
     assert!(
-        all.contains("4 Sample and sequencing"),
+        all.contains("4 Method, decision values and limitations"),
         "renumbered sections"
     );
+    assert!(first.contains("Sample and sequencing quality"), "{first}");
     assert!(all.contains("WHO Classification of Haematolymphoid Tumours"));
     assert!(!all.contains("MGMT"));
 }
@@ -294,7 +295,7 @@ fn marlin_on_a_cns_report_is_shown_for_information_only() {
     );
     let info = pages
         .iter()
-        .find(|p| p.contains("3.5 MARLIN (for information only)"))
+        .find(|p| p.contains("4.5 MARLIN (for information only)"))
         .expect("an information-only MARLIN page");
     assert!(
         info.contains("is not counted towards the CNS5 call"),

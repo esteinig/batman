@@ -32,10 +32,15 @@ import sys
 from pathlib import Path
 
 SCHEMA = "batman.robin-export/1"
-EXPORTER_VERSION = "1.0.0"
+EXPORTER_VERSION = "1.1.0"
 
 #: ROBIN's normalised copy number track (sample minus reference, moving average), per chromosome.
 CNV_FILE = "CNV3.npy"
+#: ROBIN's absolute copy number (ploidy) per bin of the sample, per chromosome. ROBIN 0.6 calls
+#: arm-level changes on log2(ploidy / expected copy number) from this track.
+PLOIDY_FILE = "CNV.npy"
+#: ROBIN's reference copy number per bin; bins at or below 0 are not mappable.
+REFERENCE_FILE = "CNV2.npy"
 #: Bin width and variance of the copy number analysis.
 CNV_DICT_FILE = "CNV_dict.npy"
 #: Sex estimate from the copy number analysis.
@@ -117,6 +122,15 @@ def read_arms(path: Path) -> list[dict]:
     ]
 
 
+def per_chromosome(track) -> dict:
+    """Per-bin values of each chromosome but the mitochondrion, `None` where not finite."""
+    return {
+        str(c): [finite_or_none(v) for v in list(track[c])]
+        for c in sorted(track.keys(), key=lambda c: chrom_key(str(c)))
+        if str(c) not in ("chrM", "chrMT")
+    }
+
+
 def export_cnv(sample: Path, cytobands: Path | None, sources: list) -> dict | None:
     cnv_path = sample / CNV_FILE
     dict_path = sample / CNV_DICT_FILE
@@ -135,11 +149,14 @@ def export_cnv(sample: Path, cytobands: Path | None, sources: list) -> dict | No
         with sex_path.open("rb") as f:
             sex = str(pickle.load(f))
     sources.append(record(cytobands))
-    chromosomes = {
-        str(c): [finite_or_none(v) for v in list(track[c])]
-        for c in sorted(track.keys(), key=lambda c: chrom_key(str(c)))
-        if str(c) not in ("chrM", "chrMT")
-    }
+    chromosomes = per_chromosome(track)
+    optional = {}
+    for key, name in (("ploidy", PLOIDY_FILE), ("reference", REFERENCE_FILE)):
+        path = sample / name
+        optional[key] = None
+        if path.exists():
+            sources.append(record(path))
+            optional[key] = per_chromosome(load_npy_dict(path))
     return {
         "source": CNV_FILE,
         "bin_width": int(meta["bin_width"]),
@@ -147,6 +164,8 @@ def export_cnv(sample: Path, cytobands: Path | None, sources: list) -> dict | No
         "sex_estimate": sex,
         "arms": read_arms(cytobands),
         "chromosomes": chromosomes,
+        "ploidy": optional["ploidy"],
+        "reference": optional["reference"],
     }
 
 

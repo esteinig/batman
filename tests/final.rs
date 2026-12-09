@@ -208,9 +208,17 @@ fn molecular_results_are_taken_as_at_the_cut_off() {
     assert!(m.cnv.is_some() && m.fusions.is_some() && m.targets.is_some());
     assert!(m.robin.as_ref().unwrap().exporter_matches);
     assert!(m.excluded.is_empty(), "{:?}", m.excluded);
-    let egfr = &m.cnv.as_ref().unwrap().genes[0];
-    assert_eq!(egfr.gene, "EGFR");
+    // Every gene of the panel BED, in BED order.
+    let genes = &m.cnv.as_ref().unwrap().genes;
+    assert_eq!(genes.len(), 22);
+    assert_eq!(genes[0].gene, "GENE_A");
+    let egfr = genes.iter().find(|g| g.gene == "EGFR").unwrap();
     assert!(!egfr.values.is_empty());
+    assert_eq!(
+        m.cnv.as_ref().unwrap().track,
+        batman::model::rules::CnvTrack::Log2
+    );
+    assert!(m.cnv.as_ref().unwrap().reference_mask);
 
     let (_, at2) = setup.snapshot(&s, "2h");
     let m = at2.molecular.as_ref().unwrap();
@@ -246,8 +254,11 @@ fn molecular_results_are_taken_as_at_the_cut_off() {
     assert!(json.get("molecular").is_none());
 }
 
-/// The final report's pages: the result on page 1, the molecular parts each on a page of
-/// their own.
+/// The final report's pages: the result, the clinical details and sign-off, the classifier
+/// summary before the molecular summary,
+/// and the sample and sequencing quality on page 1; the classifier and CpG site timelines on
+/// page 2; the molecular section next, its parts each on a page of their own, before the
+/// evidence by classifier.
 fn assert_final_layout(pages: &[String]) {
     let pages: Vec<String> = pages.iter().map(|p| squash(p)).collect();
     // The page each needle is on; usize::MAX (never in order) when it is on none.
@@ -259,23 +270,67 @@ fn assert_final_layout(pages: &[String]) {
     };
     for want in [
         "INTEGRATED DIAGNOSIS",
-        "Molecular finding (section 4)",
+        "Molecular finding (section 3)",
+        "Sample and sequencing quality",
+        "Mean panel target depth",
         "Clinical details",
     ] {
         assert_eq!(on(want), 0, "{want:?} not on page 1");
     }
-    let mgmt = on("4.1 MGMT promoter methylation");
+    let first = &pages[0];
+    let at = |needle: &str| first.find(needle).unwrap();
+    let table = at("Call (CNS5 family)");
+    assert!(at("Clinical details") < table && at("Authorised by") < table);
+    assert!(table < at("Molecular finding (section 3)"));
+    assert!(at("Molecular finding (section 3)") < at("Sample and sequencing quality"));
+    for want in ["2 Classifier timelines", "Timeline of CpG sites used"] {
+        assert_eq!(on(want), 1, "{want:?} not on page 2");
+    }
+    let mgmt = on("3.1 MGMT promoter methylation");
     assert!(mgmt < pages.len(), "no MGMT part");
-    assert_eq!(on("4 Supplementary genomic and molecular analysis"), mgmt);
+    assert_eq!(on("3 Supplementary genomic and molecular analysis"), mgmt);
     let order = [
         mgmt,
-        on("4.2 Copy number"),
-        on("4.3 Fusions"),
-        on("5 Sample and sequencing"),
+        on("3.2 Copy number"),
+        on("3.3 Fusions"),
+        on("3.4 Target coverage"),
+        on("4 Evidence by classifier"),
     ];
     assert!(
-        order.windows(2).all(|w| w[0] < w[1]) && order[3] < pages.len(),
-        "MGMT, copy number, fusions and the next section do not each start a page: {order:?}"
+        mgmt == 2 && order.windows(2).all(|w| w[0] < w[1]) && order[4] < pages.len(),
+        "MGMT, copy number, fusions, coverage and the classifier sections do not each start a page: {order:?}"
+    );
+    assert_eq!(
+        on("Sample and sequencing"),
+        0,
+        "no separate quality section"
+    );
+}
+
+/// The revised copy number, fusion and coverage parts: the changed genes of the panel BED, the
+/// arm table with sizes and the arms too sparse to call (21p's residual bins are not a gain;
+/// 19q's low-level shift is not a gain on the log2 track), the genome-wide fusion table, and
+/// the targets with unexpected coverage.
+fn assert_revised_molecular(text: &str) {
+    for want in [
+        "Genes of the panel gained or lost",
+        "KIAA1549 chr7:138,831,155-138,982,210",
+        "CDKN2A chr9:21,967,752-21,995,301 1 −3.",
+        "Arm Span Size Mappable Median Bins beyond Call",
+        "7p 0.0–60.1 Mb 60.1 Mb 100 % +0.5",
+        "fewer than 40 % of their bins mappable: 13p (6 %, 17.7 Mb), 14p (6 %, 17.2 Mb), 15p (0 %, 19.0 Mb), 21p (33 %, 12.0 Mb), 22p (0 %, 15.0 Mb)",
+        "Genome-wide candidates outside the panel (not reported)",
+        "ETV6::NTRK3 6",
+        "MET::PTPRZ1 5",
+        "Genes with higher or lower coverage than expected",
+        "EGFR chr7 118.4× 61.2×",
+        "Higher",
+    ] {
+        assert!(text.contains(want), "{want:?} not in the final draft");
+    }
+    assert!(
+        !text.contains("+21p") && !text.contains("+19q"),
+        "overcalled arms"
     );
 }
 
@@ -317,7 +372,7 @@ fn final_draft_prints_molecular_findings_and_the_integrated_diagnosis() {
     let text = squash(&d.rendered.pages.join(" "));
     for want in [
         "INTEGRATED DIAGNOSIS",
-        "4 Supplementary genomic and molecular analysis",
+        "3 Supplementary genomic and molecular analysis",
         "MGMT promoter methylation: Methylated",
         "FGFR3::TACC3",
         "EGFR",
@@ -333,6 +388,7 @@ fn final_draft_prints_molecular_findings_and_the_integrated_diagnosis() {
         assert!(text.contains(want), "{want:?} not in the final draft");
     }
     assert!(!text.contains("They follow in the final report"));
+    assert_revised_molecular(&text);
     // The review is still to come: the draft says what stops issuing it.
     assert!(
         m.notes.iter().all(|n| !n.contains("cannot be issued")),

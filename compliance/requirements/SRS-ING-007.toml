@@ -3,7 +3,7 @@ kind = "srs"
 title = "Coverage files"
 status = "draft"
 text = """
-batman reads ROBIN's target coverage (`target_coverage.csv`, or `bed_coverage_main.csv` when it is missing) and per-contig coverage (`coverage_main.csv`) natively, for the coverage of section 4 and the sequencing quality of section 5. A missing column or a value that does not parse is refused with its path and row.
+batman reads ROBIN's target coverage (`target_coverage.csv`, or `bed_coverage_main.csv` when it is missing) and per-contig coverage (`coverage_main.csv`) natively, for the coverage part of the molecular analysis and the sequencing quality on page 1. Targets whose depth is outside Tukey's fences (quartiles ± 1.5 interquartile ranges) of the targets on the same chromosome, on chromosomes with at least 4 targets, are listed as higher or lower than expected, as in ROBIN's report. A missing column or a value that does not parse is refused with its path and row.
 """
 source = ["Plan §4.4", "Plan §10 phase 4"]
 verification = "test"

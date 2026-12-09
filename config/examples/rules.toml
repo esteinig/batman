@@ -70,14 +70,18 @@ sites = [129467255, 129467258, 129467262, 129467272]   # + strand C, 1-based; nu
 min_site_coverage = 5       # fewer reads on a strand: drawn hollow
 
 [cnv]
+track = "log2"              # ROBIN 0.6: log2(ploidy / expected copy number), CNV.npy masked by CNV2.npy
+                            # ("difference" = CNV3.npy, batman 0.6; ±0.3 on it calls more than ROBIN)
 max_bin_width = 10_000_000  # ROBIN: coarser bins are too low a resolution for CNV calls
+min_calling_bin_width = 1_000_000  # ROBIN: arms are called on bins averaged up to at least 1 Mb
+min_mappable_fraction = 0.4 # ROBIN: arms with fewer mappable bins (13p, 21p, ...) are not called
 require_visual_review = true  # the reviewer must confirm the plot (cnv_reviewed in review.toml)
-gain = 0.3                  # ROBIN's arm thresholds on its normalised track (0 = expected)
+gain = 0.3                  # ROBIN's arm thresholds on the log2 track (0 = expected; +1 copy = +0.58)
 loss = -0.3
 min_arm_fraction = 0.4      # ROBIN: 40 % of an arm's bins beyond the threshold
-focal_gain = 1.5            # PLACEHOLDER: gene median for a high-level gain (amplification)
-focal_loss = -1.0           # PLACEHOLDER: gene median for a deep loss (deletion)
-genes = ["EGFR", "CDKN2A", "CDKN2B", "PTEN", "PDGFRA", "CDK4", "MDM2", "MYCN", "MYC"]
+focal_gain = 1.5            # PLACEHOLDER: gene median for a high-level gain (log2; 1.5 ≈ 5.7 copies)
+focal_loss = -1.5           # PLACEHOLDER: gene median for a deep loss (log2; −1.5 ≈ 0.7 copies)
+# Every gene of the panel BED is assessed; those gained or lost are listed.
 
 [fusion]
 min_reads = 4               # ROBIN's minimum read support for a validated breakpoint

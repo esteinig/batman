@@ -8,8 +8,8 @@ use serde::Serialize;
 
 use crate::audit::review::Reviewed;
 use crate::decide::molecular::{
-    CnvCall, CnvDecision, CoverageDecision, FusionCall, FusionDecision, MgmtDecision,
-    MolecularDecision, RobinCheck,
+    CnvCall, CnvDecision, CoverageDecision, Direction, FusionCall, FusionDecision,
+    MIN_TARGETS_FOR_OUTLIERS, MgmtDecision, MolecularDecision, OUTLIER_IQR, RobinCheck,
 };
 use crate::model::rules::{MgmtRules, Region};
 use crate::model::snapshot::MolecularSnapshot;
@@ -335,8 +335,15 @@ pub struct CnvBlock {
     pub events: String,
     /// Recognised combinations and focal changes.
     pub signatures: Vec<String>,
-    /// Gene rows: gene, position, median, call.
-    pub genes: Vec<[String; 4]>,
+    /// Genes of the panel BED that are gained or lost: gene, position, bins, median, call.
+    pub genes: Vec<[String; 5]>,
+    /// How many genes were assessed, and what the gene table lists.
+    pub genes_note: String,
+    /// Arms gained or lost: arm, span, size, mappable bins, median, bins beyond the threshold,
+    /// call.
+    pub arms: Vec<[String; 7]>,
+    /// Arms not called, and why.
+    pub arms_note: String,
     /// Detail rows.
     pub rows: Vec<[String; 2]>,
     /// Arm chart, when there is a result.
@@ -393,6 +400,11 @@ pub struct FusionBlock {
     pub summary: String,
     /// Reported fusions: name, reads, location.
     pub rows: Vec<[String; 3]>,
+    /// Genome-wide candidates outside the panel with at least `min_reads` reads, not reported:
+    /// name, reads, location.
+    pub genome_wide: Vec<[String; 3]>,
+    /// What the genome-wide table is.
+    pub genome_wide_note: String,
     /// Statements about the candidates not reported.
     pub notes: Vec<String>,
 }
@@ -404,6 +416,11 @@ pub struct CoverageBlock {
     pub rows: Vec<[String; 2]>,
     /// Targets below the minimum depth: target, depth.
     pub low: Vec<[String; 2]>,
+    /// Targets with higher or lower depth than expected on their chromosome: gene, chromosome,
+    /// depth, chromosome median, expected range, higher or lower.
+    pub outliers: Vec<[String; 6]>,
+    /// How the expected range is set, and the chromosomes not assessed.
+    pub outliers_note: String,
 }
 
 /// The layered integrated diagnosis (WHO CNS5).
@@ -505,7 +522,7 @@ pub fn agreement(final_: &Headline, earlier: &[EarlierReport]) -> Vec<AgreementR
 ///
 /// Implements: SRS-RPT-011
 #[must_use]
-pub fn integrated(review: Option<&Reviewed>) -> IntegratedBlock {
+pub fn integrated(review: Option<&Reviewed>, molecular: u8) -> IntegratedBlock {
     let layers = [
         "Integrated diagnosis",
         "Histopathological classification",
@@ -521,7 +538,7 @@ pub fn integrated(review: Option<&Reviewed>) -> IntegratedBlock {
                     [
                         (*l).to_owned(),
                         if v.trim().is_empty() {
-                            "See section 4".to_owned()
+                            format!("See section {molecular}")
                         } else {
                             v.trim().to_owned()
                         },
@@ -686,15 +703,131 @@ fn mgmt_block(
     }
 }
 
-fn call_text(c: CnvCall, gene: bool) -> &'static str {
-    match (c, gene) {
-        (CnvCall::Gain, false) => "gain",
-        (CnvCall::Loss, false) => "loss",
-        (CnvCall::Gain, true) => "high-level gain",
-        (CnvCall::Loss, true) => "deep loss",
-        (CnvCall::Normal, _) => "no change",
-        (CnvCall::NotCalled, _) => "not called",
+fn arm_call_text(c: CnvCall) -> &'static str {
+    match c {
+        CnvCall::Gain => "gain",
+        CnvCall::Loss => "loss",
+        CnvCall::Normal => "no change",
+        CnvCall::NotCalled => "not called",
     }
+}
+
+fn mb(bp: u64) -> String {
+    #[expect(clippy::cast_precision_loss, reason = "chromosome positions")]
+    let v = bp as f64 / 1e6;
+    format!("{v:.1}")
+}
+
+fn arm_rows(d: &CnvDecision) -> Vec<[String; 7]> {
+    let r = &d.rules;
+    d.arms
+        .iter()
+        .filter(|a| matches!(a.call, CnvCall::Gain | CnvCall::Loss))
+        .map(|a| {
+            let beyond = if a.call == CnvCall::Gain {
+                a.fraction_gain
+            } else {
+                a.fraction_loss
+            };
+            [
+                format!("{}{}", a.chrom, a.arm),
+                format!("{}–{} Mb", mb(a.start), mb(a.end)),
+                format!("{} Mb", mb(a.end.saturating_sub(a.start))),
+                format!("{:.0} %", a.mappable * 100.0),
+                a.median.map_or_else(|| "—".into(), signed),
+                format!(
+                    "{:.0} % {} {}",
+                    beyond * 100.0,
+                    if a.call == CnvCall::Gain {
+                        "above"
+                    } else {
+                        "below"
+                    },
+                    signed(if a.call == CnvCall::Gain {
+                        r.gain
+                    } else {
+                        r.loss
+                    })
+                ),
+                arm_call_text(a.call).into(),
+            ]
+        })
+        .collect()
+}
+
+fn arms_note(d: &CnvDecision) -> String {
+    let sparse: Vec<String> = d
+        .arms
+        .iter()
+        .filter(|a| a.sparse && !matches!(a.chrom.as_str(), "X" | "Y"))
+        .map(|a| {
+            format!(
+                "{}{} ({:.0} %, {} Mb)",
+                a.chrom,
+                a.arm,
+                a.mappable * 100.0,
+                mb(a.end.saturating_sub(a.start))
+            )
+        })
+        .collect();
+    let mut out = String::from("Sex chromosomes are not called.");
+    if !sparse.is_empty() {
+        let _ = write!(
+            out,
+            " Not called, fewer than {:.0} % of their bins mappable: {}.",
+            d.rules.min_mappable_fraction * 100.0,
+            sparse.join(", ")
+        );
+    }
+    out
+}
+
+/// The track, bin widths and rules behind the copy number calls.
+fn cnv_rows(d: &CnvDecision) -> Vec<[String; 2]> {
+    let r = &d.rules;
+    vec![
+        [
+            "Track".into(),
+            format!(
+                "{}{}",
+                d.track.label(),
+                if d.reference_mask {
+                    "; bins ROBIN's reference cannot map are left out"
+                } else {
+                    "; no reference in the export, so unmappable bins are not masked"
+                }
+            ),
+        ],
+        [
+            "Bin width".into(),
+            format!(
+                "{} bp; arms called on bins of {} bp",
+                thousands(d.bin_width),
+                thousands(d.calling_bin_width)
+            ),
+        ],
+        ["Sex estimate (ROBIN)".into(), d.sex_estimate.clone()],
+        [
+            "Arm rule".into(),
+            format!(
+                "gain when the arm median is above {} and more than {:.0} % of its bins are above it; loss likewise below {}; only arms with at least {:.0} % of their bins mappable. Sex chromosomes are not called.",
+                signed(r.gain),
+                r.min_arm_fraction * 100.0,
+                signed(r.loss),
+                r.min_mappable_fraction * 100.0
+            ),
+        ],
+        [
+            "Gene rule".into(),
+            format!(
+                "high-level gain at or above {}, deep loss at or below {}, gain above {}, loss below {} (median of the bins over the gene)",
+                signed(r.focal_gain),
+                signed(r.focal_loss),
+                signed(r.gain),
+                signed(r.loss)
+            ),
+        ],
+    ]
 }
 
 fn cnv_block(d: Option<&CnvDecision>, review: Option<&Reviewed>) -> CnvBlock {
@@ -703,13 +836,18 @@ fn cnv_block(d: Option<&CnvDecision>, review: Option<&Reviewed>) -> CnvBlock {
             events: "Not available at the cut-off".into(),
             signatures: Vec::new(),
             genes: Vec::new(),
+            genes_note: String::new(),
+            arms: Vec::new(),
+            arms_note: String::new(),
             rows: Vec::new(),
             chart: None,
             review: String::new(),
         };
     };
     let r = &d.rules;
-    let events = if !d.resolution_ok {
+    let events = if d.track != r.track {
+        "Not called: the rules call on the log2 track and the export has no ROBIN CNV.npy".into()
+    } else if !d.resolution_ok {
         format!(
             "Not called: bins of {} bp are coarser than the {} bp allowed",
             thousands(d.bin_width),
@@ -726,35 +864,24 @@ fn cnv_block(d: Option<&CnvDecision>, review: Option<&Reviewed>) -> CnvBlock {
         .map(|g| {
             [
                 g.gene.clone(),
-                g.position
-                    .clone()
-                    .unwrap_or_else(|| "not in the panel BED".into()),
+                g.position.clone(),
+                g.bins.to_string(),
                 g.median.map_or_else(|| "—".into(), signed),
-                call_text(g.call, true).into(),
+                g.call.label().into(),
             ]
         })
         .collect();
-    let rows = vec![
-        ["Bin width".into(), format!("{} bp", thousands(d.bin_width))],
-        ["Sex estimate (ROBIN)".into(), d.sex_estimate.clone()],
-        [
-            "Arm rule".into(),
-            format!(
-                "gain when the arm median is above {} and more than {:.0} % of its bins are above it; loss likewise below {}. Sex chromosomes are not called.",
-                signed(r.gain),
-                r.min_arm_fraction * 100.0,
-                signed(r.loss)
-            ),
-        ],
-        [
-            "Gene rule".into(),
-            format!(
-                "high-level gain at or above {}, deep loss at or below {} (median of the bins over the gene)",
-                signed(r.focal_gain),
-                signed(r.focal_loss)
-            ),
-        ],
-    ];
+    let genes_note = match d.genes.len() {
+        0 => format!(
+            "No gene of the panel BED is gained or lost ({} assessed).",
+            d.genes_assessed
+        ),
+        n => format!(
+            "{n} of the {} genes of the panel BED are gained or lost (median of the bins over the gene beyond the arm thresholds); the others show no change.",
+            d.genes_assessed
+        ),
+    };
+    let rows = cnv_rows(d);
     let reviewed = review.is_some_and(|x| x.review.value.cnv_reviewed);
     let review_text = match (r.require_visual_review, reviewed) {
         (_, true) => "Copy number plot reviewed by the reporting pathologist.".into(),
@@ -769,6 +896,9 @@ fn cnv_block(d: Option<&CnvDecision>, review: Option<&Reviewed>) -> CnvBlock {
         events,
         signatures: d.signatures.clone(),
         genes,
+        genes_note,
+        arms: arm_rows(d),
+        arms_note: arms_note(d),
         rows,
         chart: Some(cnv_chart(d)),
         review: review_text,
@@ -856,6 +986,8 @@ fn fusion_block(d: Option<&FusionDecision>) -> FusionBlock {
         return FusionBlock {
             summary: "Not available at the cut-off".into(),
             rows: Vec::new(),
+            genome_wide: Vec::new(),
+            genome_wide_note: String::new(),
             notes: Vec::new(),
         };
     };
@@ -890,19 +1022,22 @@ fn fusion_block(d: Option<&FusionDecision>) -> FusionBlock {
                 .join(", ")
         ));
     }
-    if !d.genome_wide.is_empty() {
-        notes.push(format!(
-            "Genome-wide candidates outside the panel, not reported: {}.",
-            d.genome_wide
-                .iter()
-                .map(|f| format!("{} ({})", f.name, f.reads))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ));
-    }
+    let genome_wide_note = if d.genome_wide.is_empty() {
+        format!(
+            "No genome-wide candidate outside the panel with at least {} supporting reads.",
+            d.min_reads
+        )
+    } else {
+        format!(
+            "Candidates between genes outside the panel with at least {} supporting reads, found by ROBIN's genome-wide search. They are not reported findings: they are listed for review and need confirmation by another method.",
+            d.min_reads
+        )
+    };
     FusionBlock {
         summary,
         rows: d.reported.iter().map(fusion_row).collect(),
+        genome_wide: d.genome_wide.iter().map(fusion_row).collect(),
+        genome_wide_note,
         notes,
     }
 }
@@ -919,6 +1054,8 @@ fn coverage_block(d: Option<&CoverageDecision>) -> CoverageBlock {
                 "Not available at the cut-off".into(),
             ]],
             low: Vec::new(),
+            outliers: Vec::new(),
+            outliers_note: String::new(),
         };
     };
     let mut rows = vec![
@@ -943,9 +1080,49 @@ fn coverage_block(d: Option<&CoverageDecision>) -> CoverageBlock {
         ]);
     }
     rows.push(["Source".into(), d.file.clone()]);
+    let higher = d
+        .outliers
+        .iter()
+        .filter(|o| o.direction == Direction::Higher)
+        .count();
+    rows.insert(
+        4,
+        [
+            "Targets outside the expected range".into(),
+            format!("{higher} higher, {} lower", d.outliers.len() - higher),
+        ],
+    );
+    let mut outliers_note = format!(
+        "Expected range: the depths of the targets on the same chromosome, from the lower quartile minus {OUTLIER_IQR} interquartile ranges to the upper quartile plus {OUTLIER_IQR} (as in ROBIN's report). A target outside it may reflect a copy number change, a capture or mapping artefact, or low input; it is not a finding on its own."
+    );
+    if !d.outliers_skipped.is_empty() {
+        let _ = write!(
+            outliers_note,
+            " Not assessed, fewer than {MIN_TARGETS_FOR_OUTLIERS} targets: {}.",
+            d.outliers_skipped.join(", ")
+        );
+    }
     CoverageBlock {
         rows,
         low: d.low.iter().map(|(n, v)| [n.clone(), depth(*v)]).collect(),
+        outliers: d
+            .outliers
+            .iter()
+            .map(|o| {
+                [
+                    o.name.clone(),
+                    o.chrom.clone(),
+                    depth(o.depth),
+                    depth(o.chrom_median),
+                    format!("{}–{}", depth(o.low), depth(o.high)),
+                    match o.direction {
+                        Direction::Higher => "Higher".into(),
+                        Direction::Lower => "Lower".into(),
+                    },
+                ]
+            })
+            .collect(),
+        outliers_note,
     }
 }
 

@@ -79,11 +79,13 @@ batman render --snapshot snap_2h.json --history snap_1h.json --request request.j
   --lab lab.toml --rules rules.toml --labels labels.csv -o draft_2h.pdf
 ```
 
-Page 1 is the result and its authorisation: the headline, the classifier table, the clinical
-details, the comment and the signatures. Page 2 has the timeline of the methylation call and the
-timeline of CpG sites used. Each classifier's evidence follows on its own page (section 3), then
-the supplementary genomic and molecular analysis (section 4), and every later section starts a
-new page. The draft lists notes for the reviewer on page 1, for example unapproved rules or that the
+Page 1 is the result, its authorisation and its quality: the headline, the clinical details,
+the comment and the signatures, the classifier table, the summary of the molecular findings
+(final reports) and the sample and sequencing quality. Page 2 has the timeline of the methylation
+call and the timeline of CpG sites used (section 2). The supplementary genomic and molecular
+analysis follows (section 3; in provisional and interim reports a statement on page 2 that it
+follows in the final report), then each classifier's evidence on its own page (section 4); every
+later section starts a new page. The draft lists notes for the reviewer on page 1, for example unapproved rules or that the
 laboratory's fonts were not supplied (`[report] fonts_dir` in `lab.toml`) and embedded fallback
 fonts were used. The same inputs always give a byte-identical PDF.
 
@@ -105,9 +107,17 @@ batman render --snapshot snap_2h.json --request request.json --lab lab.toml \
 ```
 
 With `--type final` the draft is the final report: page 1 gets the integrated diagnosis box
-(filled from `review.toml`) and a summary of the molecular findings, and section 4 prints the
-MGMT gauge, the copy number arm chart and gene table, the fusions with their read support, the
-target coverage and the ROBIN version and asset check. The time-point ladder and the table of
+(filled from `review.toml`) and a summary of the molecular findings, and section 3 prints the
+MGMT gauge; the copy number arm chart, the genes of the panel BED that are gained or lost and a
+separate table of the arms gained or lost with their sizes; the panel fusions with their read
+support and a full table of the genome-wide candidates outside the panel (not reported); the
+target coverage with the genes whose coverage is higher or lower than expected on their
+chromosome (as in ROBIN's report); and the ROBIN version and asset check. Copy number is called
+on the track `[cnv] track` names: `log2` is ROBIN 0.6's own (log2 of `CNV.npy` over the expected
+copy number, unmappable bins masked by `CNV2.npy`) and needs an export from exporter 1.1;
+`difference` (`CNV3.npy`, the default for rules files of batman 0.6) calls more arm changes than
+ROBIN does with the same ±0.3 thresholds. Arms with fewer than `min_mappable_fraction` of their
+bins mappable (the short arms of the acrocentric chromosomes) are not called. The time-point ladder and the table of
 agreement with each issued provisional and interim report of the specimen are read from the
 report store (`[store] path` in `lab.toml`), not from `--history`. The notes on page 1 list
 anything that stops the final report from being issued.

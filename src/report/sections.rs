@@ -33,7 +33,9 @@ pub struct Section {
 }
 
 /// The sections of a report of `profile` and `kind`, in order and numbered from 1. The
-/// supplementary molecular section exists only in profiles that have one (CNS).
+/// supplementary molecular section exists only in profiles that have one (CNS) and follows the
+/// classifier timelines on page 2, before the evidence by classifier. Sample and sequencing
+/// quality is part of the summary on page 1.
 ///
 /// Implements: SRS-RPT-009, SRS-PRF-001
 #[must_use]
@@ -46,18 +48,17 @@ pub fn sections(profile: Profile, kind: ReportKind) -> Vec<Section> {
         ("summary", "Result summary", Inclusion::Included, ""),
         ("timelines", "Classifier timelines", Inclusion::Included, ""),
         (
-            "classification",
-            "Evidence by classifier",
-            Inclusion::Included,
-            "",
-        ),
-        (
             "molecular",
             "Supplementary genomic and molecular analysis",
             gated_molecular,
             "MGMT promoter methylation, copy number, fusions and target coverage are not reported at this time point. They follow in the final report.",
         ),
-        ("quality", "Sample and sequencing", Inclusion::Included, ""),
+        (
+            "classification",
+            "Evidence by classifier",
+            Inclusion::Included,
+            "",
+        ),
         (
             "method",
             "Method, decision values and limitations",
@@ -73,6 +74,16 @@ pub fn sections(profile: Profile, kind: ReportKind) -> Vec<Section> {
         .zip(1..)
         .map(|((id, title, inclusion, note), number)| section(number, id, title, inclusion, note))
         .collect()
+}
+
+/// Number of section `id` in a report of `profile` and `kind`, for cross-references in the
+/// text; 0 if the report has no such section.
+#[must_use]
+pub fn number(profile: Profile, kind: ReportKind, id: &str) -> u8 {
+    sections(profile, kind)
+        .iter()
+        .find(|s| s.id == id)
+        .map_or(0, |s| s.number)
 }
 
 /// The CNS methylation sections for a report kind, in order.
@@ -99,8 +110,13 @@ fn section(
     }
 }
 
-/// Method of the final report's molecular findings.
-pub const METHOD_FINAL: &str = "For the final report batman also reads ROBIN's MGMT promoter result, its normalised copy number track and fusion candidates (exported from ROBIN's own files by the exporter built into batman) and its target coverage, taken as at the data cut-off. batman calls MGMT status, arm-level and focal copy number changes and reportable fusions itself with the laboratory's rules in section 4; ROBIN's own MGMT status is shown beside batman's.";
+/// Method of the final report's molecular findings, which are in section `molecular`.
+#[must_use]
+pub fn method_final(molecular: u8) -> String {
+    format!(
+        "For the final report batman also reads ROBIN's MGMT promoter result, its copy number tracks and fusion candidates (exported from ROBIN's own files by the exporter built into batman) and its target coverage, taken as at the data cut-off. batman calls MGMT status, arm-level and gene copy number changes over the panel BED, reportable fusions and targets with unexpected coverage itself with the laboratory's rules in section {molecular}; ROBIN's own MGMT status is shown beside batman's."
+    )
+}
 
 /// Further limitations of the final report.
 pub const LIMITATIONS_FINAL: [&str; 3] = [
@@ -111,7 +127,7 @@ pub const LIMITATIONS_FINAL: [&str; 3] = [
 
 #[cfg(test)]
 mod tests {
-    use super::{Inclusion, cns_sections, sections};
+    use super::{Inclusion, cns_sections, method_final, number, sections};
     use crate::model::profile::Profile;
     use crate::report::status::ReportKind;
 
@@ -119,26 +135,25 @@ mod tests {
     #[test]
     fn provisional_reports_gate_molecular_findings_and_final_reports_print_them() {
         let sections = cns_sections(ReportKind::Provisional);
-        assert_eq!(sections.len(), 9);
+        assert_eq!(sections.len(), 8);
         assert_eq!(
             sections.iter().map(|s| s.number).collect::<Vec<_>>(),
-            [1, 2, 3, 4, 5, 6, 7, 8, 9]
+            [1, 2, 3, 4, 5, 6, 7, 8]
         );
         assert_eq!(
             sections.iter().map(|s| s.id).collect::<Vec<_>>(),
             [
                 "summary",
                 "timelines",
-                "classification",
                 "molecular",
-                "quality",
+                "classification",
                 "method",
                 "history",
                 "provenance",
                 "glossary"
             ]
         );
-        let molecular = &sections[3];
+        let molecular = &sections[2];
         assert_eq!(molecular.id, "molecular");
         assert_eq!(molecular.inclusion, Inclusion::Gated);
         assert!(molecular.note.contains("final report"));
@@ -150,16 +165,26 @@ mod tests {
         );
         let final_ = cns_sections(ReportKind::Final);
         assert!(final_.iter().all(|s| s.inclusion == Inclusion::Included));
+        assert_eq!(
+            number(Profile::CnsMethylation, ReportKind::Final, "history"),
+            6
+        );
+        assert_eq!(
+            number(Profile::CnsMethylation, ReportKind::Final, "quality"),
+            0
+        );
+        assert!(method_final(3).contains("section 3"));
     }
 
     /// Verifies: SRS-PRF-001
     #[test]
     fn the_leukaemia_profile_has_no_molecular_section() {
         let s = sections(Profile::AcuteLeukaemiaMethylation, ReportKind::Provisional);
-        assert_eq!(s.len(), 8);
+        assert_eq!(s.len(), 7);
         assert!(s.iter().all(|x| x.id != "molecular"));
-        assert_eq!(s[3].id, "quality");
+        assert_eq!(s[1].id, "timelines");
+        assert_eq!(s[3].id, "method");
         assert_eq!(s[3].number, 4);
-        assert_eq!(s[7].number, 8);
+        assert_eq!(s[6].number, 7);
     }
 }

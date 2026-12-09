@@ -3,7 +3,7 @@ version = "2026.1-draft"
 approved_by = ""
 auto_tier = true
 expected_panel = "rCNS2"
-panel_bed_sha256 = "b3a70fb69f575e9cdfff29d979a50228ffb0062f58fddb17f5ba2aec2dcaa1ce"
+panel_bed_sha256 = "d336838a6e64e969f8e3d24550f83347adc9ff00ef7b41159a6cd48891ecf403"
 
 [timepoints]
 provisional = ["1h", "2h", "4h"]
@@ -55,14 +55,16 @@ sites = [129467255, 129467258, 129467262, 129467272]
 min_site_coverage = 5
 
 [cnv]
+track = "log2"
 max_bin_width = 10_000_000
+min_calling_bin_width = 1_000_000
+min_mappable_fraction = 0.4
 require_visual_review = true
 gain = 0.3
 loss = -0.3
 min_arm_fraction = 0.4
 focal_gain = 1.5
-focal_loss = -1.0
-genes = ["EGFR", "CDKN2A", "CDKN2B", "PTEN"]
+focal_loss = -1.5
 
 [fusion]
 min_reads = 4

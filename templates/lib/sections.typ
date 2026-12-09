@@ -32,6 +32,30 @@
   ..d.signatures.map(s => (text(weight: "bold", s.role), s.text.split("\n").join(linebreak()))).flatten(),
 )
 
+// Sample and sequencing quality on page 1: two label-value pairs per row.
+#let quality-block(d) = {
+  let rows = (
+    ("ROBIN sample", d.run.sample_id),
+    ("Panel", d.run.panel),
+    ("Sequencing start(s)", d.run.starts.join("; ")),
+    ("T0", [#d.timing.t0 (#d.timing.t0_source)]),
+    ("Data cut-off", d.timing.cutoff),
+    ("Classifier updates", d.run.updates.join("; ")),
+    ..if d.specimen.blast_pct != none { (("Blast percentage (request)", d.specimen.blast_pct),) } else { () },
+    ..if d.run.qc.len() > 0 { d.run.qc.map(r => (r.at(0), r.at(1))) } else {
+      (("Sequencing quality", [Not available at the cut-off; see the ROBIN run report.]),)
+    },
+  )
+  let cells = rows.map(r => (text(weight: "bold", r.at(0)), r.at(1)))
+  if calc.odd(cells.len()) { cells.push(([], [])) }
+  table(
+    columns: (auto, 1fr, auto, 1fr),
+    ..plain,
+    table.header(table.cell(colspan: 4, text(weight: "bold")[Sample and sequencing quality])),
+    ..cells.flatten(),
+  )
+}
+
 #let summary(d, meta, s) = {
   title(s)
   if d.amendment != none {
@@ -71,21 +95,6 @@
     )
   }
   v(4pt)
-  if d.molecular != none {
-    table(
-      columns: (auto, 1fr),
-      ..plain,
-      head[Molecular finding (section #number-of(d, "molecular"))][Result],
-      ..d.molecular.summary.map(r => (text(weight: "bold", r.at(0)), r.at(1))).flatten(),
-    )
-    if d.agreement_line != "" { text(size: 8pt, d.agreement_line) }
-    v(2pt)
-  }
-  classifier-table(d.classifiers.filter(c => c.counted), d.assay.classification)
-  if d.classifiers.any(c => not c.counted) {
-    text(size: 7.5pt)[Shown for information only and not counted towards the call: #d.classifiers.filter(c => not c.counted).map(c => c.name).join(", ") (section #number-of(d, "classification")).]
-  }
-  v(4pt)
   grid(
     columns: (1fr, 1.3fr),
     column-gutter: 14pt,
@@ -100,6 +109,23 @@
     ),
     signatures(d),
   )
+  v(4pt)
+  classifier-table(d.classifiers.filter(c => c.counted), d.assay.classification)
+  if d.classifiers.any(c => not c.counted) {
+    text(size: 7.5pt)[Shown for information only and not counted towards the call: #d.classifiers.filter(c => not c.counted).map(c => c.name).join(", ") (section #number-of(d, "classification")).]
+  }
+  if d.molecular != none {
+    v(2pt)
+    table(
+      columns: (auto, 1fr),
+      ..plain,
+      head[Molecular finding (section #number-of(d, "molecular"))][Result],
+      ..d.molecular.summary.map(r => (text(weight: "bold", r.at(0)), r.at(1))).flatten(),
+    )
+    if d.agreement_line != "" { text(size: 8pt, d.agreement_line) }
+  }
+  v(2pt)
+  quality-block(d)
   v(4pt)
   notes(d)
 }
@@ -205,14 +231,26 @@
     #if m.cnv.signatures.len() > 0 [ \ #text(weight: "bold")[Findings:] #m.cnv.signatures.join("; ")]
     #if m.cnv.chart != none { cnv-chart(m.cnv.chart) }
   ]
+  heading(level: 3)[Genes of the panel gained or lost]
   if m.cnv.genes.len() > 0 {
     table(
-      columns: (auto, 1fr, auto, auto),
+      columns: (auto, 1fr, auto, auto, auto),
       ..plain,
-      head[Gene][Position (panel BED)][Median][Call],
+      head[Gene][Position (panel BED)][Bins][Median][Call],
       ..m.cnv.genes.flatten(),
     )
   }
+  text(size: 8pt, m.cnv.genes_note)
+  heading(level: 3)[Arm-level changes]
+  if m.cnv.arms.len() > 0 {
+    table(
+      columns: (auto, 1fr, auto, auto, auto, auto, auto),
+      ..plain,
+      head[Arm][Span][Size][Mappable][Median][Bins beyond][Call],
+      ..m.cnv.arms.flatten(),
+    )
+  } else [No arm is gained or lost.]
+  text(size: 8pt, m.cnv.arms_note)
   if m.cnv.rows.len() > 0 { pairs(m.cnv.rows) }
   if m.cnv.review != "" { text(size: 8pt, m.cnv.review) }
   pagebreak(weak: true)
@@ -226,11 +264,33 @@
       ..m.fusions.rows.flatten(),
     )
   }
-  set text(size: 8pt)
-  list(..m.fusions.notes)
-  set text(size: 9pt)
+  {
+    set text(size: 8pt)
+    list(..m.fusions.notes)
+  }
+  heading(level: 3)[Genome-wide candidates outside the panel (not reported)]
+  if m.fusions.genome_wide.len() > 0 {
+    table(
+      columns: (auto, auto, 1fr),
+      ..plain,
+      head[Fusion][Reads][Aligned spans],
+      ..m.fusions.genome_wide.flatten(),
+    )
+  }
+  text(size: 8pt, m.fusions.genome_wide_note)
+  pagebreak(weak: true)
   part(s, 4)[Target coverage]
   pairs(m.coverage.rows)
+  heading(level: 3)[Genes with higher or lower coverage than expected]
+  if m.coverage.outliers.len() > 0 {
+    table(
+      columns: (auto, auto, auto, auto, 1fr, auto),
+      ..plain,
+      head[Gene][Chromosome][Mean depth][Chromosome median][Expected range][Coverage],
+      ..m.coverage.outliers.flatten(),
+    )
+  } else [No target outside the expected range of its chromosome.]
+  text(size: 8pt, m.coverage.outliers_note)
   if m.coverage.low.len() > 0 {
     table(
       columns: (1fr, auto),
@@ -245,23 +305,6 @@
     text(size: 8pt, weight: "bold")[Not used (written after the cut-off):]
     list(..m.excluded)
   }
-}
-
-#let quality(d, meta, s) = {
-  title(s)
-  pairs((
-    ("ROBIN sample", d.run.sample_id),
-    ("Panel", d.run.panel),
-    ("Sequencing start(s)", d.run.starts.join("; ")),
-    ("T0", [#d.timing.t0 (#d.timing.t0_source)]),
-    ("Data cut-off", d.timing.cutoff),
-    ("Classifier updates used", d.run.updates.join("; ")),
-    ("Specimen", [#d.specimen.id · #d.specimen.kind, #d.specimen.site]),
-    ..if d.specimen.blast_pct != none { (("Blast percentage (request)", d.specimen.blast_pct),) } else { () },
-    ..if d.run.qc.len() > 0 { d.run.qc.map(r => (r.at(0), r.at(1))) } else {
-      (("Sequencing quality metrics", [Not available at the cut-off; see the ROBIN run report.]),)
-    },
-  ))
 }
 
 #let method(d, meta, s) = {
@@ -389,14 +432,13 @@
   )
 }
 
-// Every section after the summary starts a new page, so that page 1 is the result and its
-// authorisation, page 2 the timelines, and each later section is found by its heading. Only
-// a gated molecular section, a short statement, shares its page with the section after it.
+// Every section after the summary starts a new page, so that page 1 is the result, its quality
+// and its authorisation, page 2 the timelines, and each later section is found by its heading.
+// Only a gated molecular section, a short statement, stays on the page before it (the
+// timelines), so that each classifier still has a page of its own.
 #let new-page(d, s) = {
   if s.id == "summary" { return false }
-  let i = d.sections.position(x => x.id == s.id)
-  let before = d.sections.at(i - 1)
-  not (before.id == "molecular" and (before.inclusion == "gated" or d.molecular == none))
+  not (s.id == "molecular" and (s.inclusion == "gated" or d.molecular == none))
 }
 
 #let section(d, meta, s) = {
@@ -405,7 +447,6 @@
   else if s.id == "timelines" { timelines(d, meta, s) }
   else if s.id == "classification" { classification(d, meta, s) }
   else if s.id == "molecular" { molecular(d, meta, s) }
-  else if s.id == "quality" { quality(d, meta, s) }
   else if s.id == "method" { method(d, meta, s) }
   else if s.id == "history" { history(d, meta, s) }
   else if s.id == "provenance" { provenance(d, meta, s) }

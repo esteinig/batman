@@ -223,13 +223,58 @@ impl MgmtRules {
     }
 }
 
-/// Copy number rules, on the scale of ROBIN's normalised track (sample minus reference;
-/// 0 is the expected copy number).
+/// The copy number track the `[cnv]` thresholds apply to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CnvTrack {
+    /// log2(ploidy / expected copy number) from `CNV.npy`, masked where `CNV2.npy` (the
+    /// reference) is not mappable: the track ROBIN 0.6 calls arm changes on (0 = expected,
+    /// one-copy gain of a diploid region +0.58, one-copy loss −1).
+    Log2,
+    /// `CNV3.npy`, sample minus reference in copy number units (moving average): the track
+    /// batman 0.6 called on. ±0.3 on it is about +0.20/−0.23 on the log2 track of a diploid
+    /// region, so ROBIN's ±0.3 thresholds call more on it than ROBIN does.
+    #[default]
+    Difference,
+}
+
+impl CnvTrack {
+    /// Text on the report.
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Log2 => "log2(ploidy / expected copy number), ROBIN's CNV.npy masked by CNV2.npy",
+            Self::Difference => "sample minus reference in copies, ROBIN's CNV3.npy",
+        }
+    }
+}
+
+fn default_min_mappable_fraction() -> f64 {
+    0.4
+}
+
+fn default_min_calling_bin_width() -> u64 {
+    1_000_000
+}
+
+/// Copy number rules, on the scale of `track` (0 is the expected copy number).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CnvRules {
+    /// The track the thresholds apply to; `difference` when not set (batman 0.6).
+    #[serde(default)]
+    pub track: CnvTrack,
     /// Largest bin width (bp) accepted.
     pub max_bin_width: u64,
+    /// Arms are called on bins averaged up to at least this width (bp); ROBIN uses 1 Mb.
+    #[serde(default = "default_min_calling_bin_width")]
+    pub min_calling_bin_width: u64,
+    /// An arm is called only when at least this fraction (0–1) of its bins is mappable
+    /// (finite, and mappable in ROBIN's reference when the export has it); ROBIN uses 0.4.
+    /// Short and mostly unmappable arms (13p, 14p, 15p, 21p, 22p) are otherwise called on a few
+    /// residual bins.
+    #[serde(default = "default_min_mappable_fraction")]
+    pub min_mappable_fraction: f64,
     /// CNV findings need visual review before reporting (`cnv_reviewed` in `review.toml`).
     pub require_visual_review: bool,
     /// An arm whose median is above this, with enough bins above it, is gained.
@@ -242,7 +287,9 @@ pub struct CnvRules {
     pub focal_gain: f64,
     /// A gene whose median is at or below this is reported as a deep loss.
     pub focal_loss: f64,
-    /// Genes assessed for focal changes, by panel BED name, e.g. `EGFR`, `CDKN2A`.
+    /// No longer used: every gene of the panel BED is assessed and the changed ones listed.
+    /// Accepted so that rules files of batman 0.6 still load; `batman check` warns.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub genes: Vec<String>,
 }
 
@@ -529,6 +576,50 @@ fn validate_classifier(id: ClassifierId, rules: &ClassifierRules, findings: &mut
     }
 }
 
+/// Checks the `[cnv]` values.
+fn validate_cnv(c: &CnvRules, findings: &mut Vec<Finding>) {
+    let finite = [
+        c.gain,
+        c.loss,
+        c.focal_gain,
+        c.focal_loss,
+        c.min_arm_fraction,
+    ]
+    .iter()
+    .all(|v| v.is_finite());
+    if !finite || c.loss >= 0.0 || c.gain <= 0.0 {
+        findings.push(Finding::error(
+            "[cnv] needs loss < 0 < gain (finite values)",
+        ));
+    }
+    if c.focal_gain < c.gain || c.focal_loss > c.loss {
+        findings.push(Finding::error(
+            "[cnv] focal_gain must be at least gain and focal_loss at most loss",
+        ));
+    }
+    if !(c.min_arm_fraction > 0.0 && c.min_arm_fraction <= 1.0) {
+        findings.push(Finding::error("[cnv] min_arm_fraction must be in (0, 1]"));
+    }
+    if c.max_bin_width == 0 {
+        findings.push(Finding::error("[cnv] max_bin_width must be at least 1"));
+    }
+    if !(c.min_mappable_fraction.is_finite() && (0.0..=1.0).contains(&c.min_mappable_fraction)) {
+        findings.push(Finding::error(
+            "[cnv] min_mappable_fraction must be in [0, 1]",
+        ));
+    }
+    if c.track == CnvTrack::Difference {
+        findings.push(Finding::warning(
+            "[cnv] track is \"difference\" (ROBIN's CNV3.npy): ROBIN 0.6 calls arm changes on the log2 track, and ±0.3 on the difference track calls more than ROBIN does; set track = \"log2\" and validate the thresholds on it",
+        ));
+    }
+    if !c.genes.is_empty() {
+        findings.push(Finding::warning(
+            "[cnv] genes is no longer used: every gene of the panel BED is assessed and the changed ones are listed",
+        ));
+    }
+}
+
 fn validate_final(rules: &Rules, findings: &mut Vec<Finding>) {
     let missing: Vec<&str> = [
         ("[mgmt]", rules.mgmt.is_none()),
@@ -581,31 +672,7 @@ fn validate_final(rules: &Rules, findings: &mut Vec<Finding>) {
         }
     }
     if let Some(c) = &rules.cnv {
-        let finite = [
-            c.gain,
-            c.loss,
-            c.focal_gain,
-            c.focal_loss,
-            c.min_arm_fraction,
-        ]
-        .iter()
-        .all(|v| v.is_finite());
-        if !finite || c.loss >= 0.0 || c.gain <= 0.0 {
-            findings.push(Finding::error(
-                "[cnv] needs loss < 0 < gain (finite values)",
-            ));
-        }
-        if c.focal_gain < c.gain || c.focal_loss > c.loss {
-            findings.push(Finding::error(
-                "[cnv] focal_gain must be at least gain and focal_loss at most loss",
-            ));
-        }
-        if !(c.min_arm_fraction > 0.0 && c.min_arm_fraction <= 1.0) {
-            findings.push(Finding::error("[cnv] min_arm_fraction must be in (0, 1]"));
-        }
-        if c.max_bin_width == 0 {
-            findings.push(Finding::error("[cnv] max_bin_width must be at least 1"));
-        }
+        validate_cnv(c, findings);
     }
     if let Some(FusionRules { min_reads: 0 }) = rules.fusion {
         findings.push(Finding::error("[fusion] min_reads must be at least 1"));

@@ -194,9 +194,11 @@ fn each_section_and_each_classifier_starts_its_own_page() {
             .position(|p| p.contains(needle))
             .unwrap_or_else(|| panic!("{needle:?} on no page"))
     };
-    // Page 1: the result and its sign-off; page 2: both timelines.
+    // Page 1: the result, its quality and its sign-off; page 2: both timelines with the gated
+    // molecular statement.
     for want in [
         "1 Result summary",
+        "Sample and sequencing quality",
         "Clinical details",
         "Authorised by",
         "Not authorised",
@@ -206,6 +208,7 @@ fn each_section_and_each_classifier_starts_its_own_page() {
     assert!(!pages[0].contains("Timeline of the methylation call"));
     for want in [
         "2 Classifier timelines",
+        "3 Supplementary genomic and molecular analysis",
         "Timeline of the methylation call",
         "Timeline of CpG sites used",
     ] {
@@ -213,26 +216,23 @@ fn each_section_and_each_classifier_starts_its_own_page() {
     }
     // One page per classifier, in order, each under its numbered heading.
     let parts = [
-        "3.1 Sturgeon",
-        "3.2 NanoDX",
-        "3.3 PanNanoDX",
-        "3.4 Random forest",
+        "4.1 Sturgeon",
+        "4.2 NanoDX",
+        "4.3 PanNanoDX",
+        "4.4 Random forest",
     ];
-    assert_eq!(on("3 Evidence by classifier"), on(parts[0]));
+    assert_eq!(on("4 Evidence by classifier"), on(parts[0]));
     for (i, part) in parts.iter().enumerate() {
         assert_eq!(on(part), 2 + i, "{part:?}");
     }
-    // The gated molecular statement shares its page with sample and sequencing; every later
-    // section starts a new page.
-    let gated = on("4 Supplementary genomic and molecular analysis");
-    assert_eq!(gated, 2 + parts.len());
-    assert_eq!(on("5 Sample and sequencing"), gated);
+    // Every later section starts a new page.
+    let gated = 1 + parts.len();
     let mut last = gated;
     for heading in [
-        "6 Method, decision values and limitations",
-        "7 Report history",
-        "8 Data and provenance",
-        "9 Notes and glossary",
+        "5 Method, decision values and limitations",
+        "6 Report history",
+        "7 Data and provenance",
+        "8 Notes and glossary",
     ] {
         let page = on(heading);
         assert!(page > last, "{heading:?} does not start a new page");

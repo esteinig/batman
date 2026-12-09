@@ -383,7 +383,7 @@ pub struct RunBlock {
     pub qc: Vec<[String; 2]>,
 }
 
-/// Decision values in force (section 6).
+/// Decision values in force (the method section).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Method {
     /// Rules version.
@@ -698,11 +698,12 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
         }
     };
     let differing = agreement.iter().filter(|a| a.differs).count();
+    let history = sections::number(assay_profile, kind, "history");
     let agreement_line = match (final_, agreement.len(), differing) {
         (false, _, _) => String::new(),
         (true, 0, _) => agreement_note.clone(),
         (true, n, 0) => format!(
-            "Consistent with {} issued earlier report{} of this specimen (section 7).",
+            "Consistent with {} issued earlier report{} of this specimen (section {history}).",
             if n == 1 {
                 "the".to_owned()
             } else {
@@ -711,7 +712,7 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
             if n == 1 { "" } else { "s" }
         ),
         (true, n, d) => format!(
-            "DIFFERS from {d} of {n} issued earlier report{} of this specimen (section 7).",
+            "DIFFERS from {d} of {n} issued earlier report{} of this specimen (section {history}).",
             if n == 1 { "" } else { "s" }
         ),
     };
@@ -779,7 +780,11 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
             title: assay_profile.title(),
             intended_use: assay_profile.intended_use(),
             method: if final_ {
-                format!("{} {}", assay_profile.method(), sections::METHOD_FINAL)
+                format!(
+                    "{} {}",
+                    assay_profile.method(),
+                    sections::method_final(sections::number(assay_profile, kind, "molecular"))
+                )
             } else {
                 assay_profile.method().to_owned()
             },
@@ -808,7 +813,12 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
         },
         ladder,
         sections: sections::sections(assay_profile, kind),
-        integrated: final_.then(|| molecular::integrated(inputs.review)),
+        integrated: final_.then(|| {
+            molecular::integrated(
+                inputs.review,
+                sections::number(assay_profile, kind, "molecular"),
+            )
+        }),
         molecular: molecular_block,
         agreement,
         agreement_note,
@@ -857,7 +867,7 @@ pub fn build(inputs: &Inputs<'_>) -> Result<ReportModel> {
     })
 }
 
-/// Sequencing quality rows for section 5, from the coverage files at the cut-off.
+/// Sequencing quality rows for page 1, from the coverage files at the cut-off.
 fn run_qc(proposal: &ProposedResult) -> Vec<[String; 2]> {
     let Some(c) = proposal
         .molecular
@@ -876,6 +886,23 @@ fn run_qc(proposal: &ProposedResult) -> Vec<[String; 2]> {
     rows.push([
         "Mean panel target depth".to_owned(),
         format!("{:.1}× over {} targets", c.mean_depth, c.targets),
+    ]);
+    rows.push([
+        format!("Targets below {:.1}×", c.min_depth),
+        c.low.len().to_string(),
+    ]);
+    let higher = c
+        .outliers
+        .iter()
+        .filter(|o| o.direction == crate::decide::molecular::Direction::Higher)
+        .count();
+    rows.push([
+        "Coverage outside expected range".to_owned(),
+        format!(
+            "{higher} target{} higher, {} lower",
+            if higher == 1 { "" } else { "s" },
+            c.outliers.len() - higher
+        ),
     ]);
     rows
 }

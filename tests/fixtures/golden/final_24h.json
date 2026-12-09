@@ -78,6 +78,45 @@
   },
   "molecular": {
     "cnv": {
+      "arms": [
+        [
+          "7p",
+          "0.0–60.1 Mb",
+          "60.1 Mb",
+          "100 %",
+          "+0.59",
+          "100 % above +0.30",
+          "gain"
+        ],
+        [
+          "7q",
+          "60.1–159.3 Mb",
+          "99.2 Mb",
+          "100 %",
+          "+0.58",
+          "100 % above +0.30",
+          "gain"
+        ],
+        [
+          "10p",
+          "0.0–39.8 Mb",
+          "39.8 Mb",
+          "100 %",
+          "−0.99",
+          "100 % below −0.30",
+          "loss"
+        ],
+        [
+          "10q",
+          "39.8–133.8 Mb",
+          "94.0 Mb",
+          "100 %",
+          "−1.00",
+          "100 % below −0.30",
+          "loss"
+        ]
+      ],
+      "arms_note": "Sex chromosomes are not called. Not called, fewer than 40 % of their bins mappable: 13p (6 %, 17.7 Mb), 14p (6 %, 17.2 Mb), 15p (0 %, 19.0 Mb), 21p (33 %, 12.0 Mb), 22p (0 %, 15.0 Mb).",
       "chart": {
         "alt": "Median copy number change of each autosome arm against ROBIN's reference, with lines at the gain (+0.30) and loss (−0.30) thresholds. Called changes: +7, −10.",
         "bars": [
@@ -85,169 +124,169 @@
             "call": "normal",
             "label": "1p",
             "mark": "",
-            "value": -0.007510206219494562
+            "value": -0.00542766821837824
           },
           {
             "call": "normal",
             "label": "1q",
             "mark": "",
-            "value": -0.002142520742766101
+            "value": -0.0015463304345128197
           },
           {
             "call": "normal",
             "label": "2p",
             "mark": "",
-            "value": 0.011093669719521075
+            "value": 0.007980274282257997
           },
           {
             "call": "normal",
             "label": "2q",
             "mark": "",
-            "value": 0.0014385948834083368
+            "value": 0.0010373538138085654
           },
           {
             "call": "normal",
             "label": "3p",
             "mark": "",
-            "value": -0.0014856857150730397
+            "value": -0.0010720939547143793
           },
           {
             "call": "normal",
             "label": "3q",
             "mark": "",
-            "value": 0.0006909662282858814
+            "value": 0.0004983402110812084
           },
           {
             "call": "normal",
             "label": "4p",
             "mark": "",
-            "value": -0.006626826419183296
+            "value": -0.0047883693066465526
           },
           {
             "call": "normal",
             "label": "4q",
             "mark": "",
-            "value": -0.011445494991852186
+            "value": -0.008279893965855576
           },
           {
             "call": "normal",
             "label": "5p",
             "mark": "",
-            "value": -0.023197037198309664
+            "value": -0.0168309219300425
           },
           {
             "call": "normal",
             "label": "5q",
             "mark": "",
-            "value": -0.0045783273084191445
+            "value": -0.0033063508863526987
           },
           {
             "call": "normal",
             "label": "6p",
             "mark": "",
-            "value": -0.003577318476175895
+            "value": -0.0025838695987797917
           },
           {
             "call": "normal",
             "label": "6q",
             "mark": "",
-            "value": 0.005837704454133886
+            "value": 0.004204879902553202
           },
           {
             "call": "gain",
             "label": "7p",
             "mark": "+",
-            "value": 0.8549889732083227
+            "value": 0.5873596969840956
           },
           {
             "call": "gain",
             "label": "7q",
             "mark": "+",
-            "value": 0.8487757548366455
+            "value": 0.5843736430866294
           },
           {
             "call": "normal",
             "label": "8p",
             "mark": "",
-            "value": -0.017166431953520096
+            "value": -0.012436953576611945
           },
           {
             "call": "normal",
             "label": "8q",
             "mark": "",
-            "value": 0.009987863140332552
+            "value": 0.007186759150736813
           },
           {
             "call": "normal",
             "label": "9p",
             "mark": "",
-            "value": -0.011092215723522208
+            "value": -0.008023612843501908
           },
           {
             "call": "normal",
             "label": "9q",
             "mark": "",
-            "value": -0.003858894454948794
+            "value": -0.0027863081918420036
           },
           {
             "call": "loss",
             "label": "10p",
             "mark": "−",
-            "value": -0.8920220382096479
+            "value": -0.9885619742562914
           },
           {
             "call": "loss",
             "label": "10q",
             "mark": "−",
-            "value": -0.8988520583589872
+            "value": -0.9983457999852468
           },
           {
             "call": "normal",
             "label": "11p",
             "mark": "",
-            "value": -0.0066809340492528695
+            "value": -0.0048288117585521765
           },
           {
             "call": "normal",
             "label": "11q",
             "mark": "",
-            "value": 0.009616279471143794
+            "value": 0.006920056237913373
           },
           {
             "call": "normal",
             "label": "12p",
             "mark": "",
-            "value": -0.017962261333824222
+            "value": -0.01301659884834773
           },
           {
             "call": "normal",
             "label": "12q",
             "mark": "",
-            "value": 0.006072269906063625
+            "value": 0.0043735807904413705
           },
           {
-            "call": "normal",
+            "call": "none",
             "label": "13p",
             "mark": "",
-            "value": -0.025774906512991552
+            "value": -0.01871351033544082
           },
           {
             "call": "normal",
             "label": "13q",
             "mark": "",
-            "value": -0.001728941899499687
+            "value": -0.001247707333304003
           },
           {
-            "call": "normal",
+            "call": "none",
             "label": "14p",
             "mark": "",
-            "value": 0.011788347361289482
+            "value": 0.008478532641419482
           },
           {
             "call": "normal",
             "label": "14q",
             "mark": "",
-            "value": 0.010071865015908014
+            "value": 0.007246882033911053
           },
           {
             "call": "none",
@@ -259,79 +298,79 @@
             "call": "normal",
             "label": "15q",
             "mark": "",
-            "value": 0.0048006738383779834
+            "value": 0.003458804680193853
           },
           {
             "call": "normal",
             "label": "16p",
             "mark": "",
-            "value": -0.01591905532743162
+            "value": -0.01152911535607921
           },
           {
             "call": "normal",
             "label": "16q",
             "mark": "",
-            "value": 0.007691227697277854
+            "value": 0.00553636884007285
           },
           {
             "call": "normal",
             "label": "17p",
             "mark": "",
-            "value": 0.011022373942288277
+            "value": 0.00792899029340998
           },
           {
             "call": "normal",
             "label": "17q",
             "mark": "",
-            "value": 0.0002981703561499697
+            "value": 0.00021503782745932822
           },
           {
             "call": "normal",
             "label": "18p",
             "mark": "",
-            "value": -0.0008654662786314147
+            "value": -0.0006244370711724574
           },
           {
             "call": "normal",
             "label": "18q",
             "mark": "",
-            "value": -0.0034317431220945035
+            "value": -0.0024781420538791416
           },
           {
             "call": "normal",
             "label": "19p",
             "mark": "",
-            "value": -0.0075129583733623126
+            "value": -0.005429658490290714
           },
           {
             "call": "normal",
             "label": "19q",
             "mark": "",
-            "value": 0.0008030935403434158
+            "value": 0.23315370195546173
           },
           {
             "call": "normal",
             "label": "20p",
             "mark": "",
-            "value": 0.007927824563213903
+            "value": 0.005707412208933725
           },
           {
             "call": "normal",
             "label": "20q",
             "mark": "",
-            "value": -0.0019270554349368819
+            "value": -0.0013916496946379
           },
           {
             "call": "none",
             "label": "21p",
             "mark": "",
-            "value": null
+            "value": 0.2877124756108105
           },
           {
             "call": "normal",
             "label": "21q",
             "mark": "",
-            "value": -0.015464250226619998
+            "value": -0.01119844846788993
           },
           {
             "call": "none",
@@ -343,7 +382,7 @@
             "call": "normal",
             "label": "22q",
             "mark": "",
-            "value": -0.007766469555509706
+            "value": -0.005614715107670268
           }
         ],
         "chromosomes": [
@@ -497,33 +536,84 @@
         [
           "EGFR",
           "chr7:55,019,017-55,211,628",
-          "+2.90",
+          "1",
+          "+2.70",
           "high-level gain"
+        ],
+        [
+          "CDK6",
+          "chr7:92,604,921-92,836,594",
+          "1",
+          "+0.59",
+          "gain"
+        ],
+        [
+          "MET",
+          "chr7:116,672,196-116,798,377",
+          "1",
+          "+0.61",
+          "gain"
+        ],
+        [
+          "KIAA1549",
+          "chr7:138,831,155-138,982,210",
+          "1",
+          "+0.61",
+          "gain"
+        ],
+        [
+          "BRAF",
+          "chr7:140,719,327-140,924,929",
+          "1",
+          "+0.57",
+          "gain"
         ],
         [
           "CDKN2A",
           "chr9:21,967,752-21,995,301",
-          "−1.40",
+          "1",
+          "−3.00",
           "deep loss"
         ],
         [
           "CDKN2B",
-          "not in the panel BED",
-          "—",
-          "not called"
+          "chr9:22,002,903-22,009,313",
+          "1",
+          "−2.64",
+          "deep loss"
         ],
         [
           "PTEN",
           "chr10:87,863,113-87,971,930",
-          "−0.82",
-          "no change"
+          "1",
+          "−0.89",
+          "loss"
+        ],
+        [
+          "FGFR2",
+          "chr10:121,478,334-121,598,458",
+          "1",
+          "−1.10",
+          "loss"
+        ],
+        [
+          "MGMT",
+          "chr10:129,467,190-129,770,983",
+          "1",
+          "−0.91",
+          "loss"
         ]
       ],
+      "genes_note": "10 of the 22 genes of the panel BED are gained or lost (median of the bins over the gene beyond the arm thresholds); the others show no change.",
       "review": "Copy number calls need visual review of the plot (cnv_reviewed in review.toml).",
       "rows": [
         [
+          "Track",
+          "log2(ploidy / expected copy number), ROBIN's CNV.npy masked by CNV2.npy; bins ROBIN's reference cannot map are left out"
+        ],
+        [
           "Bin width",
-          "1,000,000 bp"
+          "1,000,000 bp; arms called on bins of 1,000,000 bp"
         ],
         [
           "Sex estimate (ROBIN)",
@@ -531,17 +621,18 @@
         ],
         [
           "Arm rule",
-          "gain when the arm median is above +0.30 and more than 40 % of its bins are above it; loss likewise below −0.30. Sex chromosomes are not called."
+          "gain when the arm median is above +0.30 and more than 40 % of its bins are above it; loss likewise below −0.30; only arms with at least 40 % of their bins mappable. Sex chromosomes are not called."
         ],
         [
           "Gene rule",
-          "high-level gain at or above +1.50, deep loss at or below −1.00 (median of the bins over the gene)"
+          "high-level gain at or above +1.50, deep loss at or below −1.50, gain above +0.30, loss below −0.30 (median of the bins over the gene)"
         ]
       ],
       "signatures": [
         "+7/−10 (gain of chromosome 7 and loss of chromosome 10)",
         "EGFR high-level gain (possible amplification)",
-        "CDKN2A deep loss (possible homozygous deletion)"
+        "CDKN2A deep loss (possible homozygous deletion)",
+        "CDKN2B deep loss (possible homozygous deletion)"
       ]
     },
     "coverage": {
@@ -549,24 +640,43 @@
         [
           "CDKN2A",
           "6.2×"
+        ],
+        [
+          "CDKN2B",
+          "7.9×"
         ]
       ],
+      "outliers": [
+        [
+          "EGFR",
+          "chr7",
+          "118.4×",
+          "61.2×",
+          "56.5×–66.9×",
+          "Higher"
+        ]
+      ],
+      "outliers_note": "Expected range: the depths of the targets on the same chromosome, from the lower quartile minus 1.5 interquartile ranges to the upper quartile plus 1.5 (as in ROBIN's report). A target outside it may reflect a copy number change, a capture or mapping artefact, or low input; it is not a finding on its own. Not assessed, fewer than 4 targets: chr1, chr4, chr10, chr12, chr17, chr19.",
       "rows": [
         [
           "Panel targets",
-          "4"
+          "22"
         ],
         [
           "Mean target depth",
-          "50.4×"
+          "43.4×"
         ],
         [
           "Median target depth",
-          "38.5×"
+          "41.2×"
         ],
         [
           "Targets below 10.0×",
-          "1"
+          "2"
+        ],
+        [
+          "Targets outside the expected range",
+          "1 higher, 0 lower"
         ],
         [
           "Reads mapped",
@@ -578,7 +688,7 @@
         ],
         [
           "Target enrichment",
-          "82-fold over the genome"
+          "70-fold over the genome"
         ],
         [
           "Source",
@@ -588,6 +698,19 @@
     },
     "excluded": [],
     "fusions": {
+      "genome_wide": [
+        [
+          "ETV6::NTRK3",
+          "6",
+          "chr12:11,869,000-11,869,950 · chr15:87,940,000-87,941,135"
+        ],
+        [
+          "MET::PTPRZ1",
+          "5",
+          "chr7:116,700,000-116,700,940 · chr7:121,950,000-121,951,128"
+        ]
+      ],
+      "genome_wide_note": "Candidates between genes outside the panel with at least 4 supporting reads, found by ROBIN's genome-wide search. They are not reported findings: they are listed for review and need confirmation by another method.",
       "notes": [
         "Fusions between panel genes with at least 4 supporting reads are reported, named GENE1::GENE2 (HGNC) in the order ROBIN gives; that order does not establish the 5′ and 3′ partners. Reads grouped by read (a read aligned to both genes supports the pair).",
         "Not reported, fewer than 4 reads: EGFR::SEPTIN14 (2)."
@@ -1865,7 +1988,7 @@
       ],
       [
         "Copy number",
-        "+7, −10; +7/−10 (gain of chromosome 7 and loss of chromosome 10); EGFR high-level gain (possible amplification); CDKN2A deep loss (possible homozygous deletion)"
+        "+7, −10; +7/−10 (gain of chromosome 7 and loss of chromosome 10); EGFR high-level gain (possible amplification); CDKN2A deep loss (possible homozygous deletion); CDKN2B deep loss (possible homozygous deletion)"
       ],
       [
         "Fusions",
@@ -1902,52 +2025,45 @@
       "title": "Classifier timelines"
     },
     {
-      "id": "classification",
-      "inclusion": "included",
-      "note": "",
-      "number": 3,
-      "title": "Evidence by classifier"
-    },
-    {
       "id": "molecular",
       "inclusion": "included",
       "note": "MGMT promoter methylation, copy number, fusions and target coverage are not reported at this time point. They follow in the final report.",
-      "number": 4,
+      "number": 3,
       "title": "Supplementary genomic and molecular analysis"
     },
     {
-      "id": "quality",
+      "id": "classification",
       "inclusion": "included",
       "note": "",
-      "number": 5,
-      "title": "Sample and sequencing"
+      "number": 4,
+      "title": "Evidence by classifier"
     },
     {
       "id": "method",
       "inclusion": "included",
       "note": "",
-      "number": 6,
+      "number": 5,
       "title": "Method, decision values and limitations"
     },
     {
       "id": "history",
       "inclusion": "included",
       "note": "",
-      "number": 7,
+      "number": 6,
       "title": "Report history"
     },
     {
       "id": "provenance",
       "inclusion": "included",
       "note": "",
-      "number": 8,
+      "number": 7,
       "title": "Data and provenance"
     },
     {
       "id": "glossary",
       "inclusion": "included",
       "note": "",
-      "number": 9,
+      "number": 8,
       "title": "Notes and glossary"
     }
   ]

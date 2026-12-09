@@ -5,6 +5,8 @@
 //! result can be taken as the one at the cut-off only by when it was written: no later than the
 //! cut-off plus `[final] settle_minutes`. Later results are excluded and say so.
 
+use std::collections::BTreeMap;
+
 use jiff::{SignedDuration, Timestamp};
 
 use crate::ingest::robin::RobinSample;
@@ -14,7 +16,7 @@ use crate::ingest::robin::export::{
 use crate::ingest::robin::mgmt::{MgmtFile, MgmtSites};
 use crate::ingest::robin::panel::PanelCheck;
 use crate::model::provenance::InputFile;
-use crate::model::rules::{MgmtRules, Rules};
+use crate::model::rules::{CnvTrack, MgmtRules, Rules};
 use crate::model::snapshot::{
     ArmValues, CnvSnapshot, FusionSnapshot, GeneValues, GenomeCoverage, MolecularSnapshot,
     RobinSnapshot, TargetCoverage,
@@ -206,8 +208,66 @@ fn bins(track: Option<&Vec<Option<f64>>>, first: u64, last: u64) -> Vec<Option<f
         .unwrap_or_default()
 }
 
-/// Splits ROBIN's track into arms (a bin belongs to the arm its start lies in) and takes the
-/// bins overlapping each gene of `[cnv] genes` at its panel BED position.
+/// Copy number expected on `chrom` of a sample of `sex` (ROBIN's baseline): 2 on autosomes,
+/// 1 on X and Y of a male sample, 2 on X of any other; `None` for Y of a sample not called male.
+fn expected_copies(chrom: &str, sex: &str) -> Option<f64> {
+    let male = matches!(
+        sex.trim().to_ascii_uppercase().as_str(),
+        "XY" | "MALE" | "M"
+    );
+    match chrom.strip_prefix("chr").unwrap_or(chrom) {
+        "Y" => male.then_some(1.0),
+        "X" => Some(if male { 1.0 } else { 2.0 }),
+        _ => Some(2.0),
+    }
+}
+
+/// The calling track of each chromosome under `track`, with the bins ROBIN's reference cannot
+/// map set to `None`; the track used (log2 falls back to the difference track when the export
+/// has no ploidy, which the decision refuses) and whether the reference masked it.
+///
+/// Implements: SRS-DEC-009
+fn calling_track(
+    c: &CnvExport,
+    track: CnvTrack,
+) -> (BTreeMap<String, Vec<Option<f64>>>, CnvTrack, bool) {
+    let mappable = |chrom: &str, i: usize| -> bool {
+        c.reference.as_ref().is_none_or(|r| {
+            r.get(chrom)
+                .and_then(|v| v.get(i).copied().flatten())
+                .is_some_and(|v| v > 0.0)
+        })
+    };
+    let (source, used) = match (track, &c.ploidy) {
+        (CnvTrack::Log2, Some(p)) => (p, CnvTrack::Log2),
+        _ => (&c.chromosomes, CnvTrack::Difference),
+    };
+    let out = source
+        .iter()
+        .map(|(chrom, values)| {
+            let expected = expected_copies(chrom, &c.sex_estimate);
+            let v = values
+                .iter()
+                .enumerate()
+                .map(|(i, v)| {
+                    let v = (*v).filter(|_| mappable(chrom, i))?;
+                    match used {
+                        CnvTrack::Difference => Some(v),
+                        CnvTrack::Log2 => {
+                            let e = expected?;
+                            (v > 0.0).then(|| (v / e).log2())
+                        }
+                    }
+                })
+                .collect();
+            (chrom.clone(), v)
+        })
+        .collect();
+    (out, used, c.reference.is_some())
+}
+
+/// Splits the calling track into arms (a bin belongs to the arm its start lies in) and takes
+/// the bins overlapping each gene of the panel BED at its BED position.
 fn cnv_values(
     c: &CnvExport,
     rules: &Rules,
@@ -215,6 +275,8 @@ fn cnv_values(
     all_sources: &[ExportSource],
 ) -> CnvSnapshot {
     let bw = c.bin_width;
+    let wanted_track = rules.cnv.as_ref().map(|r| r.track).unwrap_or_default();
+    let (track, used, reference_mask) = calling_track(c, wanted_track);
     let arms = c
         .arms
         .iter()
@@ -224,29 +286,22 @@ fn cnv_values(
             start: a.start,
             end: a.end,
             values: bins(
-                c.chromosomes.get(&a.chrom),
+                track.get(&a.chrom),
                 a.start.div_ceil(bw),
                 a.end.div_ceil(bw),
             ),
         })
         .collect();
-    let genes = rules
-        .cnv
-        .as_ref()
-        .map(|r| r.genes.as_slice())
-        .unwrap_or_default()
-        .iter()
+    let genes = panel
+        .gene_names()
+        .into_iter()
         .map(|g| {
-            let span = panel.gene_span(g);
+            let span = panel.gene_span(&g);
             let values = span.as_ref().map_or_else(Vec::new, |(chrom, s, e)| {
-                bins(
-                    c.chromosomes.get(chrom),
-                    s / bw,
-                    e.saturating_sub(1) / bw + 1,
-                )
+                bins(track.get(chrom), s / bw, e.saturating_sub(1) / bw + 1)
             });
             GeneValues {
-                gene: g.clone(),
+                gene: g,
                 span,
                 values,
             }
@@ -263,6 +318,8 @@ fn cnv_values(
         bin_width: bw,
         variance: c.variance,
         sex_estimate: c.sex_estimate.clone(),
+        track: used,
+        reference_mask,
         arms,
         genes,
         sources: named(all_sources, &wanted)
