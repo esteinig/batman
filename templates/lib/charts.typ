@@ -379,7 +379,7 @@
       for ch in c.chromosomes {
         place(dx: lm + bw * ch.first, dy: h + 3pt, box(width: bw * ch.count, align(center, text(size: 5.8pt, ch.label))))
       }
-      place(dx: lm, dy: h + 12pt, text(size: 6.3pt, fill: luma(60))[Autosomes 1–22, p then q arm; bar = median of the arm's calling bins (track as in the table below, 0 = expected).])
+      place(dx: lm, dy: h + 12pt, text(size: 6.3pt, fill: luma(60))[Autosomes 1–22, p then q arm; bar = median of the arm's bins on ROBIN's log2 track (0 = expected).])
     })
   })),
 )

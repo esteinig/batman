@@ -55,10 +55,7 @@ sites = [129467255, 129467258, 129467262, 129467272]
 min_site_coverage = 5
 
 [cnv]
-track = "log2"
 max_bin_width = 10_000_000
-min_calling_bin_width = 1_000_000
-min_mappable_fraction = 0.4
 require_visual_review = true
 gain = 0.3
 loss = -0.3

@@ -131,7 +131,36 @@ def per_chromosome(track) -> dict:
     }
 
 
-def export_cnv(sample: Path, cytobands: Path | None, sources: list) -> dict | None:
+def read_bands(path: Path) -> list[dict]:
+    """Every band of a UCSC cytoBand file, in file order (ROBIN's regional analysis)."""
+    out = []
+    with path.open() as f:
+        for line in f:
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) < 4 or not parts[3]:
+                continue
+            chrom = parts[0]
+            if "_" in chrom or chrom in ("chrM", "chrMT"):
+                continue
+            out.append({"chrom": chrom, "start": int(parts[1]), "end": int(parts[2]), "name": parts[3]})
+    return out
+
+
+def read_centromeres(path: Path) -> list[dict]:
+    """The first region of each chromosome in ROBIN's cenSatRegions.bed, as ROBIN's report uses."""
+    out: dict[str, dict] = {}
+    with path.open() as f:
+        for line in f:
+            parts = line.split()
+            if len(parts) < 3 or parts[0] in out:
+                continue
+            out[parts[0]] = {"chrom": parts[0], "start": int(parts[1]), "end": int(parts[2])}
+    return list(out.values())
+
+
+def export_cnv(
+    sample: Path, cytobands: Path | None, centromeres: Path | None, sources: list
+) -> dict | None:
     cnv_path = sample / CNV_FILE
     dict_path = sample / CNV_DICT_FILE
     if not cnv_path.exists() or not dict_path.exists():
@@ -157,6 +186,10 @@ def export_cnv(sample: Path, cytobands: Path | None, sources: list) -> dict | No
         if path.exists():
             sources.append(record(path))
             optional[key] = per_chromosome(load_npy_dict(path))
+    cen = None
+    if centromeres is not None and centromeres.exists():
+        sources.append(record(centromeres))
+        cen = read_centromeres(centromeres)
     return {
         "source": CNV_FILE,
         "bin_width": int(meta["bin_width"]),
@@ -166,6 +199,8 @@ def export_cnv(sample: Path, cytobands: Path | None, sources: list) -> dict | No
         "chromosomes": chromosomes,
         "ploidy": optional["ploidy"],
         "reference": optional["reference"],
+        "bands": read_bands(cytobands),
+        "centromeres": cen,
     }
 
 
@@ -315,6 +350,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("sample_dir", type=Path)
     ap.add_argument("--out", type=Path, required=True, help="where to write the JSON (new file)")
     ap.add_argument("--cytobands", type=Path, help="UCSC cytoBand file (default: ROBIN's)")
+    ap.add_argument(
+        "--centromeres", type=Path, help="centromere regions BED (default: ROBIN's cenSatRegions.bed)"
+    )
     ap.add_argument("--assets-json", type=Path, help="ROBIN assets.json (default: ROBIN's)")
     ap.add_argument("--models-dir", type=Path, help="ROBIN model directory (default: ROBIN's)")
     ap.add_argument(
@@ -333,6 +371,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"robin_export: {args.out} exists; batman never overwrites an export", file=sys.stderr)
         return 2
     cytobands = args.cytobands or default_resource("cytoBand.txt")
+    centromeres = args.centromeres or default_resource("cenSatRegions.bed")
     assets_json = args.assets_json or default_resource("assets.json")
     models_dir = args.models_dir or default_models_dir()
 
@@ -345,7 +384,7 @@ def main(argv: list[str] | None = None) -> int:
         "sample_id": sample.resolve().name,
         "python": sys.version.split()[0],
         "robin": {"version": robin_version()},
-        "cnv": export_cnv(sample, cytobands, sources),
+        "cnv": export_cnv(sample, cytobands, centromeres, sources),
         "fusions": export_fusions(sample, sources),
     }
     out["robin"]["assets"] = export_assets(

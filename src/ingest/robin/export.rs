@@ -142,6 +142,39 @@ pub struct CnvExport {
     /// or below 0 is not mappable.
     #[serde(default)]
     pub reference: Option<std::collections::BTreeMap<String, Vec<Option<f64>>>>,
+    /// Every band of the cytoband file, for ROBIN's regional analysis (exporter 1.1).
+    #[serde(default)]
+    pub bands: Vec<Band>,
+    /// The first centromere region of each chromosome in ROBIN's `cenSatRegions.bed`
+    /// (exporter 1.1); bands overlapping it are not assessed, as in ROBIN's report.
+    #[serde(default)]
+    pub centromeres: Option<Vec<Region>>,
+}
+
+/// One cytoband.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Band {
+    /// Chromosome, e.g. `chr7`.
+    pub chrom: String,
+    /// Start (0-based).
+    pub start: u64,
+    /// End.
+    pub end: u64,
+    /// Band name, e.g. `p22.3`.
+    pub name: String,
+}
+
+/// A region of a chromosome.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Region {
+    /// Chromosome.
+    pub chrom: String,
+    /// Start (0-based).
+    pub start: u64,
+    /// End.
+    pub end: u64,
 }
 
 /// One chromosome arm.

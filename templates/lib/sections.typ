@@ -231,27 +231,56 @@
     #if m.cnv.signatures.len() > 0 [ \ #text(weight: "bold")[Findings:] #m.cnv.signatures.join("; ")]
     #if m.cnv.chart != none { cnv-chart(m.cnv.chart) }
   ]
-  heading(level: 3)[Genes of the panel gained or lost]
+  if m.cnv.summary.len() > 0 {
+    table(
+      columns: (auto, 1fr),
+      ..plain,
+      head[Copy number summary][Value],
+      ..m.cnv.summary.flatten(),
+    )
+  }
+  if m.cnv.whole.len() > 0 {
+    heading(level: 3)[Whole chromosome events]
+    table(
+      columns: (auto, auto, auto),
+      ..plain,
+      head[Chr][State][Mean CNV],
+      ..m.cnv.whole.flatten(),
+    )
+  }
+  if m.cnv.regions.len() > 0 {
+    heading(level: 3)[Regional CNV events (panel genes)]
+    table(
+      columns: (auto, auto, auto, auto, auto, auto, auto, 1fr),
+      ..plain,
+      head[Chr][Region][Start (Mb)][End (Mb)][Length (Mb)][Mean CNV][State][Panel genes],
+      ..m.cnv.regions.flatten(),
+    )
+  }
+  if m.cnv.arms.len() > 0 {
+    heading(level: 3)[Arm events (visual inspection)]
+    table(
+      columns: (auto, auto, auto, auto, auto),
+      ..plain,
+      head[Chr][Arm][State][Mean CNV][Proportion affected],
+      ..m.cnv.arms.flatten(),
+    )
+  }
+  if m.cnv.note != "" { text(size: 8pt, style: "italic", m.cnv.note) }
+  heading(level: 3)[Genes with a high-level gain or deep loss]
   if m.cnv.genes.len() > 0 {
     table(
-      columns: (auto, 1fr, auto, auto, auto),
+      columns: (auto, 1fr, auto, auto),
       ..plain,
-      head[Gene][Position (panel BED)][Bins][Median][Call],
+      head[Gene][Position (panel BED)][CNV][Call],
       ..m.cnv.genes.flatten(),
     )
   }
   text(size: 8pt, m.cnv.genes_note)
-  heading(level: 3)[Arm-level changes]
-  if m.cnv.arms.len() > 0 {
-    table(
-      columns: (auto, 1fr, auto, auto, auto, auto, auto),
-      ..plain,
-      head[Arm][Span][Size][Mappable][Median][Bins beyond][Call],
-      ..m.cnv.arms.flatten(),
-    )
-  } else [No arm is gained or lost.]
-  text(size: 8pt, m.cnv.arms_note)
-  if m.cnv.rows.len() > 0 { pairs(m.cnv.rows) }
+  if m.cnv.rows.len() > 0 {
+    set text(size: 7.5pt)
+    pairs(m.cnv.rows)
+  }
   if m.cnv.review != "" { text(size: 8pt, m.cnv.review) }
   pagebreak(weak: true)
   part(s, 3)[Fusions]

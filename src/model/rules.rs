@@ -249,32 +249,13 @@ impl CnvTrack {
     }
 }
 
-fn default_min_mappable_fraction() -> f64 {
-    0.4
-}
-
-fn default_min_calling_bin_width() -> u64 {
-    1_000_000
-}
-
-/// Copy number rules, on the scale of `track` (0 is the expected copy number).
+/// Copy number rules: ROBIN 0.6's settings, on its log2(ploidy / expected copy number) track
+/// (0 is the expected copy number; a one-copy gain of a diploid region is +0.58).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CnvRules {
-    /// The track the thresholds apply to; `difference` when not set (batman 0.6).
-    #[serde(default)]
-    pub track: CnvTrack,
     /// Largest bin width (bp) accepted.
     pub max_bin_width: u64,
-    /// Arms are called on bins averaged up to at least this width (bp); ROBIN uses 1 Mb.
-    #[serde(default = "default_min_calling_bin_width")]
-    pub min_calling_bin_width: u64,
-    /// An arm is called only when at least this fraction (0–1) of its bins is mappable
-    /// (finite, and mappable in ROBIN's reference when the export has it); ROBIN uses 0.4.
-    /// Short and mostly unmappable arms (13p, 14p, 15p, 21p, 22p) are otherwise called on a few
-    /// residual bins.
-    #[serde(default = "default_min_mappable_fraction")]
-    pub min_mappable_fraction: f64,
     /// CNV findings need visual review before reporting (`cnv_reviewed` in `review.toml`).
     pub require_visual_review: bool,
     /// An arm whose median is above this, with enough bins above it, is gained.
@@ -603,19 +584,9 @@ fn validate_cnv(c: &CnvRules, findings: &mut Vec<Finding>) {
     if c.max_bin_width == 0 {
         findings.push(Finding::error("[cnv] max_bin_width must be at least 1"));
     }
-    if !(c.min_mappable_fraction.is_finite() && (0.0..=1.0).contains(&c.min_mappable_fraction)) {
-        findings.push(Finding::error(
-            "[cnv] min_mappable_fraction must be in [0, 1]",
-        ));
-    }
-    if c.track == CnvTrack::Difference {
-        findings.push(Finding::warning(
-            "[cnv] track is \"difference\" (ROBIN's CNV3.npy): ROBIN 0.6 calls arm changes on the log2 track, and ±0.3 on the difference track calls more than ROBIN does; set track = \"log2\" and validate the thresholds on it",
-        ));
-    }
     if !c.genes.is_empty() {
         findings.push(Finding::warning(
-            "[cnv] genes is no longer used: every gene of the panel BED is assessed and the changed ones are listed",
+            "[cnv] genes is not used by batman: every gene of the panel BED is assessed and the high-level gains and deep losses are listed",
         ));
     }
 }

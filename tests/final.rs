@@ -218,6 +218,8 @@ fn molecular_results_are_taken_as_at_the_cut_off() {
         m.cnv.as_ref().unwrap().track,
         batman::model::rules::CnvTrack::Log2
     );
+    assert!(m.cnv.as_ref().unwrap().bands.len() > 48);
+    assert_eq!(m.cnv.as_ref().unwrap().centromeres.len(), 24);
     assert!(m.cnv.as_ref().unwrap().reference_mask);
 
     let (_, at2) = setup.snapshot(&s, "2h");
@@ -307,18 +309,17 @@ fn assert_final_layout(pages: &[String]) {
     );
 }
 
-/// The revised copy number, fusion and coverage parts: the changed genes of the panel BED, the
-/// arm table with sizes and the arms too sparse to call (21p's residual bins are not a gain;
-/// 19q's low-level shift is not a gain on the log2 track), the genome-wide fusion table, and
-/// the targets with unexpected coverage.
+/// The revised copy number, fusion and coverage parts: ROBIN's copy number summary, whole
+/// chromosome, regional and arm events (21p's residual bins are not a gain; 19q's low-level
+/// shift is not a gain on the log2 track), the panel genes with a high-level gain or deep loss,
+/// the genome-wide fusion table, and the targets with unexpected coverage.
 fn assert_revised_molecular(text: &str) {
     for want in [
-        "Genes of the panel gained or lost",
-        "KIAA1549 chr7:138,831,155-138,982,210",
-        "CDKN2A chr9:21,967,752-21,995,301 1 −3.",
-        "Arm Span Size Mappable Median Bins beyond Call",
-        "7p 0.0–60.1 Mb 60.1 Mb 100 % +0.5",
-        "fewer than 40 % of their bins mappable: 13p (6 %, 17.7 Mb), 14p (6 %, 17.2 Mb), 15p (0 %, 19.0 Mb), 21p (33 %, 12.0 Mb), 22p (0 %, 15.0 Mb)",
+        "Copy number summary Value Genetic sex XY Bin width 1,000,000 Variance 0.00 Genes in gained regions 5 Genes in lost regions 5",
+        "Whole chromosome events Chr State Mean CNV 7 GAIN 0.62 10 LOSS -1.00",
+        "9 chr9 p4-p4 20.00 30.00 10.00 -0.52 LOSS CDKN2A, CDKN2B",
+        "7 chr7 q2-q11 61.10 159.35 98.25 0.58 GAIN BRAF, CDK6, KIAA1549, MET",
+        "Genes with a high-level gain or deep loss Gene Position (panel BED) CNV Call EGFR chr7:55,019,017-55,211,628 +2.70 high-level gain CDKN2A",
         "Genome-wide candidates outside the panel (not reported)",
         "ETV6::NTRK3 6",
         "MET::PTPRZ1 5",

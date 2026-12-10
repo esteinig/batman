@@ -50,6 +50,7 @@ fn layout(py: &str, tmp: &Path) -> PathBuf {
     }
     for f in [
         "resources/cytoBand_arms.txt",
+        "resources/cenSatRegions.bed",
         "resources/assets.json",
         "models/test_model.bin",
     ] {
@@ -83,6 +84,8 @@ fn export(py: &str, robin: &Path, out: &str, extra: &[&str]) -> std::process::Ou
             out,
             "--cytobands",
             "resources/cytoBand_arms.txt",
+            "--centromeres",
+            "resources/cenSatRegions.bed",
             "--assets-json",
             "resources/assets.json",
             "--models-dir",
@@ -103,7 +106,10 @@ fn portable(v: &Value) -> Value {
     for s in v["sources"].as_array_mut().unwrap() {
         s["sha256"] = Value::Null;
         s["size"] = Value::Null;
-        if s["name"] == "cytoBand_arms.txt" || s["name"] == "assets.json" {
+        if s["name"] == "cytoBand_arms.txt"
+            || s["name"] == "cenSatRegions.bed"
+            || s["name"] == "assets.json"
+        {
             s["modified"] = Value::Null;
         }
     }

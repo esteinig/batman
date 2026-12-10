@@ -4,14 +4,14 @@
 //! batman makes these calls itself from ROBIN's values with the laboratory's rules, so every
 //! threshold printed is the one applied; ROBIN's own MGMT status is printed beside batman's
 //! and a disagreement is flagged. Copy number calls follow ROBIN's arm rule (median beyond the
-//! threshold and enough of the arm's bins beyond it); sex chromosomes are not called because
-//! their expected value depends on the sex of the sample and of ROBIN's reference.
+//! threshold and enough of the arm's bins beyond it) on ROBIN 0.6's log2 track, with ROBIN's
+//! fixed calling width, mappability gate and regional (cytoband) analysis.
 
 use serde::{Deserialize, Serialize};
 
-use crate::ingest::robin::export::FusionCandidate;
+use crate::ingest::robin::export::{Band, FusionCandidate};
 use crate::model::rules::{CnvRules, CnvTrack, FinalRules, FusionRules, MgmtRules, Rules};
-use crate::model::snapshot::{ArmValues, CnvSnapshot, MolecularSnapshot};
+use crate::model::snapshot::{CnvSnapshot, GeneValues, MolecularSnapshot};
 use crate::report::charts::thousands;
 
 /// MGMT promoter methylation status.
@@ -74,6 +74,17 @@ pub enum CnvCall {
     NotCalled,
 }
 
+/// ROBIN 0.6: arms and whole chromosomes are called on bins averaged up to at least 1 Mb.
+pub const CALLING_BIN_WIDTH: u64 = 1_000_000;
+
+/// ROBIN 0.6: an arm or band is assessed only when at least this fraction of its bins is
+/// mappable (finite after ROBIN's reference mask).
+pub const MIN_MAPPABLE_FRACTION: f64 = 0.4;
+
+/// ROBIN 0.6: a gene's value is the mean of its bins, unless one bin is at least this multiple
+/// of the gain threshold from 0 (focal rescue), when it is that bin's value.
+pub const FOCAL_RESCUE_MULTIPLE: f64 = 3.0;
+
 /// One chromosome arm.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArmCall {
@@ -81,41 +92,57 @@ pub struct ArmCall {
     pub chrom: String,
     /// `p` or `q`.
     pub arm: String,
-    /// Start of the arm (0-based, from the cytoband file).
-    pub start: u64,
-    /// End of the arm.
-    pub end: u64,
-    /// Fraction of the arm's bins that are finite and mappable (0–1).
-    pub mappable: f64,
-    /// Whether the arm has too few mappable bins to be called (`min_mappable_fraction`).
-    pub sparse: bool,
-    /// Median of the calling bins.
+    /// Median of the calling bins; `None` without enough mappable bins.
     pub median: Option<f64>,
-    /// Calling bins (analysis bins averaged up to `min_calling_bin_width`) with a value.
-    pub bins: usize,
-    /// Fraction of finite bins above `gain`.
+    /// Fraction of calling bins above `gain`.
     pub fraction_gain: f64,
-    /// Fraction of finite bins below `loss`.
+    /// Fraction of calling bins below `loss`.
     pub fraction_loss: f64,
     /// Call.
     pub call: CnvCall,
 }
 
-/// Copy number call of a gene.
+/// A whole-chromosome event: both arms called in the same direction.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WholeCall {
+    /// Chromosome without `chr`.
+    pub chrom: String,
+    /// Gain or loss.
+    pub call: CnvCall,
+    /// Mean of the chromosome's calling bins.
+    pub mean: f64,
+}
+
+/// A run of neighbouring cytobands gained or lost (ROBIN's regional event).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RegionCall {
+    /// Chromosome without `chr`.
+    pub chrom: String,
+    /// e.g. `chr9 p21.3-p21.1`.
+    pub name: String,
+    /// Start.
+    pub start: u64,
+    /// End.
+    pub end: u64,
+    /// Mean of the band means.
+    pub mean: f64,
+    /// Gain or loss.
+    pub call: CnvCall,
+    /// Panel BED genes overlapping it, sorted.
+    pub genes: Vec<String>,
+}
+
+/// Gene-level copy number call.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum GeneLevel {
     /// At or above `focal_gain`.
     HighLevelGain,
-    /// Above `gain`.
-    Gain,
-    /// Below `loss`.
-    Loss,
     /// At or below `focal_loss`.
     DeepLoss,
-    /// Between `loss` and `gain`.
+    /// Between them.
     NoChange,
-    /// No bins with a value, or too coarse a resolution.
+    /// No bins with a value, or no call possible.
     NotCalled,
 }
 
@@ -125,36 +152,26 @@ impl GeneLevel {
     pub fn label(self) -> &'static str {
         match self {
             Self::HighLevelGain => "high-level gain",
-            Self::Gain => "gain",
-            Self::Loss => "loss",
             Self::DeepLoss => "deep loss",
             Self::NoChange => "no change",
             Self::NotCalled => "not called",
         }
     }
-
-    /// Whether the gene is listed as changed.
-    #[must_use]
-    pub fn changed(self) -> bool {
-        !matches!(self, Self::NoChange | Self::NotCalled)
-    }
 }
 
-/// One gene of the panel BED.
+/// One gene of the panel BED with a high-level gain or deep loss.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GeneCall {
     /// Gene.
     pub gene: String,
-    /// Chromosome without `chr`, for ordering and the arm it lies on.
+    /// Chromosome without `chr`, for ordering.
     pub chrom: String,
     /// Start in the panel BED.
     pub start: u64,
     /// Position in the panel BED, e.g. `chr7:55,019,017-55,211,628`.
     pub position: String,
-    /// Median of the bins over it.
-    pub median: Option<f64>,
-    /// Bins.
-    pub bins: usize,
+    /// ROBIN's gene value: mean of its bins, or the focal bin.
+    pub value: Option<f64>,
     /// Call.
     pub call: GeneLevel,
 }
@@ -164,26 +181,32 @@ pub struct GeneCall {
 pub struct CnvDecision {
     /// Bin width in base pairs.
     pub bin_width: u64,
-    /// Whether the bin width is within `max_bin_width`.
-    pub resolution_ok: bool,
-    /// ROBIN's sex estimate.
-    pub sex_estimate: String,
-    /// Arms in genome order.
-    pub arms: Vec<ArmCall>,
-    /// Whole-chromosome and arm events, e.g. `+7`, `−10`, `+1q`.
-    pub events: Vec<String>,
-    /// Recognised combinations, e.g. `+7/−10`, `1p/19q codeletion`.
-    pub signatures: Vec<String>,
-    /// Genes of the panel BED that are gained or lost, in genome order.
-    pub genes: Vec<GeneCall>,
-    /// Genes of the panel BED assessed.
-    pub genes_assessed: usize,
-    /// The track the calls were made on.
-    pub track: CnvTrack,
-    /// Whether ROBIN's reference masked unmappable bins.
-    pub reference_mask: bool,
     /// Width of the bins arms are called on.
     pub calling_bin_width: u64,
+    /// Whether the bin width is within `max_bin_width`.
+    pub resolution_ok: bool,
+    /// Whether the snapshot has ROBIN's log2 track; without it nothing is called.
+    pub track_ok: bool,
+    /// ROBIN's sex estimate.
+    pub sex_estimate: String,
+    /// Variance of ROBIN's analysis.
+    pub variance: Option<f64>,
+    /// Arms in genome order.
+    pub arms: Vec<ArmCall>,
+    /// Whole-chromosome events.
+    pub whole: Vec<WholeCall>,
+    /// Regional (cytoband) events.
+    pub regions: Vec<RegionCall>,
+    /// Whole-chromosome and arm events, e.g. `+7`, `−10`, `+1q`.
+    pub events: Vec<String>,
+    /// Recognised combinations, e.g. `+7/−10`, `1p/19q codeletion`, and gene findings.
+    pub signatures: Vec<String>,
+    /// Genes of the panel BED with a high-level gain or deep loss, in genome order.
+    pub genes: Vec<GeneCall>,
+    /// Panel genes in gained regions.
+    pub genes_gained: usize,
+    /// Panel genes in lost regions.
+    pub genes_lost: usize,
     /// The rules applied.
     pub rules: CnvRules,
 }
@@ -441,68 +464,191 @@ fn short_chrom(chrom: &str) -> String {
     chrom.strip_prefix("chr").unwrap_or(chrom).to_owned()
 }
 
-fn is_sex(chrom: &str) -> bool {
-    matches!(short_chrom(chrom).as_str(), "X" | "Y")
-}
-
-/// Mean of the finite values of each run of `group` bins (ROBIN averages analysis bins up to
-/// its calling width the same way); a run with none stays `None`.
-fn coarsen(values: &[Option<f64>], group: usize) -> Vec<Option<f64>> {
-    values
-        .chunks(group.max(1))
+/// ROBIN's coarsening to the calling width: groups of `ceil(calling / bin_width)` bins from the
+/// start of the chromosome, the mean of the finite ones each; a trailing partial group is
+/// dropped.
+fn coarsen(values: &[Option<f64>], bin_width: u64) -> (Vec<Option<f64>>, u64) {
+    if bin_width >= CALLING_BIN_WIDTH {
+        return (values.to_vec(), bin_width);
+    }
+    let group = usize::try_from(CALLING_BIN_WIDTH.div_ceil(bin_width.max(1))).unwrap_or(1);
+    let whole = values.len() / group * group;
+    if whole == 0 {
+        return (values.to_vec(), bin_width);
+    }
+    let out = values[..whole]
+        .chunks(group)
         .map(|run| {
             let finite: Vec<f64> = run.iter().flatten().copied().collect();
             #[expect(clippy::cast_precision_loss, reason = "a few bins")]
             let n = finite.len() as f64;
             (!finite.is_empty()).then(|| finite.iter().sum::<f64>() / n)
         })
-        .collect()
+        .collect();
+    (out, bin_width * group as u64)
 }
 
-/// The call for one arm: none when fewer than `min_mappable_fraction` of its bins are
-/// mappable, otherwise ROBIN's rule on the bins averaged up to the calling width.
+/// ROBIN's bins over `[start, end]`: from `start / width` to `end / width` inclusive, within the
+/// track.
+fn span_bins(values: &[Option<f64>], start: u64, end: u64, width: u64) -> &[Option<f64>] {
+    let Some(last) = values.len().checked_sub(1) else {
+        return &[];
+    };
+    let first = usize::try_from(start / width.max(1)).unwrap_or(usize::MAX);
+    let end = usize::try_from(end / width.max(1))
+        .unwrap_or(usize::MAX)
+        .min(last);
+    if first > end {
+        return &[];
+    }
+    &values[first..=end]
+}
+
+fn mappable(values: &[Option<f64>]) -> bool {
+    fraction(values.iter().flatten().count(), values.len()) >= MIN_MAPPABLE_FRACTION
+}
+
+fn mean(values: &[f64]) -> Option<f64> {
+    #[expect(clippy::cast_precision_loss, reason = "a few thousand bins")]
+    let n = values.len() as f64;
+    (!values.is_empty()).then(|| values.iter().sum::<f64>() / n)
+}
+
+/// ROBIN's arm rule on one arm: median of the calling bins of its bands, and the fractions
+/// beyond the thresholds; not called without enough mappable analysis bins over the arm.
 ///
 /// Implements: SRS-DEC-009
-fn arm_call(a: &ArmValues, rules: &CnvRules, ok: bool, group: usize) -> ArmCall {
-    let mappable = fraction(a.values.iter().flatten().count(), a.values.len());
-    let sparse = mappable < rules.min_mappable_fraction || a.values.is_empty();
-    let mut finite: Vec<f64> = coarsen(&a.values, group).into_iter().flatten().collect();
-    let gains = finite.iter().filter(|v| **v > rules.gain).count();
-    let losses = finite.iter().filter(|v| **v < rules.loss).count();
-    let n = finite.len();
-    let m = median(&mut finite);
-    let (fg, fl) = (fraction(gains, n), fraction(losses, n));
+fn arm_call(
+    chrom: &str,
+    arm: &str,
+    bands: &[&Band],
+    track: &[Option<f64>],
+    coarse: (&[Option<f64>], u64),
+    bin_width: u64,
+    rules: &CnvRules,
+) -> ArmCall {
+    let mine: Vec<&&Band> = bands.iter().filter(|b| b.name.starts_with(arm)).collect();
+    let span = mine
+        .iter()
+        .map(|b| (b.start, b.end))
+        .reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)));
+    let supported = span.is_some_and(|(s, e)| mappable(span_bins(track, s, e, bin_width)));
+    let mut values: Vec<f64> = mine
+        .iter()
+        .flat_map(|b| span_bins(coarse.0, b.start, b.end, coarse.1))
+        .flatten()
+        .copied()
+        .collect();
+    let n = values.len();
+    let fg = fraction(values.iter().filter(|v| **v > rules.gain).count(), n);
+    let fl = fraction(values.iter().filter(|v| **v < rules.loss).count(), n);
+    let m = median(&mut values).filter(|_| supported);
     let call = match m {
-        _ if !ok || sparse || is_sex(&a.chrom) => CnvCall::NotCalled,
         None => CnvCall::NotCalled,
         Some(m) if m > rules.gain && fg > rules.min_arm_fraction => CnvCall::Gain,
         Some(m) if m < rules.loss && fl > rules.min_arm_fraction => CnvCall::Loss,
         Some(_) => CnvCall::Normal,
     };
     ArmCall {
-        chrom: short_chrom(&a.chrom),
-        arm: a.arm.clone(),
-        start: a.start,
-        end: a.end,
-        mappable,
-        sparse,
+        chrom: short_chrom(chrom),
+        arm: arm.to_owned(),
         median: m,
-        bins: n,
         fraction_gain: fg,
         fraction_loss: fl,
         call,
     }
 }
 
-/// The call for one gene from the median of the bins over it.
-fn gene_level(m: Option<f64>, rules: &CnvRules, ok: bool) -> GeneLevel {
-    match m {
-        _ if !ok => GeneLevel::NotCalled,
+/// ROBIN's regional analysis of one chromosome: each band's mean on the analysis track (bands
+/// over the centromere or with too few mappable bins are not assessed), gain at or above `gain`,
+/// loss at or below `loss`; neighbouring bands of the same state merged.
+///
+/// Implements: SRS-DEC-009
+fn regions(
+    chrom: &str,
+    bands: &[&Band],
+    track: &[Option<f64>],
+    c: &CnvSnapshot,
+    rules: &CnvRules,
+    panel: &[GeneValues],
+) -> Vec<RegionCall> {
+    let cen = c.centromeres.iter().find(|r| r.chrom == chrom);
+    let states: Vec<(CnvCall, Option<f64>)> = bands
+        .iter()
+        .map(|b| {
+            if cen.is_some_and(|r| b.start < r.end && b.end > r.start) {
+                return (CnvCall::NotCalled, None);
+            }
+            let bins = span_bins(track, b.start, b.end, c.bin_width);
+            let finite: Vec<f64> = bins.iter().flatten().copied().collect();
+            match mean(&finite) {
+                Some(m) if mappable(bins) => (
+                    if m >= rules.gain {
+                        CnvCall::Gain
+                    } else if m <= rules.loss {
+                        CnvCall::Loss
+                    } else {
+                        CnvCall::Normal
+                    },
+                    Some(m),
+                ),
+                _ => (CnvCall::NotCalled, None),
+            }
+        })
+        .collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < bands.len() {
+        let state = states[i].0;
+        let mut j = i;
+        while j + 1 < bands.len() && states[j + 1].0 == state {
+            j += 1;
+        }
+        if matches!(state, CnvCall::Gain | CnvCall::Loss) {
+            let means: Vec<f64> = states[i..=j].iter().filter_map(|s| s.1).collect();
+            let (start, end) = (bands[i].start, bands[j].end);
+            let mut genes: Vec<String> = panel
+                .iter()
+                .filter_map(|g| {
+                    let (gc, gs, ge) = g.span.as_ref()?;
+                    (gc == chrom && *gs <= end && *ge >= start).then(|| g.gene.clone())
+                })
+                .collect();
+            genes.sort();
+            genes.dedup();
+            out.push(RegionCall {
+                chrom: short_chrom(chrom),
+                name: format!("{chrom} {}-{}", bands[i].name, bands[j].name),
+                start,
+                end,
+                mean: mean(&means).unwrap_or(f64::NAN),
+                call: state,
+                genes,
+            });
+        }
+        i = j + 1;
+    }
+    out
+}
+
+/// ROBIN's gene value: the mean of the finite bins over the gene, or the most extreme bin when
+/// one is at least `FOCAL_RESCUE_MULTIPLE` × `gain` from 0.
+fn gene_value(values: &[Option<f64>], rules: &CnvRules) -> Option<f64> {
+    let finite: Vec<f64> = values.iter().flatten().copied().collect();
+    let rescue = FOCAL_RESCUE_MULTIPLE * rules.gain.abs();
+    finite
+        .iter()
+        .copied()
+        .filter(|v| v.abs() >= rescue)
+        .max_by(|a, b| a.abs().total_cmp(&b.abs()))
+        .or_else(|| mean(&finite))
+}
+
+fn gene_level(v: Option<f64>, rules: &CnvRules) -> GeneLevel {
+    match v {
         None => GeneLevel::NotCalled,
-        Some(m) if m >= rules.focal_gain => GeneLevel::HighLevelGain,
-        Some(m) if m <= rules.focal_loss => GeneLevel::DeepLoss,
-        Some(m) if m > rules.gain => GeneLevel::Gain,
-        Some(m) if m < rules.loss => GeneLevel::Loss,
+        Some(v) if v >= rules.focal_gain => GeneLevel::HighLevelGain,
+        Some(v) if v <= rules.focal_loss => GeneLevel::DeepLoss,
         Some(_) => GeneLevel::NoChange,
     }
 }
@@ -514,51 +660,119 @@ fn chrom_order(chrom: &str) -> (u32, String) {
     }
 }
 
-/// Copy number calls for a snapshot.
+fn is_male(sex: &str) -> bool {
+    matches!(
+        sex.trim().to_ascii_uppercase().as_str(),
+        "XY" | "MALE" | "M"
+    )
+}
+
+/// The panel BED genes with a high-level gain or deep loss, in genome order.
+fn high_level_genes(c: &CnvSnapshot, rules: &CnvRules, ok: bool) -> Vec<GeneCall> {
+    let mut genes: Vec<GeneCall> = c
+        .genes
+        .iter()
+        .filter(|_| ok)
+        .filter_map(|g| {
+            let (chrom, start, end) = g.span.clone()?;
+            let value = gene_value(&g.values, rules);
+            let call = gene_level(value, rules);
+            matches!(call, GeneLevel::HighLevelGain | GeneLevel::DeepLoss).then(|| GeneCall {
+                gene: g.gene.clone(),
+                position: format!("{chrom}:{}-{}", thousands(start), thousands(end)),
+                chrom: short_chrom(&chrom),
+                start,
+                value,
+                call,
+            })
+        })
+        .collect();
+    genes.sort_by(|a, b| {
+        chrom_order(&a.chrom)
+            .cmp(&chrom_order(&b.chrom))
+            .then(a.start.cmp(&b.start))
+    });
+    genes
+}
+
+/// `+7`, `−10`, `+1q`: whole-chromosome events, then arm events of the other chromosomes.
+fn events_of(arms: &[ArmCall], whole: &[WholeCall]) -> Vec<String> {
+    let sign = |c: CnvCall| if c == CnvCall::Gain { "+" } else { "−" };
+    let mut events = Vec::new();
+    for a in arms {
+        if let Some(w) = whole.iter().find(|w| w.chrom == a.chrom) {
+            if a.arm == "p" {
+                events.push(format!("{}{}", sign(w.call), w.chrom));
+            }
+        } else if matches!(a.call, CnvCall::Gain | CnvCall::Loss) {
+            events.push(format!("{}{}{}", sign(a.call), a.chrom, a.arm));
+        }
+    }
+    events
+}
+
+/// Copy number calls for a snapshot, as ROBIN 0.6 makes them: arms and whole chromosomes on
+/// the log2 track averaged up to 1 Mb, regional events on cytobands, and the high-level gains
+/// and deep losses of the panel BED genes.
 ///
 /// Implements: SRS-DEC-009
 #[must_use]
 pub fn cnv(c: &CnvSnapshot, rules: &CnvRules) -> CnvDecision {
-    // A log2 rule needs the log2 track: an export without ROBIN's ploidy calls nothing.
     let resolution_ok = c.bin_width <= rules.max_bin_width;
-    let ok = resolution_ok && c.track == rules.track;
-    let group = usize::try_from(rules.min_calling_bin_width.div_ceil(c.bin_width.max(1)))
-        .unwrap_or(1)
-        .max(1);
-    let calling_bin_width = c.bin_width * group as u64;
-    let arms: Vec<ArmCall> = c
-        .arms
-        .iter()
-        .map(|a| arm_call(a, rules, ok, group))
+    let track_ok = c.track == CnvTrack::Log2 && !c.chromosomes.is_empty();
+    let ok = resolution_ok && track_ok;
+    let mut chroms: Vec<&String> = c
+        .chromosomes
+        .keys()
+        .filter(|k| {
+            let s = short_chrom(k);
+            s.parse::<u32>().is_ok() || s == "X" || (s == "Y" && !is_male(&c.sex_estimate))
+        })
         .collect();
-    let mut events = Vec::new();
-    let mut chroms: Vec<&str> = Vec::new();
-    for a in &arms {
-        if !chroms.contains(&a.chrom.as_str()) {
-            chroms.push(&a.chrom);
+    chroms.sort_by_key(|k| chrom_order(&short_chrom(k)));
+    let (mut arms, mut whole, mut regional) = (Vec::new(), Vec::new(), Vec::new());
+    let mut calling_bin_width = c.bin_width.max(CALLING_BIN_WIDTH);
+    for chrom in chroms.iter().filter(|_| ok) {
+        let track = &c.chromosomes[*chrom];
+        let bands: Vec<&Band> = c.bands.iter().filter(|b| &b.chrom == *chrom).collect();
+        let (coarse, width) = coarsen(track, c.bin_width);
+        calling_bin_width = width;
+        let p = arm_call(
+            chrom,
+            "p",
+            &bands,
+            track,
+            (&coarse, width),
+            c.bin_width,
+            rules,
+        );
+        let q = arm_call(
+            chrom,
+            "q",
+            &bands,
+            track,
+            (&coarse, width),
+            c.bin_width,
+            rules,
+        );
+        if matches!(p.call, CnvCall::Gain | CnvCall::Loss) && p.call == q.call {
+            let finite: Vec<f64> = coarse.iter().flatten().copied().collect();
+            whole.push(WholeCall {
+                chrom: short_chrom(chrom),
+                call: p.call,
+                mean: mean(&finite).unwrap_or(f64::NAN),
+            });
         }
+        regional.extend(regions(chrom, &bands, track, c, rules, &c.genes));
+        arms.push(p);
+        arms.push(q);
     }
-    let call_of = |chrom: &str, arm: &str| {
-        arms.iter()
-            .find(|a| a.chrom == chrom && a.arm == arm)
-            .map_or(CnvCall::NotCalled, |a| a.call)
-    };
-    let sign = |c: CnvCall| if c == CnvCall::Gain { "+" } else { "−" };
-    for chrom in &chroms {
-        let (p, q) = (call_of(chrom, "p"), call_of(chrom, "q"));
-        let changed = |c: CnvCall| matches!(c, CnvCall::Gain | CnvCall::Loss);
-        if changed(p) && p == q {
-            events.push(format!("{}{chrom}", sign(p)));
-        } else {
-            for (arm, c) in [("p", p), ("q", q)] {
-                if changed(c) {
-                    events.push(format!("{}{chrom}{arm}", sign(c)));
-                }
-            }
-        }
-    }
+    let events = events_of(&arms, &whole);
     let has = |e: &str| events.iter().any(|x| x == e);
-    let arm_is = |chrom: &str, arm: &str, c: CnvCall| call_of(chrom, arm) == c;
+    let arm_is = |chrom: &str, arm: &str, call: CnvCall| {
+        arms.iter()
+            .any(|a| a.chrom == chrom && a.arm == arm && a.call == call)
+    };
     let mut signatures = Vec::new();
     if has("+7") && has("−10") {
         signatures.push("+7/−10 (gain of chromosome 7 and loss of chromosome 10)".to_owned());
@@ -566,57 +780,40 @@ pub fn cnv(c: &CnvSnapshot, rules: &CnvRules) -> CnvDecision {
     if arm_is("1", "p", CnvCall::Loss) && arm_is("19", "q", CnvCall::Loss) {
         signatures.push("1p/19q codeletion (whole-arm losses of 1p and 19q)".to_owned());
     }
-    let assessed: Vec<GeneCall> = c
-        .genes
-        .iter()
-        .filter_map(|g| {
-            let (chrom, start, end) = g.span.clone()?;
-            let mut finite: Vec<f64> = g.values.iter().flatten().copied().collect();
-            let bins = finite.len();
-            let m = median(&mut finite);
-            Some(GeneCall {
-                gene: g.gene.clone(),
-                position: format!("{chrom}:{}-{}", thousands(start), thousands(end)),
-                chrom: short_chrom(&chrom),
-                start,
-                median: m,
-                bins,
-                call: gene_level(m, rules, ok),
-            })
-        })
-        .collect();
-    let genes_assessed = assessed.len();
-    let mut genes: Vec<GeneCall> = assessed.into_iter().filter(|g| g.call.changed()).collect();
-    genes.sort_by(|a, b| {
-        chrom_order(&a.chrom)
-            .cmp(&chrom_order(&b.chrom))
-            .then(a.start.cmp(&b.start))
-    });
+    let genes = high_level_genes(c, rules, ok);
     for g in &genes {
-        match g.call {
-            GeneLevel::HighLevelGain => signatures.push(format!(
-                "{} high-level gain (possible amplification)",
-                g.gene
-            )),
-            GeneLevel::DeepLoss => signatures.push(format!(
-                "{} deep loss (possible homozygous deletion)",
-                g.gene
-            )),
-            _ => {}
-        }
+        signatures.push(match g.call {
+            GeneLevel::HighLevelGain => {
+                format!("{} high-level gain (possible amplification)", g.gene)
+            }
+            _ => format!("{} deep loss (possible homozygous deletion)", g.gene),
+        });
     }
+    let count = |call: CnvCall| {
+        let mut all: Vec<&String> = regional
+            .iter()
+            .filter(|r| r.call == call)
+            .flat_map(|r| &r.genes)
+            .collect();
+        all.sort();
+        all.dedup();
+        all.len()
+    };
     CnvDecision {
         bin_width: c.bin_width,
+        calling_bin_width,
         resolution_ok,
+        track_ok,
         sex_estimate: c.sex_estimate.clone(),
+        variance: c.variance,
+        genes_gained: count(CnvCall::Gain),
+        genes_lost: count(CnvCall::Loss),
         arms,
+        whole,
+        regions: regional,
         events,
         signatures,
         genes,
-        genes_assessed,
-        track: c.track,
-        reference_mask: c.reference_mask,
-        calling_bin_width,
         rules: rules.clone(),
     }
 }
@@ -736,9 +933,9 @@ pub fn decide(m: &MolecularSnapshot, rules: &Rules) -> MolecularDecision {
     let cnv = match (&m.cnv, &rules.cnv) {
         (Some(c), Some(r)) => {
             let d = cnv(c, r);
-            if d.track != r.track {
+            if !d.track_ok {
                 problems.push(
-                    "copy number: [cnv] track = \"log2\" needs ROBIN's CNV.npy in the export; export again with this batman's exporter".to_owned(),
+                    "copy number: the export has no ROBIN CNV.npy and CNV2.npy (exporter 1.0); export again with this batman's exporter".to_owned(),
                 );
             } else if !d.resolution_ok {
                 problems.push(format!(
@@ -925,11 +1122,11 @@ fn robin_check(
 mod tests {
     use super::{
         CnvCall, Direction, GeneLevel, MgmtStatus, arm_call, coarsen, coverage_outliers,
-        gene_level, mgmt_status, quantile,
+        gene_level, gene_value, mgmt_status, quantile, span_bins,
     };
-    use crate::ingest::robin::export::FusionCandidate;
+    use crate::ingest::robin::export::{Band, FusionCandidate};
     use crate::model::rules::{CnvRules, CnvTrack, FusionRules, MgmtRules};
-    use crate::model::snapshot::{ArmValues, CnvSnapshot, GeneValues};
+    use crate::model::snapshot::{CnvSnapshot, GeneValues};
 
     fn mgmt_rules() -> MgmtRules {
         MgmtRules {
@@ -963,79 +1160,120 @@ mod tests {
 
     fn cnv_rules() -> CnvRules {
         CnvRules {
-            track: CnvTrack::Difference,
             max_bin_width: 10_000_000,
-            min_calling_bin_width: 1_000_000,
-            min_mappable_fraction: 0.4,
             require_visual_review: true,
             gain: 0.3,
             loss: -0.3,
             min_arm_fraction: 0.4,
             focal_gain: 1.5,
-            focal_loss: -1.0,
+            focal_loss: -1.5,
             genes: vec![],
         }
     }
 
-    fn arm(chrom: &str, arm: &str, values: &[f64]) -> ArmValues {
-        ArmValues {
+    fn band(chrom: &str, start: u64, end: u64, name: &str) -> Band {
+        Band {
             chrom: chrom.into(),
-            arm: arm.into(),
-            start: 0,
-            end: 1,
-            values: values.iter().map(|v| Some(*v)).collect(),
+            start,
+            end,
+            name: name.into(),
+        }
+    }
+
+    /// A 20-bin chromosome of 1 Mb bins with `p` over bins 0–9 and `q` over 10–19 in two bands
+    /// each.
+    fn chrom(name: &str, bins: Vec<Option<f64>>) -> (String, Vec<Option<f64>>, Vec<Band>) {
+        let bands = vec![
+            band(name, 0, 4_999_999, "p2"),
+            band(name, 5_000_000, 9_999_999, "p1"),
+            band(name, 10_000_000, 14_999_999, "q1"),
+            band(name, 15_000_000, 19_999_999, "q2"),
+        ];
+        (name.into(), bins, bands)
+    }
+
+    fn flat(v: f64) -> Vec<Option<f64>> {
+        vec![Some(v); 20]
+    }
+
+    fn snapshot(
+        chroms: Vec<(String, Vec<Option<f64>>, Vec<Band>)>,
+        genes: Vec<GeneValues>,
+    ) -> CnvSnapshot {
+        let mut bands = Vec::new();
+        let mut map = std::collections::BTreeMap::new();
+        for (name, bins, b) in chroms {
+            map.insert(name, bins);
+            bands.extend(b);
+        }
+        CnvSnapshot {
+            bin_width: 1_000_000,
+            variance: Some(0.01),
+            sex_estimate: "XY".into(),
+            track: CnvTrack::Log2,
+            reference_mask: true,
+            arms: vec![],
+            genes,
+            chromosomes: map,
+            bands,
+            centromeres: vec![],
+            sources: vec![],
         }
     }
 
     /// Verifies: SRS-DEC-009
     #[test]
-    fn arm_and_gene_calls_follow_the_rules() {
-        let snap = CnvSnapshot {
-            bin_width: 1_000_000,
-            variance: None,
-            sex_estimate: "XX".into(),
-            track: CnvTrack::Difference,
-            reference_mask: false,
-            arms: vec![
-                arm("chr1", "p", &[-0.5, -0.6, -0.4, 0.0]),
-                arm("chr1", "q", &[0.0, 0.1, -0.1]),
-                arm("chr7", "p", &[0.9, 1.0, 0.8]),
-                arm("chr7", "q", &[0.9, 0.7, 0.2]),
-                arm("chr10", "p", &[-0.9, -0.8]),
-                arm("chr10", "q", &[-0.9, -1.0, -0.2]),
-                arm("chr19", "p", &[0.0]),
-                arm("chr19", "q", &[-0.7, -0.6]),
-                arm("chr13", "p", &[]),
-                arm("chrX", "p", &[1.0, 1.0]),
-                // A few strongly gained bins do not make an arm gain.
-                arm("chr2", "q", &[0.29, 0.29, 0.29, 0.9, 0.9]),
-            ],
-            genes: vec![
-                GeneValues {
-                    gene: "EGFR".into(),
-                    span: Some(("chr7".into(), 55_019_017, 55_211_628)),
-                    values: vec![Some(2.4)],
-                },
-                GeneValues {
-                    gene: "CDKN2A".into(),
-                    span: Some(("chr9".into(), 21_967_752, 21_995_301)),
-                    values: vec![Some(-1.2)],
-                },
-                GeneValues {
-                    gene: "MYCN".into(),
-                    span: None,
-                    values: vec![],
-                },
-            ],
-            sources: vec![],
+    fn whole_chromosome_arm_regional_and_gene_calls_follow_robin() {
+        let mut one = flat(0.0);
+        for v in &mut one[..10] {
+            *v = Some(-0.6);
+        }
+        let mut nine = flat(0.0);
+        nine[3] = Some(-3.0); // CDKN2A: a single deep bin
+        let mut nineteen = flat(0.0);
+        for v in &mut nineteen[10..] {
+            *v = Some(-0.7);
+        }
+        let mut twentyone = vec![None; 20];
+        for v in &mut twentyone[2..5] {
+            *v = Some(0.45); // three residual mappable bins of ten on the p arm
+        }
+        for v in &mut twentyone[10..] {
+            *v = Some(0.0);
+        }
+        let gene = |name: &str, chrom: &str, start: u64, values: Vec<Option<f64>>| GeneValues {
+            gene: name.into(),
+            span: Some((chrom.into(), start, start + 100_000)),
+            values,
         };
+        let snap = snapshot(
+            vec![
+                chrom("chr1", one),
+                chrom("chr7", flat(0.58)),
+                chrom("chr9", nine),
+                chrom("chr10", flat(-1.0)),
+                chrom("chr19", nineteen),
+                chrom("chr21", twentyone),
+                chrom("chrY", flat(-1.0)),
+            ],
+            vec![
+                gene("EGFR", "chr7", 3_000_000, vec![Some(2.7)]),
+                gene("CDKN2A", "chr9", 3_000_000, vec![Some(-3.0)]),
+                gene("PTEN", "chr10", 8_000_000, vec![Some(-1.0)]),
+                gene("MET", "chr7", 12_000_000, vec![Some(0.6)]),
+            ],
+        );
         let d = super::cnv(&snap, &cnv_rules());
+        assert!(d.track_ok && d.resolution_ok);
         assert_eq!(d.events, ["−1p", "+7", "−10", "−19q"]);
-        assert_eq!(d.signatures.len(), 4, "{:?}", d.signatures);
-        assert!(d.signatures[0].starts_with("+7/−10"));
-        assert!(d.signatures[1].starts_with("1p/19q codeletion"));
-        assert!(d.signatures[2].starts_with("EGFR high-level gain"));
-        assert!(d.signatures[3].starts_with("CDKN2A deep loss"));
+        assert_eq!(
+            d.whole
+                .iter()
+                .map(|w| (w.chrom.as_str(), w.call))
+                .collect::<Vec<_>>(),
+            [("7", CnvCall::Gain), ("10", CnvCall::Loss)]
+        );
+        assert!((d.whole[0].mean - 0.58).abs() < 1e-9);
         let call = |c: &str, a: &str| {
             d.arms
                 .iter()
@@ -1043,11 +1281,33 @@ mod tests {
                 .unwrap()
                 .call
         };
-        assert_eq!(call("13", "p"), CnvCall::NotCalled);
-        assert_eq!(call("X", "p"), CnvCall::NotCalled);
-        assert_eq!(call("2", "q"), CnvCall::Normal);
-        // Only changed genes are listed; a gene the BED does not name is not assessed.
-        assert_eq!(d.genes_assessed, 2);
+        // 21p: 3 of 10 bins mappable, below ROBIN's 40 % gate: not called.
+        assert_eq!(call("21", "p"), CnvCall::NotCalled);
+        assert_eq!(call("21", "q"), CnvCall::Normal);
+        // Y of a male sample is not called.
+        assert!(d.arms.iter().all(|a| a.chrom != "Y"));
+        // Regional: 1p and 19q merged across their two bands; chr9 p2 band mean (−3 + 0×4)/5.
+        let regions: Vec<(&str, CnvCall)> = d
+            .regions
+            .iter()
+            .map(|r| (r.name.as_str(), r.call))
+            .collect();
+        assert!(
+            regions.contains(&("chr1 p2-p1", CnvCall::Loss)),
+            "{regions:?}"
+        );
+        assert!(
+            regions.contains(&("chr7 p2-q2", CnvCall::Gain)),
+            "{regions:?}"
+        );
+        assert!(
+            regions.contains(&("chr9 p2-p2", CnvCall::Loss)),
+            "{regions:?}"
+        );
+        let r7 = d.regions.iter().find(|r| r.chrom == "7").unwrap();
+        assert_eq!(r7.genes, ["EGFR", "MET"]);
+        assert_eq!((d.genes_gained, d.genes_lost), (2, 2));
+        // Only high-level gains and deep losses are in the gene table: not PTEN (−1.0) or MET.
         assert_eq!(
             d.genes
                 .iter()
@@ -1058,71 +1318,77 @@ mod tests {
                 ("CDKN2A", GeneLevel::DeepLoss)
             ]
         );
+        assert!(d.signatures.iter().any(|s| s.starts_with("+7/−10")));
+        assert!(
+            d.signatures
+                .iter()
+                .any(|s| s.starts_with("1p/19q codeletion"))
+        );
+        assert_nothing_called_when_coarse_or_without_the_log2_track(snap);
+    }
+
+    fn assert_nothing_called_when_coarse_or_without_the_log2_track(snap: CnvSnapshot) {
         let coarse = CnvSnapshot {
             bin_width: 20_000_000,
             ..snap.clone()
         };
         let d = super::cnv(&coarse, &cnv_rules());
-        assert!(!d.resolution_ok);
-        assert!(d.events.is_empty() && d.signatures.is_empty() && d.genes.is_empty());
-        // log2 rules on a snapshot of the difference track call nothing.
-        let log2 = CnvRules {
-            track: CnvTrack::Log2,
-            ..cnv_rules()
+        assert!(!d.resolution_ok && d.events.is_empty() && d.genes.is_empty());
+        let old = CnvSnapshot {
+            track: CnvTrack::Difference,
+            ..snap
         };
-        let d = super::cnv(&snap, &log2);
-        assert!(d.resolution_ok && d.events.is_empty() && d.genes.is_empty());
+        let d = super::cnv(&old, &cnv_rules());
+        assert!(!d.track_ok && d.events.is_empty() && d.regions.is_empty());
     }
 
     /// Verifies: SRS-DEC-009
     #[test]
-    fn short_or_unmappable_arms_are_not_called_and_bins_are_averaged_to_the_calling_width() {
-        let with = |values: Vec<Option<f64>>| ArmValues {
-            chrom: "chr21".into(),
-            arm: "p".into(),
-            start: 0,
-            end: 12_000_000,
-            values,
-        };
-        let r = cnv_rules();
-        // 21p: four residual bins at +0.45 of twelve (33 % mappable) are not called...
-        let mut sparse = vec![None; 12];
-        for v in &mut sparse[2..6] {
+    fn sparse_arms_are_not_called_and_bins_are_averaged_to_1_mb() {
+        let rules = cnv_rules();
+        let bands = [
+            band("chr21", 0, 9_999_999, "p1"),
+            band("chr21", 10_000_000, 19_999_999, "q1"),
+        ];
+        let refs: Vec<&Band> = bands.iter().collect();
+        // Three residual bins at +0.45 of ten (30 % mappable): not called.
+        let mut track = vec![None; 20];
+        for v in &mut track[2..5] {
             *v = Some(0.45);
         }
-        let a = arm_call(&with(sparse.clone()), &r, true, 1);
-        assert!(a.sparse);
-        assert!((a.mappable - 4.0 / 12.0).abs() < 1e-9);
-        assert_eq!(a.call, CnvCall::NotCalled);
-        // ...and would be a gain without the gate.
-        let open = CnvRules {
-            min_mappable_fraction: 0.0,
-            ..cnv_rules()
-        };
-        assert_eq!(arm_call(&with(sparse), &open, true, 1).call, CnvCall::Gain);
-        // Averaging to the calling width (two bins per calling bin) removes bin-to-bin noise
-        // that a median of the raw bins calls.
-        let noisy: Vec<Option<f64>> = [0.4, 0.1, 0.4, 0.1, 0.4, 0.1, 0.4]
-            .iter()
-            .map(|v| Some(*v))
-            .collect();
-        assert_eq!(
-            arm_call(&with(noisy.clone()), &r, true, 1).call,
-            CnvCall::Gain
+        let arm = arm_call(
+            "chr21",
+            "p",
+            &refs,
+            &track,
+            (&track, 1_000_000),
+            1_000_000,
+            &rules,
         );
-        let a = arm_call(&with(noisy), &r, true, 2);
-        assert_eq!(a.bins, 4);
-        assert!((a.median.unwrap() - 0.25).abs() < 1e-9);
-        assert_eq!(a.call, CnvCall::Normal);
+        assert_eq!(arm.call, CnvCall::NotCalled);
+        assert!(arm.median.is_none());
+        // ROBIN's coarsening: groups from the chromosome start, trailing partial group dropped.
+        let bins: Vec<Option<f64>> = [0.4, 0.1, 0.4, 0.1, 0.4].iter().map(|x| Some(*x)).collect();
+        let (coarse, width) = coarsen(&bins, 500_000);
+        assert_eq!(width, 1_000_000);
+        assert_eq!(coarse.len(), 2);
+        assert!((coarse[0].unwrap() - 0.25).abs() < 1e-9);
         assert_eq!(
-            coarsen(&[Some(1.0), None, None, None], 2),
+            coarsen(&[Some(1.0), None, None, None], 500_000).0,
             [Some(1.0), None]
         );
-        // Gene levels between the arm and focal thresholds.
-        assert_eq!(gene_level(Some(0.5), &r, true), GeneLevel::Gain);
-        assert_eq!(gene_level(Some(-0.5), &r, true), GeneLevel::Loss);
-        assert_eq!(gene_level(Some(0.1), &r, true), GeneLevel::NoChange);
-        assert_eq!(gene_level(Some(3.0), &r, false), GeneLevel::NotCalled);
+        // ROBIN's gene value: mean, or a focal bin at least 3 × 0.3 from 0.
+        assert!((gene_value(&[Some(0.2), Some(0.4)], &rules).unwrap() - 0.3).abs() < 1e-9);
+        assert_eq!(
+            gene_value(&[Some(0.1), Some(-2.0), Some(1.0)], &rules),
+            Some(-2.0)
+        );
+        assert_eq!(gene_level(Some(1.5), &rules), GeneLevel::HighLevelGain);
+        assert_eq!(gene_level(Some(-1.0), &rules), GeneLevel::NoChange);
+        assert_eq!(
+            span_bins(&[Some(1.0); 5], 1_500_000, 9_000_000, 1_000_000).len(),
+            4
+        );
     }
 
     /// Verifies: SRS-DEC-011

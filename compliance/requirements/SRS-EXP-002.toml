@@ -3,7 +3,7 @@ kind = "srs"
 title = "ROBIN NumPy and pickle results exported to JSON"
 status = "draft"
 text = """
-`tools/robin_export.py`, run in ROBIN's environment, writes ROBIN's copy number tracks (`CNV3.npy`, and from exporter 1.1 the ploidy `CNV.npy` and the reference `CNV2.npy` when ROBIN wrote them, with bin width and variance from `CNV_dict.npy` and the sex estimate from `XYestimate.pkl`), the chromosome arm spans of the cytoband file, the panel and genome-wide fusion candidates with their supporting reads, the ROBIN version and the SHA-256 of every model asset against ROBIN's `assets.json`, and the path, size, modification time and SHA-256 of every file read. It decides nothing, writes non-finite values as null, never overwrites an export and records its own SHA-256.
+`tools/robin_export.py`, run in ROBIN's environment, writes ROBIN's copy number tracks (`CNV3.npy`, and from exporter 1.1 the ploidy `CNV.npy` and the reference `CNV2.npy` when ROBIN wrote them, with bin width and variance from `CNV_dict.npy` and the sex estimate from `XYestimate.pkl`), the chromosome arm spans and every band of the cytoband file, the first centromere region of each chromosome in ROBIN's `cenSatRegions.bed`, the panel and genome-wide fusion candidates with their supporting reads, the ROBIN version and the SHA-256 of every model asset against ROBIN's `assets.json`, and the path, size, modification time and SHA-256 of every file read. It decides nothing, writes non-finite values as null, never overwrites an export and records its own SHA-256.
 """
 source = ["Plan §5.2", "Plan §10 phase 4"]
 verification = "test"

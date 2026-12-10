@@ -8,8 +8,9 @@ use serde::Serialize;
 
 use crate::audit::review::Reviewed;
 use crate::decide::molecular::{
-    CnvCall, CnvDecision, CoverageDecision, Direction, FusionCall, FusionDecision,
-    MIN_TARGETS_FOR_OUTLIERS, MgmtDecision, MolecularDecision, OUTLIER_IQR, RobinCheck,
+    CnvCall, CnvDecision, CoverageDecision, Direction, FOCAL_RESCUE_MULTIPLE, FusionCall,
+    FusionDecision, MIN_MAPPABLE_FRACTION, MIN_TARGETS_FOR_OUTLIERS, MgmtDecision,
+    MolecularDecision, OUTLIER_IQR, RobinCheck,
 };
 use crate::model::rules::{MgmtRules, Region};
 use crate::model::snapshot::MolecularSnapshot;
@@ -335,15 +336,22 @@ pub struct CnvBlock {
     pub events: String,
     /// Recognised combinations and focal changes.
     pub signatures: Vec<String>,
-    /// Genes of the panel BED that are gained or lost: gene, position, bins, median, call.
-    pub genes: Vec<[String; 5]>,
-    /// How many genes were assessed, and what the gene table lists.
+    /// ROBIN's summary card: genetic sex, bin width, variance, genes in gained and lost
+    /// regions.
+    pub summary: Vec<[String; 2]>,
+    /// ROBIN's whole chromosome events: chromosome, state, mean CNV.
+    pub whole: Vec<[String; 3]>,
+    /// ROBIN's regional events: chromosome, region, start, end and length (Mb), mean CNV,
+    /// state, panel genes.
+    pub regions: Vec<[String; 8]>,
+    /// ROBIN's arm events: chromosome, arm, state, mean CNV, proportion affected.
+    pub arms: Vec<[String; 5]>,
+    /// Genes of the panel BED with a high-level gain or deep loss: gene, position, value, call.
+    pub genes: Vec<[String; 4]>,
+    /// What the gene table lists.
     pub genes_note: String,
-    /// Arms gained or lost: arm, span, size, mappable bins, median, bins beyond the threshold,
-    /// call.
-    pub arms: Vec<[String; 7]>,
-    /// Arms not called, and why.
-    pub arms_note: String,
+    /// ROBIN's note under the tables.
+    pub note: String,
     /// Detail rows.
     pub rows: Vec<[String; 2]>,
     /// Arm chart, when there is a result.
@@ -703,150 +711,105 @@ fn mgmt_block(
     }
 }
 
-fn arm_call_text(c: CnvCall) -> &'static str {
-    match c {
-        CnvCall::Gain => "gain",
-        CnvCall::Loss => "loss",
-        CnvCall::Normal => "no change",
-        CnvCall::NotCalled => "not called",
-    }
-}
-
 fn mb(bp: u64) -> String {
     #[expect(clippy::cast_precision_loss, reason = "chromosome positions")]
     let v = bp as f64 / 1e6;
-    format!("{v:.1}")
+    format!("{v:.2}")
 }
 
-fn arm_rows(d: &CnvDecision) -> Vec<[String; 7]> {
-    let r = &d.rules;
+fn state(c: CnvCall) -> &'static str {
+    match c {
+        CnvCall::Gain => "GAIN",
+        CnvCall::Loss => "LOSS",
+        CnvCall::Normal => "NORMAL",
+        CnvCall::NotCalled => "NO_DATA",
+    }
+}
+
+/// ROBIN's arm events table: arms gained or lost on chromosomes without a whole-chromosome
+/// event.
+fn arm_rows(d: &CnvDecision) -> Vec<[String; 5]> {
     d.arms
         .iter()
         .filter(|a| matches!(a.call, CnvCall::Gain | CnvCall::Loss))
+        .filter(|a| d.whole.iter().all(|w| w.chrom != a.chrom))
         .map(|a| {
-            let beyond = if a.call == CnvCall::Gain {
+            let prop = if a.call == CnvCall::Gain {
                 a.fraction_gain
             } else {
                 a.fraction_loss
             };
             [
-                format!("{}{}", a.chrom, a.arm),
-                format!("{}–{} Mb", mb(a.start), mb(a.end)),
-                format!("{} Mb", mb(a.end.saturating_sub(a.start))),
-                format!("{:.0} %", a.mappable * 100.0),
-                a.median.map_or_else(|| "—".into(), signed),
-                format!(
-                    "{:.0} % {} {}",
-                    beyond * 100.0,
-                    if a.call == CnvCall::Gain {
-                        "above"
-                    } else {
-                        "below"
-                    },
-                    signed(if a.call == CnvCall::Gain {
-                        r.gain
-                    } else {
-                        r.loss
-                    })
-                ),
-                arm_call_text(a.call).into(),
+                a.chrom.clone(),
+                format!("{}-arm", a.arm),
+                state(a.call).into(),
+                a.median.map_or_else(|| "—".into(), |m| format!("{m:.2}")),
+                format!("{:.1}%", prop * 100.0),
             ]
         })
         .collect()
 }
 
-fn arms_note(d: &CnvDecision) -> String {
-    let sparse: Vec<String> = d
-        .arms
-        .iter()
-        .filter(|a| a.sparse && !matches!(a.chrom.as_str(), "X" | "Y"))
-        .map(|a| {
-            format!(
-                "{}{} ({:.0} %, {} Mb)",
-                a.chrom,
-                a.arm,
-                a.mappable * 100.0,
-                mb(a.end.saturating_sub(a.start))
-            )
-        })
-        .collect();
-    let mut out = String::from("Sex chromosomes are not called.");
-    if !sparse.is_empty() {
-        let _ = write!(
-            out,
-            " Not called, fewer than {:.0} % of their bins mappable: {}.",
-            d.rules.min_mappable_fraction * 100.0,
-            sparse.join(", ")
-        );
-    }
-    out
-}
-
-/// The track, bin widths and rules behind the copy number calls.
+/// The rules behind the calls, with ROBIN's fixed settings.
 fn cnv_rows(d: &CnvDecision) -> Vec<[String; 2]> {
     let r = &d.rules;
     vec![
         [
-            "Track".into(),
+            "Arm rule (ROBIN)".into(),
             format!(
-                "{}{}",
-                d.track.label(),
-                if d.reference_mask {
-                    "; bins ROBIN's reference cannot map are left out"
-                } else {
-                    "; no reference in the export, so unmappable bins are not masked"
-                }
-            ),
-        ],
-        [
-            "Bin width".into(),
-            format!(
-                "{} bp; arms called on bins of {} bp",
-                thousands(d.bin_width),
-                thousands(d.calling_bin_width)
-            ),
-        ],
-        ["Sex estimate (ROBIN)".into(), d.sex_estimate.clone()],
-        [
-            "Arm rule".into(),
-            format!(
-                "gain when the arm median is above {} and more than {:.0} % of its bins are above it; loss likewise below {}; only arms with at least {:.0} % of their bins mappable. Sex chromosomes are not called.",
+                "gain when the median of the arm's bins (averaged up to {} bp) is above {} and more than {:.0} % of them are above it; loss likewise below {}; whole chromosome when both arms agree. Arms and bands with fewer than {:.0} % of their bins mappable are not assessed. Calls need {} bp bins or finer.",
+                thousands(d.calling_bin_width),
                 signed(r.gain),
                 r.min_arm_fraction * 100.0,
                 signed(r.loss),
-                r.min_mappable_fraction * 100.0
+                MIN_MAPPABLE_FRACTION * 100.0,
+                thousands(r.max_bin_width)
+            ),
+        ],
+        [
+            "Regional rule (ROBIN)".into(),
+            format!(
+                "a cytoband is gained when its mean is at or above {}, lost at or below {}; bands over the centromere are not assessed; neighbouring bands of the same state are merged",
+                signed(r.gain),
+                signed(r.loss)
             ),
         ],
         [
             "Gene rule".into(),
             format!(
-                "high-level gain at or above {}, deep loss at or below {}, gain above {}, loss below {} (median of the bins over the gene)",
+                "high-level gain at or above {}, deep loss at or below {} (ROBIN's gene value: mean of the bins over the gene, or a single bin at least {}× the gain threshold from 0)",
                 signed(r.focal_gain),
                 signed(r.focal_loss),
-                signed(r.gain),
-                signed(r.loss)
+                FOCAL_RESCUE_MULTIPLE
             ),
         ],
     ]
 }
 
+fn empty_cnv(events: &str) -> CnvBlock {
+    CnvBlock {
+        events: events.into(),
+        signatures: Vec::new(),
+        summary: Vec::new(),
+        whole: Vec::new(),
+        regions: Vec::new(),
+        arms: Vec::new(),
+        genes: Vec::new(),
+        genes_note: String::new(),
+        note: String::new(),
+        rows: Vec::new(),
+        chart: None,
+        review: String::new(),
+    }
+}
+
 fn cnv_block(d: Option<&CnvDecision>, review: Option<&Reviewed>) -> CnvBlock {
     let Some(d) = d else {
-        return CnvBlock {
-            events: "Not available at the cut-off".into(),
-            signatures: Vec::new(),
-            genes: Vec::new(),
-            genes_note: String::new(),
-            arms: Vec::new(),
-            arms_note: String::new(),
-            rows: Vec::new(),
-            chart: None,
-            review: String::new(),
-        };
+        return empty_cnv("Not available at the cut-off");
     };
     let r = &d.rules;
-    let events = if d.track != r.track {
-        "Not called: the rules call on the log2 track and the export has no ROBIN CNV.npy".into()
+    let events = if !d.track_ok {
+        "Not called: the export has no ROBIN CNV.npy and CNV2.npy".into()
     } else if !d.resolution_ok {
         format!(
             "Not called: bins of {} bp are coarser than the {} bp allowed",
@@ -854,10 +817,51 @@ fn cnv_block(d: Option<&CnvDecision>, review: Option<&Reviewed>) -> CnvBlock {
             thousands(r.max_bin_width)
         )
     } else if d.events.is_empty() {
-        "No arm-level gain or loss".into()
+        "No whole-chromosome or arm event".into()
     } else {
         d.events.join(", ")
     };
+    let summary = vec![
+        ["Genetic sex".into(), d.sex_estimate.clone()],
+        ["Bin width".into(), thousands(d.bin_width)],
+        [
+            "Variance".into(),
+            format!("{:.2}", d.variance.unwrap_or(0.0)),
+        ],
+        ["Genes in gained regions".into(), d.genes_gained.to_string()],
+        ["Genes in lost regions".into(), d.genes_lost.to_string()],
+    ];
+    let whole = d
+        .whole
+        .iter()
+        .map(|w| {
+            [
+                w.chrom.clone(),
+                state(w.call).into(),
+                format!("{:.2}", w.mean),
+            ]
+        })
+        .collect();
+    let regions = d
+        .regions
+        .iter()
+        .map(|x| {
+            [
+                x.chrom.clone(),
+                x.name.clone(),
+                mb(x.start),
+                mb(x.end),
+                mb(x.end.saturating_sub(x.start)),
+                format!("{:.2}", x.mean),
+                state(x.call).into(),
+                if x.genes.is_empty() {
+                    "—".into()
+                } else {
+                    x.genes.join(", ")
+                },
+            ]
+        })
+        .collect();
     let genes = d
         .genes
         .iter()
@@ -865,23 +869,16 @@ fn cnv_block(d: Option<&CnvDecision>, review: Option<&Reviewed>) -> CnvBlock {
             [
                 g.gene.clone(),
                 g.position.clone(),
-                g.bins.to_string(),
-                g.median.map_or_else(|| "—".into(), signed),
+                g.value.map_or_else(|| "—".into(), signed),
                 g.call.label().into(),
             ]
         })
         .collect();
-    let genes_note = match d.genes.len() {
-        0 => format!(
-            "No gene of the panel BED is gained or lost ({} assessed).",
-            d.genes_assessed
-        ),
-        n => format!(
-            "{n} of the {} genes of the panel BED are gained or lost (median of the bins over the gene beyond the arm thresholds); the others show no change.",
-            d.genes_assessed
-        ),
+    let genes_note = if d.genes.is_empty() {
+        "No gene of the panel BED has a high-level gain or deep loss.".into()
+    } else {
+        "Only genes of the panel BED with a high-level gain or deep loss are listed; gains and losses of whole regions are in the regional events.".into()
     };
-    let rows = cnv_rows(d);
     let reviewed = review.is_some_and(|x| x.review.value.cnv_reviewed);
     let review_text = match (r.require_visual_review, reviewed) {
         (_, true) => "Copy number plot reviewed by the reporting pathologist.".into(),
@@ -895,11 +892,14 @@ fn cnv_block(d: Option<&CnvDecision>, review: Option<&Reviewed>) -> CnvBlock {
     CnvBlock {
         events,
         signatures: d.signatures.clone(),
+        summary,
+        whole,
+        regions,
+        arms: arm_rows(d),
         genes,
         genes_note,
-        arms: arm_rows(d),
-        arms_note: arms_note(d),
-        rows,
+        note: "Note: Regional events are derived from merged cytoband analysis. Panel genes are targets from the sample analysis panel overlapping each called region. Arm-level events require visual inspection.".into(),
+        rows: cnv_rows(d),
         chart: Some(cnv_chart(d)),
         review: review_text,
     }

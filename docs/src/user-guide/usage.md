@@ -108,16 +108,15 @@ batman render --snapshot snap_2h.json --request request.json --lab lab.toml \
 
 With `--type final` the draft is the final report: page 1 gets the integrated diagnosis box
 (filled from `review.toml`) and a summary of the molecular findings, and section 3 prints the
-MGMT gauge; the copy number arm chart, the genes of the panel BED that are gained or lost and a
-separate table of the arms gained or lost with their sizes; the panel fusions with their read
-support and a full table of the genome-wide candidates outside the panel (not reported); the
-target coverage with the genes whose coverage is higher or lower than expected on their
-chromosome (as in ROBIN's report); and the ROBIN version and asset check. Copy number is called
-on the track `[cnv] track` names: `log2` is ROBIN 0.6's own (log2 of `CNV.npy` over the expected
-copy number, unmappable bins masked by `CNV2.npy`) and needs an export from exporter 1.1;
-`difference` (`CNV3.npy`, the default for rules files of batman 0.6) calls more arm changes than
-ROBIN does with the same ±0.3 thresholds. Arms with fewer than `min_mappable_fraction` of their
-bins mappable (the short arms of the acrocentric chromosomes) are not called. The time-point ladder and the table of
+MGMT gauge; the copy number arm chart followed by ROBIN's own copy number tables (summary,
+whole chromosome events, regional cytoband events with their panel genes, arm events) and the
+panel genes with a high-level gain or deep loss; the panel fusions with their read support and a
+full table of the genome-wide candidates outside the panel (not reported); the target coverage
+with the genes whose coverage is higher or lower than expected on their chromosome (as in
+ROBIN's report); and the ROBIN version and asset check. Copy number is called exactly as ROBIN
+0.6 calls it, on log2 of `CNV.npy` over the expected copy number with unmappable bins masked by
+`CNV2.npy`, which needs an export from exporter 1.1; `[cnv]` holds ROBIN's thresholds and the
+gene thresholds `focal_gain` and `focal_loss`. The time-point ladder and the table of
 agreement with each issued provisional and interim report of the specimen are read from the
 report store (`[store] path` in `lab.toml`), not from `--history`. The notes on page 1 list
 anything that stops the final report from being issued.

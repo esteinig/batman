@@ -11,7 +11,7 @@ use jiff::{SignedDuration, Timestamp};
 
 use crate::ingest::robin::RobinSample;
 use crate::ingest::robin::export::{
-    CNV_FILES, CnvExport, ExportSource, FUSION_FILES, exporter_sha256,
+    Band, CNV_FILES, CnvExport, ExportSource, FUSION_FILES, exporter_sha256,
 };
 use crate::ingest::robin::mgmt::{MgmtFile, MgmtSites};
 use crate::ingest::robin::panel::PanelCheck;
@@ -100,7 +100,7 @@ pub fn freeze(
                     "copy number: {} written {}, after {window_end}",
                     s.name, s.modified
                 )),
-                None => cnv = Some(cnv_values(c, rules, panel, &e.sources)),
+                None => cnv = Some(cnv_values(c, panel, &e.sources)),
             }
         }
         if let Some(f) = &e.fusions {
@@ -268,15 +268,11 @@ fn calling_track(
 
 /// Splits the calling track into arms (a bin belongs to the arm its start lies in) and takes
 /// the bins overlapping each gene of the panel BED at its BED position.
-fn cnv_values(
-    c: &CnvExport,
-    rules: &Rules,
-    panel: &PanelCheck,
-    all_sources: &[ExportSource],
-) -> CnvSnapshot {
+fn cnv_values(c: &CnvExport, panel: &PanelCheck, all_sources: &[ExportSource]) -> CnvSnapshot {
     let bw = c.bin_width;
-    let wanted_track = rules.cnv.as_ref().map(|r| r.track).unwrap_or_default();
-    let (track, used, reference_mask) = calling_track(c, wanted_track);
+    // ROBIN 0.6 calls on log2(ploidy / expected); an export without the ploidy (exporter
+    // 1.0) gives the difference track, on which the decision calls nothing.
+    let (track, used, reference_mask) = calling_track(c, CnvTrack::Log2);
     let arms = c
         .arms
         .iter()
@@ -298,7 +294,7 @@ fn cnv_values(
         .map(|g| {
             let span = panel.gene_span(&g);
             let values = span.as_ref().map_or_else(Vec::new, |(chrom, s, e)| {
-                bins(track.get(chrom), s / bw, e.saturating_sub(1) / bw + 1)
+                bins(track.get(chrom), s / bw, e / bw + 1)
             });
             GeneValues {
                 gene: g,
@@ -314,6 +310,25 @@ fn cnv_values(
         .map(|s| s.name.as_str())
         .collect();
     wanted.extend(cytoband);
+    let bands = if c.bands.is_empty() {
+        c.arms
+            .iter()
+            .map(|a| Band {
+                chrom: a.chrom.clone(),
+                start: a.start,
+                end: a.end,
+                name: a.arm.clone(),
+            })
+            .collect()
+    } else {
+        c.bands.clone()
+    };
+    wanted.extend(
+        all_sources
+            .iter()
+            .filter(|s| s.name.to_ascii_lowercase().starts_with("censat"))
+            .map(|s| s.name.as_str()),
+    );
     CnvSnapshot {
         bin_width: bw,
         variance: c.variance,
@@ -322,6 +337,9 @@ fn cnv_values(
         reference_mask,
         arms,
         genes,
+        chromosomes: track,
+        bands,
+        centromeres: c.centromeres.clone().unwrap_or_default(),
         sources: named(all_sources, &wanted)
             .iter()
             .map(|s| s.input_file())

@@ -8,7 +8,7 @@ use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::ingest::robin::coverage::{Contig, Target};
-use crate::ingest::robin::export::{AssetCheck, FusionCandidate};
+use crate::ingest::robin::export::{AssetCheck, Band, FusionCandidate, Region};
 use crate::ingest::robin::master::RunInfo;
 use crate::ingest::robin::mgmt::MgmtFile;
 use crate::ingest::robin::panel::PanelCheck;
@@ -130,6 +130,16 @@ pub struct CnvSnapshot {
     pub arms: Vec<ArmValues>,
     /// Bins over each gene of the panel BED, in BED order.
     pub genes: Vec<GeneValues>,
+    /// The calling track of each chromosome at the analysis bin width (`None` where not
+    /// finite or not mappable); empty in snapshots of batman 0.6.
+    #[serde(default)]
+    pub chromosomes: BTreeMap<String, Vec<Option<f64>>>,
+    /// Every cytoband, for ROBIN's regional analysis; the arms when the export has no bands.
+    #[serde(default)]
+    pub bands: Vec<Band>,
+    /// The centromere of each chromosome (ROBIN's `cenSatRegions.bed`).
+    #[serde(default)]
+    pub centromeres: Vec<Region>,
     /// ROBIN files the values come from.
     pub sources: Vec<InputFile>,
 }

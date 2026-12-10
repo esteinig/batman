@@ -78,45 +78,7 @@
   },
   "molecular": {
     "cnv": {
-      "arms": [
-        [
-          "7p",
-          "0.0–60.1 Mb",
-          "60.1 Mb",
-          "100 %",
-          "+0.59",
-          "100 % above +0.30",
-          "gain"
-        ],
-        [
-          "7q",
-          "60.1–159.3 Mb",
-          "99.2 Mb",
-          "100 %",
-          "+0.58",
-          "100 % above +0.30",
-          "gain"
-        ],
-        [
-          "10p",
-          "0.0–39.8 Mb",
-          "39.8 Mb",
-          "100 %",
-          "−0.99",
-          "100 % below −0.30",
-          "loss"
-        ],
-        [
-          "10q",
-          "39.8–133.8 Mb",
-          "94.0 Mb",
-          "100 %",
-          "−1.00",
-          "100 % below −0.30",
-          "loss"
-        ]
-      ],
-      "arms_note": "Sex chromosomes are not called. Not called, fewer than 40 % of their bins mappable: 13p (6 %, 17.7 Mb), 14p (6 %, 17.2 Mb), 15p (0 %, 19.0 Mb), 21p (33 %, 12.0 Mb), 22p (0 %, 15.0 Mb).",
+      "arms": [],
       "chart": {
         "alt": "Median copy number change of each autosome arm against ROBIN's reference, with lines at the gain (+0.30) and loss (−0.30) thresholds. Called changes: +7, −10.",
         "bars": [
@@ -124,19 +86,19 @@
             "call": "normal",
             "label": "1p",
             "mark": "",
-            "value": -0.00542766821837824
+            "value": -0.0053432166677084714
           },
           {
             "call": "normal",
             "label": "1q",
             "mark": "",
-            "value": -0.0015463304345128197
+            "value": 0.0007425770230138645
           },
           {
             "call": "normal",
             "label": "2p",
             "mark": "",
-            "value": 0.007980274282257997
+            "value": 0.010511042028890343
           },
           {
             "call": "normal",
@@ -148,13 +110,13 @@
             "call": "normal",
             "label": "3p",
             "mark": "",
-            "value": -0.0010720939547143793
+            "value": -0.000993723850185731
           },
           {
             "call": "normal",
             "label": "3q",
             "mark": "",
-            "value": 0.0004983402110812084
+            "value": 0.0006690843467312914
           },
           {
             "call": "normal",
@@ -166,19 +128,19 @@
             "call": "normal",
             "label": "4q",
             "mark": "",
-            "value": -0.008279893965855576
+            "value": -0.007737079787460305
           },
           {
             "call": "normal",
             "label": "5p",
             "mark": "",
-            "value": -0.0168309219300425
+            "value": -0.015413366275619442
           },
           {
             "call": "normal",
             "label": "5q",
             "mark": "",
-            "value": -0.0033063508863526987
+            "value": -0.005039161196585922
           },
           {
             "call": "normal",
@@ -190,7 +152,7 @@
             "call": "normal",
             "label": "6q",
             "mark": "",
-            "value": 0.004204879902553202
+            "value": 0.0061303757047906395
           },
           {
             "call": "gain",
@@ -202,19 +164,19 @@
             "call": "gain",
             "label": "7q",
             "mark": "+",
-            "value": 0.5843736430866294
+            "value": 0.5834761013818801
           },
           {
             "call": "normal",
             "label": "8p",
             "mark": "",
-            "value": -0.012436953576611945
+            "value": -0.014204964430598049
           },
           {
             "call": "normal",
             "label": "8q",
             "mark": "",
-            "value": 0.007186759150736813
+            "value": 0.0074853062100811215
           },
           {
             "call": "normal",
@@ -226,25 +188,25 @@
             "call": "normal",
             "label": "9q",
             "mark": "",
-            "value": -0.0027863081918420036
+            "value": -0.0019681462829158106
           },
           {
             "call": "loss",
             "label": "10p",
             "mark": "−",
-            "value": -0.9885619742562914
+            "value": -0.977388255837363
           },
           {
             "call": "loss",
             "label": "10q",
             "mark": "−",
-            "value": -0.9983457999852468
+            "value": -1.000027246863537
           },
           {
             "call": "normal",
             "label": "11p",
             "mark": "",
-            "value": -0.0048288117585521765
+            "value": -0.0026727665291800262
           },
           {
             "call": "normal",
@@ -256,37 +218,37 @@
             "call": "normal",
             "label": "12p",
             "mark": "",
-            "value": -0.01301659884834773
+            "value": -0.01129179873890488
           },
           {
             "call": "normal",
             "label": "12q",
             "mark": "",
-            "value": 0.0043735807904413705
+            "value": 0.003754299627762006
           },
           {
             "call": "none",
             "label": "13p",
             "mark": "",
-            "value": -0.01871351033544082
+            "value": null
           },
           {
             "call": "normal",
             "label": "13q",
             "mark": "",
-            "value": -0.001247707333304003
+            "value": -0.0008445816485325743
           },
           {
             "call": "none",
             "label": "14p",
             "mark": "",
-            "value": 0.008478532641419482
+            "value": null
           },
           {
             "call": "normal",
             "label": "14q",
             "mark": "",
-            "value": 0.007246882033911053
+            "value": 0.006042495805520591
           },
           {
             "call": "none",
@@ -298,37 +260,37 @@
             "call": "normal",
             "label": "15q",
             "mark": "",
-            "value": 0.003458804680193853
+            "value": 0.002667176549179049
           },
           {
             "call": "normal",
             "label": "16p",
             "mark": "",
-            "value": -0.01152911535607921
+            "value": -0.009417484677498419
           },
           {
             "call": "normal",
             "label": "16q",
             "mark": "",
-            "value": 0.00553636884007285
+            "value": 0.0024919514249997984
           },
           {
             "call": "normal",
             "label": "17p",
             "mark": "",
-            "value": 0.00792899029340998
+            "value": 0.00856991550194398
           },
           {
             "call": "normal",
             "label": "17q",
             "mark": "",
-            "value": 0.00021503782745932822
+            "value": 0.0005121221019941293
           },
           {
             "call": "normal",
             "label": "18p",
             "mark": "",
-            "value": -0.0006244370711724574
+            "value": -0.026402323495561937
           },
           {
             "call": "normal",
@@ -340,31 +302,31 @@
             "call": "normal",
             "label": "19p",
             "mark": "",
-            "value": -0.005429658490290714
+            "value": -0.003910918867954445
           },
           {
             "call": "normal",
             "label": "19q",
             "mark": "",
-            "value": 0.23315370195546173
+            "value": 0.23315453691865554
           },
           {
             "call": "normal",
             "label": "20p",
             "mark": "",
-            "value": 0.005707412208933725
+            "value": 0.002535896492811271
           },
           {
             "call": "normal",
             "label": "20q",
             "mark": "",
-            "value": -0.0013916496946379
+            "value": 0.00022243350105706608
           },
           {
             "call": "none",
             "label": "21p",
             "mark": "",
-            "value": 0.2877124756108105
+            "value": null
           },
           {
             "call": "normal",
@@ -382,7 +344,7 @@
             "call": "normal",
             "label": "22q",
             "mark": "",
-            "value": -0.005614715107670268
+            "value": -0.008144318058200215
           }
         ],
         "chromosomes": [
@@ -536,96 +498,89 @@
         [
           "EGFR",
           "chr7:55,019,017-55,211,628",
-          "1",
           "+2.70",
           "high-level gain"
         ],
         [
-          "CDK6",
-          "chr7:92,604,921-92,836,594",
-          "1",
-          "+0.59",
-          "gain"
-        ],
-        [
-          "MET",
-          "chr7:116,672,196-116,798,377",
-          "1",
-          "+0.61",
-          "gain"
-        ],
-        [
-          "KIAA1549",
-          "chr7:138,831,155-138,982,210",
-          "1",
-          "+0.61",
-          "gain"
-        ],
-        [
-          "BRAF",
-          "chr7:140,719,327-140,924,929",
-          "1",
-          "+0.57",
-          "gain"
-        ],
-        [
           "CDKN2A",
           "chr9:21,967,752-21,995,301",
-          "1",
           "−3.00",
           "deep loss"
         ],
         [
           "CDKN2B",
           "chr9:22,002,903-22,009,313",
-          "1",
           "−2.64",
           "deep loss"
-        ],
-        [
-          "PTEN",
-          "chr10:87,863,113-87,971,930",
-          "1",
-          "−0.89",
-          "loss"
-        ],
-        [
-          "FGFR2",
-          "chr10:121,478,334-121,598,458",
-          "1",
-          "−1.10",
-          "loss"
-        ],
-        [
-          "MGMT",
-          "chr10:129,467,190-129,770,983",
-          "1",
-          "−0.91",
-          "loss"
         ]
       ],
-      "genes_note": "10 of the 22 genes of the panel BED are gained or lost (median of the bins over the gene beyond the arm thresholds); the others show no change.",
+      "genes_note": "Only genes of the panel BED with a high-level gain or deep loss are listed; gains and losses of whole regions are in the regional events.",
+      "note": "Note: Regional events are derived from merged cytoband analysis. Panel genes are targets from the sample analysis panel overlapping each called region. Arm-level events require visual inspection.",
+      "regions": [
+        [
+          "7",
+          "chr7 p7-p2",
+          "0.00",
+          "59.10",
+          "59.10",
+          "0.69",
+          "GAIN",
+          "EGFR"
+        ],
+        [
+          "7",
+          "chr7 q2-q11",
+          "61.10",
+          "159.35",
+          "98.25",
+          "0.58",
+          "GAIN",
+          "BRAF, CDK6, KIAA1549, MET"
+        ],
+        [
+          "9",
+          "chr9 p4-p4",
+          "20.00",
+          "30.00",
+          "10.00",
+          "-0.52",
+          "LOSS",
+          "CDKN2A, CDKN2B"
+        ],
+        [
+          "10",
+          "chr10 p5-p2",
+          "0.00",
+          "38.80",
+          "38.80",
+          "-1.01",
+          "LOSS",
+          "—"
+        ],
+        [
+          "10",
+          "chr10 q2-q11",
+          "40.80",
+          "133.80",
+          "93.00",
+          "-1.00",
+          "LOSS",
+          "FGFR2, MGMT, PTEN"
+        ]
+      ],
       "review": "Copy number calls need visual review of the plot (cnv_reviewed in review.toml).",
       "rows": [
         [
-          "Track",
-          "log2(ploidy / expected copy number), ROBIN's CNV.npy masked by CNV2.npy; bins ROBIN's reference cannot map are left out"
+          "Arm rule (ROBIN)",
+          "gain when the median of the arm's bins (averaged up to 1,000,000 bp) is above +0.30 and more than 40 % of them are above it; loss likewise below −0.30; whole chromosome when both arms agree. Arms and bands with fewer than 40 % of their bins mappable are not assessed. Calls need 10,000,000 bp bins or finer."
         ],
         [
-          "Bin width",
-          "1,000,000 bp; arms called on bins of 1,000,000 bp"
-        ],
-        [
-          "Sex estimate (ROBIN)",
-          "XY"
-        ],
-        [
-          "Arm rule",
-          "gain when the arm median is above +0.30 and more than 40 % of its bins are above it; loss likewise below −0.30; only arms with at least 40 % of their bins mappable. Sex chromosomes are not called."
+          "Regional rule (ROBIN)",
+          "a cytoband is gained when its mean is at or above +0.30, lost at or below −0.30; bands over the centromere are not assessed; neighbouring bands of the same state are merged"
         ],
         [
           "Gene rule",
-          "high-level gain at or above +1.50, deep loss at or below −1.50, gain above +0.30, loss below −0.30 (median of the bins over the gene)"
+          "high-level gain at or above +1.50, deep loss at or below −1.50 (ROBIN's gene value: mean of the bins over the gene, or a single bin at least 3× the gain threshold from 0)"
         ]
       ],
       "signatures": [
@@ -633,6 +588,40 @@
         "EGFR high-level gain (possible amplification)",
         "CDKN2A deep loss (possible homozygous deletion)",
         "CDKN2B deep loss (possible homozygous deletion)"
+      ],
+      "summary": [
+        [
+          "Genetic sex",
+          "XY"
+        ],
+        [
+          "Bin width",
+          "1,000,000"
+        ],
+        [
+          "Variance",
+          "0.00"
+        ],
+        [
+          "Genes in gained regions",
+          "5"
+        ],
+        [
+          "Genes in lost regions",
+          "5"
+        ]
+      ],
+      "whole": [
+        [
+          "7",
+          "GAIN",
+          "0.62"
+        ],
+        [
+          "10",
+          "LOSS",
+          "-1.00"
+        ]
       ]
     },
     "coverage": {
